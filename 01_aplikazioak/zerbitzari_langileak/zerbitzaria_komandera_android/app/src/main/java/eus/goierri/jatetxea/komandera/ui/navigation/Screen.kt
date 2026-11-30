@@ -1,5 +1,6 @@
 package eus.goierri.jatetxea.komandera.ui.navigation
 
+// Ibilbide parametrikoetan IDak route-an bidaltzen dira; sortuRuta funtzioek balio zehatzak txertatzen dituzte.
 sealed class Screen(val route: String) {
     object Login : Screen("login")
     object Mahaiak : Screen("mahaiak")

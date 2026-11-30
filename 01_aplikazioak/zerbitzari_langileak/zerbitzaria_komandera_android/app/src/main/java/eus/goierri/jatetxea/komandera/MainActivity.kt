@@ -56,9 +56,9 @@ class MainActivity : ComponentActivity() {
 fun KomanderaApp(onMezuaBistaratu: (String) -> Unit) {
     val navController = rememberNavController()
 
-    // Uneko zerbitzariaren saio egoera (PIN bidez egiaztatua)
+    // Egoera hau NavHost-en gorago dago, pantaila guztiek saioa partekatu eta berrkonposizioetan gorde dezaten.
     var unekoZerbitzaria by remember { mutableStateOf<LangileaDto?>(null) }
-
+    // NAV host : pantailen arteko nabigazioa antolatzeko
     NavHost(
         navController = navController,
         startDestination = Screen.Login.route,
