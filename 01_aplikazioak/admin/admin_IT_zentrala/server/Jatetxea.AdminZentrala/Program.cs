@@ -89,6 +89,15 @@ if (!Directory.Exists(dockerDir))
     dockerDir = Path.Combine(projectRoot, "1T_Jatetxea_Entorno_Birtuala");
 }
 
+string envJsonPath = Path.Combine(dockerDir, "config", "environments.json");
+bool IsVirtualBoxProfile()
+{
+    using var config = JsonDocument.Parse(File.ReadAllText(envJsonPath));
+    string profile = config.RootElement.GetProperty("active_profile").GetString()
+        ?? throw new InvalidDataException("Sare profil aktiboa falta da.");
+    return profile == "vbox_erronka";
+}
+
 string vmDir = Path.Combine(projectRoot, "02_azpiegitura_birtuala", "erronka_egitura");
 if (!Directory.Exists(vmDir))
 {
@@ -1034,6 +1043,8 @@ app.MapPost("/api/apps/launch/{appId}", async (string appId, HttpContext ctx) =>
         case "web":
         case "jatetxea-web":
         case "web_php":
+            if (IsVirtualBoxProfile())
+                return Results.Ok(new { Success = true, IsUrl = true, Url = "http://127.0.0.1:8088/", Message = "Ubuntuko VMaren weba irekitzen (8088)." });
             _ = Task.Run(async () =>
             {
                 await RunCommandAsync("docker", "compose up -d jatetxea-db jatetxea-api jatetxea-web", dockerDir);
@@ -1142,6 +1153,8 @@ app.MapPost("/api/apps/launch/{appId}", async (string appId, HttpContext ctx) =>
         case "backend_api":
         case "backend_rest_api_csharp":
         case "swagger":
+            if (IsVirtualBoxProfile())
+                return Results.Ok(new { Success = true, IsUrl = true, Url = "http://127.0.0.1:5051/", Message = "Ubuntuko VMaren REST APIa irekitzen (5051)." });
             // 1. REST APIa bakarrik abiarazi Dockerren (datu-basea itzalita badago ere martxan jartzeko)
             _ = RunCommandAsync("docker", "compose up -d --no-deps jatetxea-api", dockerDir);
 
@@ -1254,6 +1267,7 @@ app.MapPost("/api/apps/launch/{appId}", async (string appId, HttpContext ctx) =>
                              && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                              && (f.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
                               || f.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase)
+                              || f.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
                               || f.EndsWith(".resx", StringComparison.OrdinalIgnoreCase)))
                     .Select(File.GetLastWriteTimeUtc)
                     .DefaultIfEmpty(DateTime.MinValue)
@@ -1733,10 +1747,12 @@ app.MapGet("/api/apps/status", async (IHttpClientFactory httpClientFactory, Canc
     http.DefaultRequestHeaders.Add("X-App-Name", "Admin IT Zentrala (Portu 5000)");
     bool apiOnline = false;
     bool mysqlOnline = false;
+    bool virtualBox = IsVirtualBoxProfile();
+    string apiRoot = virtualBox ? "http://127.0.0.1:5051" : "http://127.0.0.1:5050";
 
     try
     {
-        using var response = await http.GetAsync("http://127.0.0.1:5050/health", cancellationToken);
+        using var response = await http.GetAsync($"{apiRoot}/health", cancellationToken);
         apiOnline = true;
         if (response.IsSuccessStatusCode)
         {
@@ -1764,7 +1780,7 @@ app.MapGet("/api/apps/status", async (IHttpClientFactory httpClientFactory, Canc
     }
 
     var postgresTask = TestPortWithLatencyAsync("127.0.0.1", 5432, 500);
-    var webTask = IsHttpEndpointRespondingAsync(http, "http://127.0.0.1:8085/", cancellationToken);
+    var webTask = IsHttpEndpointRespondingAsync(http, virtualBox ? "http://127.0.0.1:8088/" : "http://127.0.0.1:8085/", cancellationToken);
     var kdsTask = IsHttpEndpointRespondingAsync(http, "http://127.0.0.1:8086/", cancellationToken);
     var odooTask = IsHttpEndpointRespondingAsync(http, "http://127.0.0.1:8070/web/login", cancellationToken);
     var chatTask = IsHttpEndpointRespondingAsync(http, "http://127.0.0.1:3001/socket.io/", cancellationToken);
@@ -1777,7 +1793,7 @@ app.MapGet("/api/apps/status", async (IHttpClientFactory httpClientFactory, Canc
     {
         try
         {
-            using var response = await http.GetAsync("http://127.0.0.1:5050/api/v1/aplikazioak-linean", cancellationToken);
+            using var response = await http.GetAsync($"{apiRoot}/api/v1/aplikazioak-linean", cancellationToken);
             if (response.IsSuccessStatusCode)
             {
                 using var activity = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
@@ -1849,11 +1865,11 @@ app.MapGet("/api/apps/status", async (IHttpClientFactory httpClientFactory, Canc
     var statuses = new[]
     {
         BuildStatus("csharp_tpv", "C# TPV Areto & Kutxazaina", HasRecentActivity("csharp_tpv"), true, ""),
-        BuildStatus("javafx_kds", "JavaFX Sukaldea, Barra & Biltegia", HasRecentActivity("javafx_kds"), true, ""),
+        BuildStatus("javafx_kds", "JavaFX Sukaldea, Barra & Biltegia",
+            HasRecentActivity("desktop_sukaldea_kds") || HasRecentActivity("desktop_barra_bds") ||
+            HasRecentActivity("desktop_biltegia_stock"), true, ""),
         BuildStatus("kudeaketa_desktop_java", "Jatetxeko Kudeaketa (JavaFX)", HasRecentActivity("kudeaketa_desktop_java"), true, ""),
         BuildStatus("web_php", "Web PHP Frontend Publikoa", webOnline, true, ""),
-        BuildStatus("mobile_bezeroa", "Flutter Bezeroa", HasRecentActivity("mobile_bezeroa"), true, ""),
-        BuildStatus("mobile_zerbitzaria", "Flutter Zerbitzaria", HasRecentActivity("mobile_zerbitzaria"), true, ""),
         BuildStatus("zerbitzaria_android", "Android Zerbitzaria (Komandera)", HasRecentActivity("zerbitzaria_android"), true, ""),
         BuildStatus("android_tv", "Android TV Sukaldea KDS", HasRecentActivity("android_tv"), true, ""),
         BuildStatus("kds_tv", "Sukaldea KDS TV", kdsOnline, true, ""),
@@ -1909,12 +1925,6 @@ app.MapGet("/api/services/{id}", async (string id) =>
 // ---------------------------------------------------------------------------
 // 5. SARE PROFILAK (WIFI ZENTRALITA - SWITCH-ENV ETA AUTO-DETEKZIOA)
 // ---------------------------------------------------------------------------
-string envJsonPath = Path.Combine(dockerDir, "config", "environments.json");
-if (!File.Exists(envJsonPath))
-{
-    envJsonPath = Path.Combine(projectRoot, "02_azpiegitura_birtuala", "1T_Jatetxea_Entorno_Birtuala", "config", "environments.json");
-}
-
 app.MapGet("/api/env/current", async () =>
 {
     var (ssid, ip) = await DetectCurrentNetworkAsync();
@@ -1940,6 +1950,19 @@ app.MapGet("/api/env/current", async () =>
             }
         }
         catch { }
+    }
+
+    if (activeProfile == "vbox_erronka")
+    {
+        return Results.Ok(new
+        {
+            ActiveProfile = activeProfile,
+            DetectedSsid = string.IsNullOrEmpty(ssid) ? "Kablez / Ezezaguna" : ssid,
+            DetectedIp = string.IsNullOrEmpty(ip) ? "127.0.0.1" : ip,
+            MatchedProfile = activeProfile,
+            AutoDetected = false,
+            Profiles = profilesDict
+        });
     }
 
     // Auto-detekzio dinamikoa: bilatu profil bat SSID edo IParen arabera
