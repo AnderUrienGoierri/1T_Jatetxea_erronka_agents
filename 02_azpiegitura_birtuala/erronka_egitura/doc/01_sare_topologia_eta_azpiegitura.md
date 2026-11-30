@@ -3,6 +3,27 @@
 
 ---
 
+### Eramangarriko VirtualBox konfigurazioa: langileen VLANak
+
+2026-11-30ean tokiko VM sisteman lau **802.1Q VLAN** gehitu dira, jatorrizko zerbitzari-sareak aldatu gabe:
+
+| Funtzioa | VLAN ID | Sarea | OPNsense atebidea | DHCP tartea |
+| :--- | :---: | :--- | :--- | :--- |
+| Administrazioa | 30 | `192.168.30.0/24` | `192.168.30.1` | `.100–.199` |
+| Sukaldea | 40 | `192.168.40.0/24` | `192.168.40.1` | `.100–.199` |
+| Biltegia | 50 | `192.168.50.0/24` | `192.168.50.1` | `.100–.199` |
+| Zerbitzariak eta barra | 60 | `192.168.60.0/24` | `192.168.60.1` | `.100–.199` |
+
+OPNsense `em1` interfazeak VirtualBoxeko `intlan` barne-sarean LAN trafiko etiketa gabekoa eta lau VLAN etiketadunak garraiatzen ditu. Windows Serverrek LAN etiketa gabean jarraitzen du (`192.168.10.10`); Ubuntu eta OPNsense DMZ `intdmz` sare bereizian jarraitzen dute (`192.168.20.10` eta `192.168.20.1`). Beraz, **LAN eta DMZ ez dira une honetan VM lokaleko VLAN 10/20 etiketatuak**: beheko 10/20 eskema jatorrizko diseinu fisikoa da.
+
+Windows Serverreko DHCP esparruek IP helbidea, dagokion atebidea, `192.168.10.10` DNS zerbitzaria eta `jatetxea.local` domeinua eskaintzen dituzte. OPNsensek VLAN bakoitzetik Windows Serverrera DHCP relay bana du. DNSko NAT helbidearen erregistroak kendu eta Windowsen NAT interfazearen DNS erregistro automatikoa desgaitu da; DNS erregistroak berritzeko proban domeinuak LAN IPa itzuli du.
+
+Ubuntu VMri aldi baterako trunk-txartela erantsita, lau VLANetako proba-bezero isolatuek DHCP, domeinuko DNS/SRV, AD TCP atakak, APIa eta Internet probatu dituzte; VLANen arteko 12 noranzkoetako TCP saiakerak blokeatu dira. Proba-txartela eta proba-bezeroak ondoren kendu dira. Ez da Windows bezero erreal bat domeinuan sartu edo GPOrik bertan probatu.
+
+**Segurtasun-muga:** `intlan` VirtualBoxen barne-sare partekatua da, ez VLANak portuka betearazten dituen switch kudeatua. Trunk horretara konektatutako VM batek VLAN etiketak aukeratu edo faltsutu ditzake; beraz, proba honek ez du portu-mailako isolamendua edo langile bakoitzaren benetako VLAN esleipena bermatzen. Horretarako VLAN-aware switch birtual bat eta access portuak behar dira. 2104 gelako switch eta VLAN konfigurazioa ere egiaztatzeke dago.
+
+---
+
 ### 1. Testuinguru Grafikoa eta Diseinuaren Analisia
 
 Proiektuaren sare-azpiegitura bi erreferentzia nagusitan oinarritzen da:
