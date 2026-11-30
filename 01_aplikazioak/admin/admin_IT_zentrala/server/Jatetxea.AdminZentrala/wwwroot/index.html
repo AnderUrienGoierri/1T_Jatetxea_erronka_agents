@@ -281,6 +281,25 @@
         background: #faf7f2;
         border-color: #e6dfd5;
       }
+      .vm-os-filter {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 10px;
+        border: 1px solid #52525b;
+        border-radius: 6px;
+        color: #e4e4e7;
+        background: #18181b;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .vm-os-filter img { width: 16px; height: 16px; object-fit: contain; }
+      .vm-os-filter[aria-pressed="true"] { border-color: #34d399; background: #064e3b; color: #fff; }
+      .vm-os-filter:focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+      [data-theme="light"] .vm-os-filter { color: #292524; background: #faf7f2; border-color: #d6ccc2; }
+      [data-theme="light"] .vm-os-filter[aria-pressed="true"] { color: #065f46; background: #d1fae5; border-color: #059669; }
+      .vm-os-badge { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+      .vm-os-badge img { width: 15px; height: 15px; object-fit: contain; }
       [data-theme="light"] .svc-icon-btn {
         background: #faf7f2;
         border-color: #e6dfd5;
@@ -2004,13 +2023,20 @@
           <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
             <div>
               <h2 class="text-base font-bold text-white">
-                VirtualBox 3 Makina Birtualak
+                VirtualBox 3 Makina Birtualak (Laborategi Fisikoaren 1:1 Simulazioa)
               </h2>
               <p class="text-xs text-zinc-400">
-                Headless moduko birtualizazioa eta sare segmentatua
+                OPNsense (Suebakia/Routerra) · Windows Server 2025 (LAN VLAN 10) · Ubuntu DMZ (VLAN 20) — Sare segmentatua (`intlan` / `intdmz`)
               </p>
             </div>
             <div class="flex flex-wrap gap-2">
+              <button
+                onclick="vboxConnect('docs', 'folder')"
+                class="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded text-xs font-medium transition"
+                title="Ireki 06_makina_birtual_sistema dokumentazio eta script karpeta"
+              >
+                06_makina_birtual_sistema
+              </button>
               <button
                 onclick="vboxStartAllGui()"
                 class="px-3 py-1.5 bg-zinc-100 hover:bg-white text-zinc-950 rounded text-xs font-semibold shadow-xs transition"
@@ -2039,68 +2065,307 @@
               Kargatzen...
             </div>
           </div>
+
+          <!-- ZERBITZUEN EGOERA ERREALA (API / WEB / MYSQL DB / SUEBAKIA) -->
+          <div class="mt-5 pt-4 border-t border-zinc-800">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-xs font-bold text-zinc-200 uppercase tracking-wider">
+                  Zerbitzuen Egoera Azterketa (API · Web · MySQL · PostgreSQL · Suebakia)
+                </h3>
+                <p class="text-[11px] text-zinc-400">
+                  Klik bakarrean egiaztatu DMZ Web zerbitzaria, .NET REST APIa, MySQL eta PostgreSQL datu-baseak eta OPNsense konektagarritasuna.
+                </p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="txtVboxHealthTime" class="text-[11px] font-mono text-zinc-500">Egiaztatu gabe</span>
+                <button
+                  onclick="kargatuVboxHealth(true)"
+                  class="px-3 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded text-xs font-semibold transition"
+                >
+                  Aztertu Egoera Orain
+                </button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 mb-3" role="group" aria-label="Iragazi sistema eragilearen arabera">
+              <span class="text-[11px] text-zinc-400">Sistema eragilea:</span>
+              <button type="button" class="vm-os-filter" data-vm-os-filter="all" aria-pressed="true" onclick="iragaziVboxHealth('all')">Guztiak</button>
+              <button type="button" class="vm-os-filter" data-vm-os-filter="ubuntu" aria-pressed="false" onclick="iragaziVboxHealth('ubuntu')"><img src="icons/ubuntu.svg" alt="" />Ubuntu</button>
+              <button type="button" class="vm-os-filter" data-vm-os-filter="windows" aria-pressed="false" onclick="iragaziVboxHealth('windows')"><img src="icons/windows.svg" alt="" />Windows Server</button>
+              <button type="button" class="vm-os-filter" data-vm-os-filter="freebsd" aria-pressed="false" onclick="iragaziVboxHealth('freebsd')"><img src="icons/freebsd.svg" alt="" />FreeBSD / OPNsense</button>
+            </div>
+            <div id="gridVboxHealth" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+              <div class="p-3 bg-zinc-950/60 border border-zinc-800 rounded-lg text-zinc-400">
+                Zerbitzuen osasuna egiaztatzen...
+              </div>
+            </div>
+          </div>
+
+          <!-- UBUNTU DOCKER · MAKINEN ZERBITZUAK · LIVE LOG-AK ETA ERROREAK -->
+          <div class="mt-5 pt-4 border-t border-zinc-800 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-xs font-bold text-zinc-200 uppercase tracking-wider">
+                  Ubuntu Docker · Makinen Zerbitzuak · Live Log-ak eta Erroreak
+                </h3>
+                <p class="text-[11px] text-zinc-400">
+                  Makina birtual bakoitzeko zerbitzuen eta Ubuntuko Docker edukiontzien egoera erreala, erroreak eta zuzeneko log-ak.
+                </p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="txtLiveServicesTime" class="text-[11px] font-mono text-zinc-500">Kargatu gabe</span>
+                <button
+                  onclick="kargatuLiveServices(true)"
+                  class="px-3 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded text-xs font-semibold transition"
+                >
+                  Freskatu Zerbitzuak
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">
+              <!-- Ubuntu Docker & System -->
+              <div class="bg-zinc-950/70 border border-zinc-800 rounded-lg p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between border-b border-zinc-800 pb-2">
+                  <div class="flex items-center gap-2">
+                    <img src="icons/docker.svg" alt="Docker" class="w-4 h-4" />
+                    <span class="font-bold text-zinc-100">Ubuntu · Docker Edukiontziak</span>
+                  </div>
+                  <div id="ubuntuSysBadges" class="flex items-center gap-1"></div>
+                </div>
+                <div id="liveUbuntuDocker" class="space-y-2 text-[11px] text-zinc-400">Kargatzen...</div>
+              </div>
+
+              <!-- WinServer2025 Services -->
+              <div class="bg-zinc-950/70 border border-zinc-800 rounded-lg p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between border-b border-zinc-800 pb-2">
+                  <div class="flex items-center gap-2">
+                    <img src="icons/windows.svg" alt="WinServer" class="w-4 h-4" />
+                    <span class="font-bold text-zinc-100">WinServer2025 · Zerbitzuak</span>
+                  </div>
+                  <button onclick="hautatuVmLog('win_events')" class="px-2 py-0.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 rounded text-[10px] font-mono">Errore Log-a</button>
+                </div>
+                <div id="liveWinServices" class="space-y-1.5 text-[11px] text-zinc-400">Kargatzen...</div>
+              </div>
+
+              <!-- OPNsense Services -->
+              <div class="bg-zinc-950/70 border border-zinc-800 rounded-lg p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between border-b border-zinc-800 pb-2">
+                  <div class="flex items-center gap-2">
+                    <img src="icons/opnsense.svg" alt="OPNsense" class="w-4 h-4" />
+                    <span class="font-bold text-zinc-100">OPNsense · Suebakia & Sarea</span>
+                  </div>
+                  <button onclick="hautatuVmLog('opn_filter')" class="px-2 py-0.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 rounded text-[10px] font-mono">Filter Log-a</button>
+                </div>
+                <div id="liveOpnServices" class="space-y-1.5 text-[11px] text-zinc-400">Kargatzen...</div>
+              </div>
+            </div>
+
+            <!-- Live Log & Error Viewer -->
+            <div class="bg-zinc-950 border border-zinc-800 rounded-lg p-3.5 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5" id="vmLogTabs">
+                  <button onclick="hautatuVmLog('ubuntu_api')" data-log-target="ubuntu_api" class="vm-log-tab px-2.5 py-1 rounded text-[11px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Ubuntu API (Docker)</button>
+                  <button onclick="hautatuVmLog('ubuntu_web')" data-log-target="ubuntu_web" class="vm-log-tab px-2.5 py-1 rounded text-[11px] font-mono bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-zinc-200">Ubuntu Web (Docker)</button>
+                  <button onclick="hautatuVmLog('ubuntu_odoo')" data-log-target="ubuntu_odoo" class="vm-log-tab px-2.5 py-1 rounded text-[11px] font-mono bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-zinc-200">Ubuntu Odoo (Docker)</button>
+                  <button onclick="hautatuVmLog('ubuntu_syslog')" data-log-target="ubuntu_syslog" class="vm-log-tab px-2.5 py-1 rounded text-[11px] font-mono bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-zinc-200">Ubuntu Sistema</button>
+                  <button onclick="hautatuVmLog('win_mysql')" data-log-target="win_mysql" class="vm-log-tab px-2.5 py-1 rounded text-[11px] font-mono bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-zinc-200">WinServer MySQL (.err)</button>
+                  <button onclick="hautatuVmLog('win_events')" data-log-target="win_events" class="vm-log-tab px-2.5 py-1 rounded text-[11px] font-mono bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-zinc-200">WinServer Erroreak</button>
+                  <button onclick="hautatuVmLog('opn_system')" data-log-target="opn_system" class="vm-log-tab px-2.5 py-1 rounded text-[11px] font-mono bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-zinc-200">OPNsense Sistema</button>
+                  <button onclick="hautatuVmLog('opn_filter')" data-log-target="opn_filter" class="vm-log-tab px-2.5 py-1 rounded text-[11px] font-mono bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-zinc-200">OPNsense Suebakia</button>
+                </div>
+                <div class="flex items-center gap-2.5 text-[11px]">
+                  <span id="txtVmLogErrors" class="px-2 py-0.5 rounded font-mono bg-zinc-900 text-zinc-400 border border-zinc-800">0 errore</span>
+                  <label class="flex items-center gap-1 text-zinc-300 cursor-pointer select-none">
+                    <input type="checkbox" id="chkVmLogErrorsOnly" onchange="renderVmLogLines()" class="accent-rose-500" />
+                    Bakarrik erroreak
+                  </label>
+                  <label class="flex items-center gap-1 text-zinc-300 cursor-pointer select-none">
+                    <input type="checkbox" id="chkVmLogAuto" onchange="toggleVmLogAuto()" class="accent-emerald-500" />
+                    Auto (5s)
+                  </label>
+                  <button onclick="kargatuVmLogs(true)" class="px-2.5 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded font-semibold transition">Freskatu Log-a</button>
+                </div>
+              </div>
+              <div id="vmLogOutput" class="h-56 overflow-y-auto bg-black/60 border border-zinc-800/80 rounded p-2.5 font-mono text-[11px] leading-relaxed text-zinc-300 space-y-0.5">
+                Log-ak kargatzen...
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          <div class="p-4 bg-zinc-900/60 border border-zinc-800 rounded-lg">
-            <h4 class="font-semibold text-zinc-100 text-sm mb-1">
-              Erronka-OPNsense
-            </h4>
-            <p class="text-zinc-400 mb-2">
-              Suebakia, Router-on-a-stick, WAN/LAN/DMZ.
-            </p>
-            <div class="text-zinc-300 space-y-0.5">
-              <div>
-                WebGUI:
-                <a
-                  href="http://127.0.0.1:8443"
-                  target="_blank"
-                  class="text-zinc-300 hover:text-white underline font-mono text-xs"
-                  >127.0.0.1:8443</a
-                >
+        <!-- MAKINA BAKOITZAREN ELEMENTUAK (LABORATEGI FISIKOAREN ERREPLIKA) -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-white">
+                Makina Bakoitzaren Elementuak, Sareak eta Zerbitzuak
+              </h3>
+              <p class="text-xs text-zinc-400">
+                Goierri Eskolako laborategi fisikoan muntatutako 3 zerbitzari/ekipoen 1:1 simulazio zehatza VirtualBox-en.
+              </p>
+            </div>
+            <span class="px-2.5 py-1 bg-zinc-800 text-zinc-300 rounded font-mono text-[11px] border border-zinc-700">
+              Zero-Trust · LAN 192.168.10.0/24 · DMZ 192.168.20.0/24
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+            <!-- 1. ERRONKA-OPNSENSE -->
+            <div class="p-4 bg-zinc-950/70 border border-zinc-800 rounded-xl flex flex-col justify-between space-y-3">
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-2.5">
+                  <div class="flex items-center gap-2">
+                    <div class="mini-logo-box"><img src="icons/opnsense.svg" alt="OPNsense" /></div>
+                    <div>
+                      <h4 class="font-bold text-zinc-100 text-sm">1. Erronka-OPNsense</h4>
+                      <div class="text-[11px] text-zinc-400">Suebakia &amp; Bideratzailea · OPNsense 26.7 (FreeBSD 15.1)</div>
+                    </div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-amber-500/10 text-amber-400 border border-amber-500/20">GATEWAY</span>
+                </div>
+
+                <div>
+                  <div class="text-[10px] font-mono uppercase text-zinc-500 font-semibold mb-1">Sare Interfazeak (3 NIC)</div>
+                  <ul class="space-y-1 text-zinc-300 font-mono text-[11px]">
+                    <li>• <span class="text-zinc-400">WAN (em0 · NAT):</span> 10.0.2.15/24 <span class="text-zinc-500">(Fisikoa: VLAN 30)</span></li>
+                    <li>• <span class="text-zinc-400">LAN (em1 · intlan):</span> 192.168.10.1/24 <span class="text-zinc-500">(VLAN 10 GW)</span></li>
+                    <li>• <span class="text-zinc-400">DMZ (em2 · intdmz):</span> 192.168.20.1/24 <span class="text-zinc-500">(VLAN 20 GW)</span></li>
+                  </ul>
+                </div>
+
+                <div>
+                  <div class="text-[10px] font-mono uppercase text-zinc-500 font-semibold mb-1">Barneko Elementuak &amp; Arauak</div>
+                  <ul class="space-y-1 text-zinc-300 text-[11px]">
+                    <li>• <strong>Zero-Trust PF Suebakia:</strong> <span class="font-mono text-emerald-400">PASS</span> DMZ (<code class="font-mono">20.10</code>) → LAN MySQL (<code class="font-mono">10.19:3306</code>) soilik</li>
+                    <li>• <strong>Isolamendua:</strong> <span class="font-mono text-rose-400">BLOCK</span> gainerako DMZ → LAN osoa (RDP/SSH/ICMP blokeatuta)</li>
+                    <li>• <strong>DMZ DHCP (OPT1):</strong> <code class="font-mono">192.168.20.50–150</code> + NAT Port Forwarding (<code class="font-mono">:80</code>, <code class="font-mono">:5050</code>)</li>
+                    <li>• <strong>Unbound DNS &amp; WebGUI:</strong> Izen-ebazpena eta Live Log ikuskatzailea</li>
+                  </ul>
+                </div>
               </div>
-              <div>
-                SSH: <code class="text-zinc-400">port 2231 (root)</code>
+
+              <div class="pt-2.5 border-t border-zinc-800 space-y-1.5 text-[11px]">
+                <div class="flex items-center justify-between">
+                  <span class="text-zinc-400">WebGUI (<code class="font-mono">root</code>):</span>
+                  <a href="http://127.0.0.1:8443" target="_blank" class="text-zinc-200 hover:text-white underline font-mono">http://127.0.0.1:8443</a>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-zinc-400">SSH Kontsola:</span>
+                  <code class="text-zinc-200 font-mono">ssh -p 2231 root@127.0.0.1</code>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. ERRONKA-WINSERVER2025 -->
+            <div class="p-4 bg-zinc-950/70 border border-zinc-800 rounded-xl flex flex-col justify-between space-y-3">
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-2.5">
+                  <div class="flex items-center gap-2">
+                    <div class="mini-logo-box"><img src="icons/windows.svg" alt="Windows Server 2025" /></div>
+                    <div>
+                      <h4 class="font-bold text-zinc-100 text-sm">2. Erronka-WinServer2025</h4>
+                      <div class="text-[11px] text-zinc-400">Barne Zerbitzaria · Windows Server 2025 (LAN)</div>
+                    </div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-sky-500/10 text-sky-400 border border-sky-500/20">VLAN 10</span>
+                </div>
+
+                <div>
+                  <div class="text-[10px] font-mono uppercase text-zinc-500 font-semibold mb-1">Sare Interfazeak (2 NIC)</div>
+                  <ul class="space-y-1 text-zinc-300 font-mono text-[11px]">
+                    <li>• <span class="text-zinc-400">NIC 1 (NAT):</span> Host sarbideak (RDP :3391, SSH :2232, MySQL :3309)</li>
+                    <li>• <span class="text-zinc-400">NIC 2 (intlan):</span> 192.168.10.19/24 · GW 192.168.10.1</li>
+                    <li>• <span class="text-zinc-400">Fisikoa:</span> WIN-U1CN1H8S33S (192.168.10.19)</li>
+                  </ul>
+                </div>
+
+                <div>
+                  <div class="text-[10px] font-mono uppercase text-zinc-500 font-semibold mb-1">Barneko Elementuak &amp; Zerbitzuak</div>
+                  <ul class="space-y-1 text-zinc-300 text-[11px]">
+                    <li>• <strong>MySQL 8.4 (<code class="font-mono">jatetxea_db</code> · TCP 3306):</strong> 17 taula (hornitzaileak, stocka, fakturak); <code class="font-mono">jatetxea_user</code> soilik DMZ <code class="font-mono">20.10</code>-etik</li>
+                    <li>• <strong>Active Directory (<code class="font-mono">jatetxea.local</code>), DNS &amp; LAN DHCP:</strong> Scope <code class="font-mono">192.168.10.100–200</code>, 6 OU, 7 talde, 15 langile</li>
+                    <li>• <strong>Aplikazioak &amp; Karpeta-Sistema (<code class="font-mono">C:\Jatetxea\</code> · SMB ABE + NTFS):</strong> <code class="font-mono">00_Aplikazioak</code> + rol bakoitzaren karpeta esploratzailean (Zuzendaritza, Jantokia, Barra, Sukaldea, Biltegia, IT)</li>
+                    <li>• <strong>RDP (3391) &amp; OpenSSH (2232):</strong> Urruneko mahaigaina (NLA) eta PowerShell edizioa</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="pt-2.5 border-t border-zinc-800 space-y-1.5 text-[11px]">
+                <div class="flex items-center justify-between">
+                  <span class="text-zinc-400">RDP (<code class="font-mono">.\ander</code>):</span>
+                  <button onclick="vboxConnect('Erronka-WinServer2025', 'rdp')" class="text-sky-400 hover:underline font-mono">mstsc /v:127.0.0.1:3391</button>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-zinc-400">SSH / PowerShell:</span>
+                  <code class="text-zinc-200 font-mono">ssh -p 2232 ander@127.0.0.1</code>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. ERRONKA-UBUNTU -->
+            <div class="p-4 bg-zinc-950/70 border border-zinc-800 rounded-xl flex flex-col justify-between space-y-3">
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-2.5">
+                  <div class="flex items-center gap-2">
+                    <div class="mini-logo-box"><img src="icons/ubuntu.svg" alt="Ubuntu DMZ" /></div>
+                    <div>
+                      <h4 class="font-bold text-zinc-100 text-sm">3. Erronka-Ubuntu</h4>
+                      <div class="text-[11px] text-zinc-400">DMZ Web &amp; API Zerbitzaria · Ubuntu LTS (DMZ)</div>
+                    </div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">VLAN 20</span>
+                </div>
+
+                <div>
+                  <div class="text-[10px] font-mono uppercase text-zinc-500 font-semibold mb-1">Sare Interfazeak (2 NIC)</div>
+                  <ul class="space-y-1 text-zinc-300 font-mono text-[11px]">
+                    <li>• <span class="text-zinc-400">NIC 1 (NAT):</span> Host sarbideak (SSH :2230, Web :8088, API :5051)</li>
+                    <li>• <span class="text-zinc-400">NIC 2 (intdmz):</span> 192.168.20.10/24 · GW 192.168.20.1</li>
+                    <li>• <span class="text-zinc-400">Fisikoa:</span> 1taldea-dmz (192.168.20.10)</li>
+                  </ul>
+                </div>
+
+                <div>
+                  <div class="text-[10px] font-mono uppercase text-zinc-500 font-semibold mb-1">Barneko Elementuak &amp; Docker DMZ</div>
+                  <ul class="space-y-1 text-zinc-300 text-[11px]">
+                    <li>• <strong><code class="font-mono">jatetxea_api_dmz</code> (.NET 10 · TCP 5050):</strong> REST API + NHibernate → WinServer MySQL (<code class="font-mono">192.168.10.19:3306</code>)</li>
+                    <li>• <strong><code class="font-mono">jatetxea_web_dmz</code> (Apache 2.4 / PHP 8.4 · TCP 80):</strong> Bezeroen web publikoa</li>
+                    <li>• <strong>Netplan Estatikoa:</strong> DMZ bideraketa OPNsense-ra (<code class="font-mono">192.168.20.1</code>)</li>
+                    <li>• <strong>OpenSSH Server (TCP 22):</strong> Linux terminala eta Docker hedapena</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="pt-2.5 border-t border-zinc-800 space-y-1.5 text-[11px]">
+                <div class="flex items-center justify-between">
+                  <span class="text-zinc-400">Web / API / Odoo (NAT):</span>
+                  <span class="font-mono space-x-2">
+                    <a href="http://127.0.0.1:8088" target="_blank" class="text-zinc-200 hover:text-white underline">:8088</a>
+                    <a href="http://127.0.0.1:5051/health" target="_blank" class="text-zinc-200 hover:text-white underline">:5051/health</a>
+                    <a href="http://127.0.0.1:8069" target="_blank" class="text-purple-300 hover:text-purple-200 underline">:8069 (Odoo)</a>
+                  </span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-zinc-400">SSH Kontsola:</span>
+                  <code class="text-zinc-200 font-mono">ssh -p 2230 ander@127.0.0.1</code>
+                </div>
               </div>
             </div>
           </div>
-          <div class="p-4 bg-zinc-900/60 border border-zinc-800 rounded-lg">
-            <h4 class="font-semibold text-zinc-100 text-sm mb-1">
-              Erronka-WinServer2025
-            </h4>
-            <p class="text-zinc-400 mb-2">
-              Active Directory, DNS, DHCP, MySQL, .NET API.
-            </p>
-            <div class="text-zinc-300 space-y-0.5">
-              <div>
-                RDP: <code class="text-zinc-300 font-mono">127.0.0.1:3391</code>
-              </div>
-              <div>
-                SSH: <code class="text-zinc-400">port 2232 (ander)</code>
-              </div>
+
+          <!-- TRAFIKO-FLUXU LABURPENA -->
+          <div class="p-3.5 bg-zinc-950/60 border border-zinc-800 rounded-lg text-[11px] text-zinc-300 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2 font-mono">
+              <span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-200">Bezeroa / App</span>
+              <span class="text-zinc-500">→</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Ubuntu DMZ (20.10:80 / :5050)</span>
+              <span class="text-zinc-500">→</span>
+              <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">OPNsense PF (PASS TCP 3306 soilik)</span>
+              <span class="text-zinc-500">→</span>
+              <span class="px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20">WinServer LAN (10.19:3306 MySQL)</span>
             </div>
-          </div>
-          <div class="p-4 bg-zinc-900/60 border border-zinc-800 rounded-lg">
-            <h4 class="font-semibold text-zinc-100 text-sm mb-1">
-              Erronka-Ubuntu
-            </h4>
-            <p class="text-zinc-400 mb-2">
-              DMZ Web zerbitzaria (Apache 2.4, PHP 8.4).
-            </p>
-            <div class="text-zinc-300 space-y-0.5">
-              <div>
-                Web Publikoa:
-                <a
-                  href="http://127.0.0.1:80"
-                  target="_blank"
-                  class="text-zinc-300 hover:text-white underline font-mono text-xs"
-                  >127.0.0.1:80</a
-                >
-              </div>
-              <div>
-                SSH: <code class="text-zinc-400">port 2230 (ander)</code>
-              </div>
-            </div>
+            <span class="text-zinc-400">Gida eta scriptak: <code class="font-mono text-zinc-200">06_makina_birtual_sistema/</code></span>
           </div>
         </div>
       </div>
@@ -3979,28 +4244,73 @@
             const vmIcon = vmLower.includes("opnsense")
               ? "icons/opnsense.svg"
               : vmLower.includes("ubuntu")
-                ? "icons/apache.svg"
-                : "icons/virtualbox.svg";
+                ? "icons/ubuntu.svg"
+                : "icons/windows.svg";
+
+            const pill = (label, open) =>
+              `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono border ${
+                open
+                  ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
+                  : "bg-zinc-800/80 text-zinc-400 border-zinc-700/60"
+              }">${open ? "●" : "○"} ${label}</span>`;
+
+            const portPills = [];
+            if (vm.sshPort) portPills.push(pill(`SSH :${vm.sshPort}`, vm.sshOpen));
+            if (vm.rdpPort) portPills.push(pill(`RDP :${vm.rdpPort}`, vm.rdpOpen));
+            if (vm.webPort)
+              portPills.push(
+                pill(
+                  vmLower.includes("opnsense")
+                    ? `WebGUI :${vm.webPort}`
+                    : `Web :${vm.webPort}`,
+                  vm.webOpen,
+                ),
+              );
+            if (vm.apiPort)
+              portPills.push(
+                pill(
+                  vmLower.includes("winserver")
+                    ? `MySQL :${vm.apiPort}`
+                    : `API :${vm.apiPort}`,
+                  vm.apiOpen,
+                ),
+              );
+
+            const specsLine =
+              vm.memoryMb > 0
+                ? `${vm.memoryMb} MB RAM · ${vm.cpus} vCPU`
+                : "VirtualBox VM";
+
+            const quickConnectBtns = [
+              `<button onclick="vboxConnect('${vm.name}', 'ssh')" class="px-2 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded text-[10px] font-mono font-semibold transition" title="Ireki PowerShell terminalean SSH bidez">PowerShell (SSH)</button>`,
+              vmLower.includes("winserver")
+                ? `<button onclick="vboxConnect('${vm.name}', 'rdp')" class="px-2 py-1 bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 rounded text-[10px] font-mono font-semibold transition" title="Ireki Windows Control Remoto (mstsc 127.0.0.1:3391)">Control Remoto (RDP)</button>`
+                : vmLower.includes("opnsense")
+                  ? `<a href="http://127.0.0.1:8443" target="_blank" rel="noopener" class="px-2 py-1 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 rounded text-[10px] font-mono font-semibold transition inline-block" title="Ireki OPNsense Web Interfazea (http://127.0.0.1:8443)">Web Interfazea</a>`
+                  : `<a href="http://127.0.0.1:8088" target="_blank" rel="noopener" class="px-2 py-1 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 rounded text-[10px] font-mono font-semibold transition inline-block" title="Ireki Web Publikoa (http://127.0.0.1:8088)">Web (:8088)</a>
+                     <a href="http://127.0.0.1:5051/swagger" target="_blank" rel="noopener" class="px-2 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded text-[10px] font-mono font-semibold transition inline-block" title="Ireki REST API Swagger (http://127.0.0.1:5051/swagger)">API (:5051)</a>`,
+            ].join("");
 
             const card = document.createElement("div");
-            card.className = `p-4 bg-zinc-900 border rounded-lg flex flex-col justify-between hover:border-zinc-700 transition ${vm.running ? "border-zinc-800" : "border-zinc-800/60 opacity-85"}`;
+            card.className = `p-4 bg-zinc-900 border rounded-lg flex flex-col justify-between hover:border-zinc-700 transition ${vm.running ? "border-zinc-800" : "border-zinc-800/60 opacity-90"}`;
             card.innerHTML = `
                         <div>
-                            <div class="flex items-center justify-between gap-2 mb-3">
+                            <div class="flex items-center justify-between gap-2 mb-2.5">
                                 <div class="flex items-center gap-2.5 min-w-0">
                                     <div class="mini-logo-box"><img src="${vmIcon}" alt="${vm.name}" /></div>
                                     <div class="min-w-0">
                                         <div class="font-bold text-white text-sm truncate">${vm.name}</div>
-                                        <div class="text-[11px] text-zinc-400">Egoera: <span class="font-mono text-zinc-300 font-semibold">${vm.running ? "Martxan" : "Itzalita"}</span></div>
+                                        <div class="text-[11px] text-zinc-400 font-mono">${specsLine}</div>
                                     </div>
                                 </div>
                                 <span class="px-2 py-0.5 rounded text-[11px] font-bold flex-shrink-0 ${vm.running ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono" : "bg-rose-500/10 text-rose-400 border border-rose-500/20 font-mono"}">
                                     ${vm.status}
                                 </span>
                             </div>
+                            <div class="flex flex-wrap gap-1.5 mb-3">${portPills.join("")}</div>
                         </div>
-                        <div class="pt-3 border-t border-zinc-800 flex items-center justify-between gap-1.5 text-xs">
-                            <span class="text-[10px] font-mono text-zinc-500 uppercase">VM Kontrolak</span>
+                        <div class="pt-3 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-1.5 text-xs">
+                            <div class="flex items-center gap-1.5">${quickConnectBtns}</div>
                             <div class="flex items-center gap-1">
                                 <button onclick="vboxAction('${vm.name}', 'start-gui')" class="svc-icon-btn svc-play" title="Abiarazi pantaila interaktiboarekin (GUI)" aria-label="GUI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></button>
                                 <button onclick="vboxAction('${vm.name}', 'start-headless')" class="svc-icon-btn svc-headless" title="Abiarazi atzean kontsolarik gabe (Headless)" aria-label="Headless"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></button>
@@ -4014,8 +4324,357 @@
           });
 
           document.getElementById("txtVboxKop").textContent = martxanKop;
+          kargatuVboxHealth(false);
+          kargatuLiveServices(false);
+          kargatuVmLogs(false);
         } catch (err) {
           console.error(err);
+        }
+      }
+
+      let currentVmLogTarget = "ubuntu_api";
+      let lastVmLogLines = [];
+      let vmLogAutoTimer = null;
+      let liveServicesLoading = false;
+
+      function escapeHtmlLog(s) {
+        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      async function kargatuLiveServices(manual = false) {
+        const uEl = document.getElementById("liveUbuntuDocker");
+        const uSys = document.getElementById("ubuntuSysBadges");
+        const wEl = document.getElementById("liveWinServices");
+        const oEl = document.getElementById("liveOpnServices");
+        const tEl = document.getElementById("txtLiveServicesTime");
+        if (!uEl || !wEl || !oEl || liveServicesLoading) return;
+        liveServicesLoading = true;
+        if (manual) idatziLog(`[${unekoAdmin}]: 3 makinetako Docker eta zerbitzuen egoera zuzenean aztertzen...`);
+        try {
+          const res = await fetch(`${API_BASE}/api/vbox/live-services`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          if (!data.success) throw new Error("Zerbitzuen egoera ezin izan da irakurri.");
+
+          if (uSys && data.ubuntu?.systemServices) {
+            uSys.innerHTML = data.ubuntu.systemServices
+              .map((s) => `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono ${s.running ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" : "bg-rose-500/15 text-rose-400 border border-rose-500/30"}">${s.name}: ${s.status}</span>`)
+              .join("");
+          }
+
+          if (data.ubuntu?.error) {
+            uEl.textContent = data.ubuntu.error;
+          } else if (data.ubuntu?.containers?.length) {
+            uEl.innerHTML = data.ubuntu.containers
+              .map((c) => {
+                const logTarget = c.name.includes("api") ? "ubuntu_api" : c.name.includes("odoo_erp") ? "ubuntu_odoo" : c.name.includes("web") ? "ubuntu_web" : "ubuntu_syslog";
+                return `
+                  <div class="p-2 rounded bg-zinc-900/70 border ${c.running ? "border-emerald-500/20" : "border-rose-500/30"} flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full flex-shrink-0 ${c.running ? "bg-emerald-400" : "bg-rose-400"}"></span>
+                        <span class="font-mono font-semibold text-zinc-100 truncate">${escapeHtmlLog(c.name)}</span>
+                        <span class="px-1 py-0.2 rounded text-[9px] font-mono ${c.running ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"}">${escapeHtmlLog(c.state)}</span>
+                      </div>
+                      <div class="text-[10px] font-mono text-zinc-400 truncate mt-0.5">${escapeHtmlLog(c.status)} · ${escapeHtmlLog(c.ports || "-")}</div>
+                    </div>
+                    <div class="flex items-center gap-1 flex-shrink-0">
+                      <button onclick="hautatuVmLog('${logTarget}')" class="px-1.5 py-0.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded text-[10px] font-mono" title="Ikusi edukiontziaren log-ak">Log</button>
+                      <button onclick="dockerContainerAction('${escapeHtmlLog(c.name)}','restart')" class="svc-icon-btn svc-info" title="Berrabiarazi edukiontzia" aria-label="Restart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
+                      <button onclick="dockerContainerAction('${escapeHtmlLog(c.name)}','${c.running ? "stop" : "start"}')" class="svc-icon-btn ${c.running ? "svc-stop" : "svc-play"}" title="${c.running ? "Gelditu" : "Abiarazi"}" aria-label="${c.running ? "Stop" : "Start"}">${c.running ? '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>' : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>'}</button>
+                    </div>
+                  </div>`;
+              })
+              .join("");
+          } else {
+            uEl.innerHTML = `<div class="text-rose-400 font-mono">Ez da Docker edukiontzirik detektatu (edo Ubuntu itzalita dago).</div>`;
+          }
+
+          const renderSvcList = (el, list, emptyMsg) => {
+            if (!list || !list.length) {
+              el.innerHTML = `<div class="text-rose-400 font-mono">${escapeHtmlLog(emptyMsg)}</div>`;
+              return;
+            }
+            el.innerHTML = list
+              .map(
+                (s) => `
+                  <div class="px-2 py-1 rounded bg-zinc-900/70 border ${s.running ? "border-zinc-800" : "border-rose-500/30"} flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span class="w-1.5 h-1.5 rounded-full flex-shrink-0 ${s.running ? "bg-emerald-400" : "bg-rose-400"}"></span>
+                      <span class="font-mono text-zinc-200 truncate">${escapeHtmlLog(s.name)}</span>
+                      <span class="text-[10px] text-zinc-500 truncate hidden sm:inline">${escapeHtmlLog(s.displayName || "")}</span>
+                    </div>
+                    <span class="px-1.5 py-0.2 rounded text-[10px] font-mono ${s.running ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/15 text-rose-400 font-bold"}">${escapeHtmlLog(s.status)}</span>
+                  </div>`,
+              )
+              .join("");
+          };
+
+          renderSvcList(wEl, data.winServer?.services, data.winServer?.error || "WinServer zerbitzurik ezin da irakurri.");
+          renderSvcList(oEl, data.opnsense?.services, data.opnsense?.error || "OPNsense zerbitzurik ezin da irakurri.");
+          if (tEl) tEl.textContent = `Eguneratua: ${data.checkedAt}`;
+        } catch (err) {
+          console.error(err);
+          const message = `Ezin izan da egoera kargatu: ${err.message}`;
+          uEl.textContent = message;
+          wEl.textContent = message;
+          oEl.textContent = message;
+        } finally {
+          liveServicesLoading = false;
+        }
+      }
+
+      async function dockerContainerAction(container, action) {
+        idatziLog(`[${unekoAdmin}]: Ubuntu Docker (${container}) -> ${action}...`);
+        try {
+          const res = await fetch(`${API_BASE}/api/vbox/docker/${encodeURIComponent(container)}/${encodeURIComponent(action)}`, {
+            method: "POST",
+            headers: getHeaders(),
+          });
+          const data = await res.json();
+          idatziLog(data.message || `${container} ${action} burututa.`);
+          setTimeout(() => {
+            kargatuLiveServices(false);
+            kargatuVboxHealth(false);
+          }, 1200);
+        } catch (err) {
+          idatziLog(`[ERROREA - Docker]: ${err.message}`);
+        }
+      }
+
+      function hautatuVmLog(target) {
+        currentVmLogTarget = target;
+        document.querySelectorAll(".vm-log-tab").forEach((btn) => {
+          const active = btn.dataset.logTarget === target;
+          btn.className = active
+            ? "vm-log-tab px-2.5 py-1 rounded text-[11px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+            : "vm-log-tab px-2.5 py-1 rounded text-[11px] font-mono bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-zinc-200";
+        });
+        kargatuVmLogs(false);
+      }
+
+      function renderVmLogLines() {
+        const out = document.getElementById("vmLogOutput");
+        if (!out) return;
+        const errorsOnly = document.getElementById("chkVmLogErrorsOnly")?.checked;
+        const errRegex = /\b(error|err|fail|failed|exception|critical|fatal|denied|refused|unhealthy|warn|warning|block)\b/i;
+        const filtered = errorsOnly ? lastVmLogLines.filter((l) => errRegex.test(l)) : lastVmLogLines;
+        if (!filtered.length) {
+          out.innerHTML = `<div class="text-zinc-500">${errorsOnly ? "Ez da errorerik aurkitu azken lerroetan." : "Ez dago log lerrorik."}</div>`;
+          return;
+        }
+        out.innerHTML = filtered
+          .map((line) => {
+            const isErr = /\b(error|err|fail|failed|exception|critical|fatal|denied|refused|unhealthy|block)\b/i.test(line);
+            const isWarn = !isErr && /\b(warn|warning)\b/i.test(line);
+            const cls = isErr ? "text-rose-400 bg-rose-500/10 px-1 rounded" : isWarn ? "text-amber-300 bg-amber-500/10 px-1 rounded" : "text-zinc-300";
+            return `<div class="${cls} break-all">${escapeHtmlLog(line)}</div>`;
+          })
+          .join("");
+        out.scrollTop = out.scrollHeight;
+      }
+
+      async function kargatuVmLogs(manual = false) {
+        const badge = document.getElementById("txtVmLogErrors");
+        if (manual) idatziLog(`[${unekoAdmin}]: Log-ak freskatzen (${currentVmLogTarget})...`);
+        try {
+          const res = await fetch(`${API_BASE}/api/vbox/logs/${encodeURIComponent(currentVmLogTarget)}?lines=60`);
+          const data = await res.json();
+          if (!data.success) return;
+          lastVmLogLines = data.lines || [];
+          if (badge) {
+            const n = data.errorCount || 0;
+            badge.textContent = `${n} errore/abisu`;
+            badge.className = n > 0
+              ? "px-2 py-0.5 rounded font-mono bg-rose-500/15 text-rose-400 border border-rose-500/30 font-bold"
+              : "px-2 py-0.5 rounded font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+          }
+          renderVmLogLines();
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      function toggleVmLogAuto() {
+        const chk = document.getElementById("chkVmLogAuto");
+        if (vmLogAutoTimer) {
+          clearInterval(vmLogAutoTimer);
+          vmLogAutoTimer = null;
+        }
+        if (chk?.checked) {
+          vmLogAutoTimer = setInterval(() => {
+            kargatuLiveServices(false);
+            kargatuVmLogs(false);
+          }, 5000);
+        }
+      }
+
+      const vboxOsByVm = {
+        "Erronka-Ubuntu": { id: "ubuntu", label: "Ubuntu", icon: "icons/ubuntu.svg" },
+        "Erronka-WinServer2025": { id: "windows", label: "Windows Server", icon: "icons/windows.svg" },
+        "Erronka-OPNsense": { id: "freebsd", label: "FreeBSD / OPNsense", icon: "icons/freebsd.svg" },
+      };
+      let vboxHealthOsFilter = "all";
+
+      function iragaziVboxHealth(filter) {
+        vboxHealthOsFilter = filter;
+        document.querySelectorAll("[data-vm-os-filter]").forEach((button) => {
+          button.setAttribute("aria-pressed", String(button.dataset.vmOsFilter === filter));
+        });
+        document.querySelectorAll("#gridVboxHealth [data-vm-os]").forEach((card) => {
+          card.style.display = filter === "all" || card.dataset.vmOs === filter ? "" : "none";
+        });
+      }
+
+      async function kargatuVboxHealth(manual = false) {
+        const grid = document.getElementById("gridVboxHealth");
+        const timeEl = document.getElementById("txtVboxHealthTime");
+        if (!grid) return;
+        if (manual) {
+          idatziLog(`[${unekoAdmin}]: 3 makinetako zerbitzuen egoera aztertzen (API, Web, MySQL, PostgreSQL, OPNsense)...`);
+        }
+        try {
+          const res = await fetch(`${API_BASE}/api/vbox/health-check`);
+          const data = await res.json();
+          if (!data.checks) return;
+          const healthMeta = {
+            dmz_api: {
+              icon: "icons/dotnetcore.svg",
+              openHtml: `<a href="http://127.0.0.1:5051/swagger" target="_blank" rel="noopener" class="px-2 py-0.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded text-[10px] font-mono font-semibold transition">Swagger</a>`,
+              hasPowerControls: true,
+            },
+            dmz_web: {
+              icon: "icons/php.svg",
+              openHtml: `<a href="http://127.0.0.1:8088" target="_blank" rel="noopener" class="px-2 py-0.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 rounded text-[10px] font-mono font-semibold transition">Web Ireki</a>`,
+              hasPowerControls: true,
+            },
+            dmz_odoo: {
+              icon: "icons/odoo.svg",
+              openHtml: `<a href="http://127.0.0.1:8069/web/login" target="_blank" rel="noopener" class="px-2 py-0.5 bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/30 rounded text-[10px] font-mono font-semibold transition">Odoo Ireki</a>`,
+              hasPowerControls: true,
+            },
+            lan_mysql: {
+              icon: "icons/mysql.svg",
+              openHtml: `<button onclick="vboxConnect('Erronka-WinServer2025', 'ssh')" class="px-2 py-0.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded text-[10px] font-mono font-semibold transition" title="Ireki WinServer SSH terminala">SSH</button><a href="http://127.0.0.1:8081/" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 rounded text-[10px] font-mono font-semibold transition" title="Ireki VMko MySQL phpMyAdmin bidez">phpMyAdmin</a>`,
+              hasPowerControls: true,
+            },
+            dmz_postgres: {
+              icon: "icons/postgresql.svg",
+              openHtml: `<button onclick="vboxConnect('Erronka-Ubuntu', 'ssh')" class="px-2 py-0.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded text-[10px] font-mono font-semibold transition" title="Ireki Ubuntu SSH terminala">SSH</button><a href="http://127.0.0.1:8082/?pgsql=jatetxea_odoo_postgres&amp;db=jatetxea_odoo" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 rounded text-[10px] font-mono font-semibold transition" title="Ireki VMko PostgreSQL Adminer bidez">Adminer</a>`,
+              hasPowerControls: false,
+              hasRestartControl: false,
+            },
+            lan_rdp: {
+              icon: "icons/windows.svg",
+              openHtml: `<button onclick="vboxConnect('Erronka-WinServer2025', 'rdp')" class="px-2 py-0.5 bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 rounded text-[10px] font-mono font-semibold transition" title="Ireki Windows Control Remoto (RDP)">RDP</button>`,
+              hasPowerControls: false,
+            },
+            opnsense_gui: {
+              icon: "icons/opnsense.svg",
+              openHtml: `<a href="http://127.0.0.1:8443" target="_blank" rel="noopener" class="px-2 py-0.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 rounded text-[10px] font-mono font-semibold transition">WebGUI</a>`,
+              hasPowerControls: false,
+            },
+            opnsense_ssh: {
+              icon: "icons/freebsd.svg",
+              openHtml: `<button onclick="vboxConnect('Erronka-OPNsense', 'ssh')" class="px-2 py-0.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded text-[10px] font-mono font-semibold transition" title="Ireki OPNsense SSH terminala">SSH</button>`,
+              hasPowerControls: false,
+            },
+          };
+
+          grid.innerHTML = "";
+          data.checks.forEach((c) => {
+            const meta = healthMeta[c.id] || { icon: "icons/virtualbox.svg", openHtml: "", hasPowerControls: false };
+            const os = vboxOsByVm[c.vm];
+            const powerBtns = meta.hasPowerControls
+              ? `<button onclick="vboxServiceAction('${c.id}', 'start')" class="svc-icon-btn svc-play" title="Piztu zerbitzua" aria-label="Piztu"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+                 <button onclick="vboxServiceAction('${c.id}', 'stop')" class="svc-icon-btn svc-stop" title="Itzali zerbitzua" aria-label="Itzali"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>`
+              : "";
+
+            const card = document.createElement("div");
+            card.dataset.vmOs = os?.id || "unknown";
+            card.className = `p-3.5 rounded-lg border flex flex-col justify-between gap-2.5 ${
+              c.online === null
+                ? "bg-zinc-950/60 border-amber-500/25"
+                : c.online
+                ? "bg-zinc-950/80 border-emerald-500/25"
+                : "bg-zinc-950/60 border-rose-500/25 opacity-90"
+            }`;
+            card.innerHTML = `
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="mini-logo-box"><img src="${meta.icon}" alt="${c.name}" /></div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-full flex-shrink-0 ${c.online === null ? "bg-amber-400" : c.online ? "bg-emerald-400" : "bg-rose-400"}"></span>
+                      <span class="font-semibold text-zinc-100 truncate">${c.name}</span>
+                    </div>
+                    <div class="text-[11px] font-mono text-zinc-400 truncate mt-0.5">${c.detail}</div>
+                  </div>
+                </div>
+                <div class="text-right flex-shrink-0">
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${
+                    c.online === null
+                      ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                      : c.online
+                      ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                      : "bg-rose-500/10 text-rose-400 border border-rose-500/20"
+                  }">${c.online === null ? "EZEZAGUNA" : c.online ? "ONLINE" : "OFFLINE"}</span>
+                  <div class="text-[10px] font-mono text-zinc-500 mt-0.5">${c.latencyMs} ms</div>
+                </div>
+              </div>
+              <div class="pt-2 border-t border-zinc-800/80 flex items-center justify-between gap-1.5">
+                <div class="flex flex-wrap items-center gap-1.5">${meta.openHtml}<span class="text-[10px] font-mono text-zinc-500">${c.vm}</span>${os ? `<span class="vm-os-badge text-[10px] text-zinc-400" title="${os.label}"><img src="${os.icon}" alt="" />${os.label}</span>` : ""}</div>
+                <div class="flex items-center gap-1">
+                  ${powerBtns}
+                  ${meta.hasRestartControl === false ? "" : `<button onclick="vboxServiceAction('${c.id}', 'restart')" class="svc-icon-btn svc-info" title="${c.id === 'opnsense_ssh' ? 'Birkargatu suebakia' : 'Berrabiarazi zerbitzua'}" aria-label="Berrabiarazi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>`}
+                </div>
+              </div>
+            `;
+            grid.appendChild(card);
+          });
+          iragaziVboxHealth(vboxHealthOsFilter);
+          if (timeEl) timeEl.textContent = `Azterketa: ${data.checkedAt}`;
+          if (manual) {
+            const okCount = data.checks.filter((x) => x.online).length;
+            idatziLog(`[OSASUN TXOSTENA]: ${okCount}/${data.checks.length} zerbitzu online.`);
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      async function vboxServiceAction(id, action) {
+        idatziLog(`[${unekoAdmin}]: VM zerbitzua (${id}) -> ${action}...`);
+        try {
+          const res = await fetch(
+            `${API_BASE}/api/vbox/service/${encodeURIComponent(id)}/${encodeURIComponent(action)}`,
+            {
+              method: "POST",
+              headers: getHeaders(),
+            },
+          );
+          const data = await res.json();
+          idatziLog(data.message || `${id} ${action} burututa.`);
+          setTimeout(() => kargatuVboxHealth(false), 1500);
+        } catch (err) {
+          idatziLog(`[ERROREA - ${id}]: ${err.message}`);
+        }
+      }
+
+      async function vboxConnect(vm, protocol) {
+        idatziLog(`[${unekoAdmin}]: ${vm} urruneko sarbidea (${protocol.toUpperCase()}) irekitzen...`);
+        try {
+          const res = await fetch(
+            `${API_BASE}/api/vbox/connect/${encodeURIComponent(vm)}/${encodeURIComponent(protocol)}`,
+            {
+              method: "POST",
+              headers: getHeaders(),
+            },
+          );
+          const data = await res.json();
+          idatziLog(data.message || `${vm} ${protocol} irekita.`);
+        } catch (err) {
+          idatziLog(`[ERROREA - ${vm}]: ${err.message}`);
         }
       }
 
