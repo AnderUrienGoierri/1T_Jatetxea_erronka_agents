@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text.Json;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,10 +49,15 @@ string webRootCandidate = Path.Combine(projectRoot, "01_aplikazioak", "admin", "
 if (Directory.Exists(webRootCandidate))
 {
     builder.Environment.WebRootPath = webRootCandidate;
+    builder.Environment.WebRootFileProvider = new PhysicalFileProvider(webRootCandidate);
 }
 
 var app = builder.Build();
 var azkenAppJarduera = new ConcurrentDictionary<string, DateTimeOffset>(StringComparer.OrdinalIgnoreCase);
+string GetVmSshPassword() => Environment.GetEnvironmentVariable("JATETXEA_VM_SSH_PASSWORD")
+    ?? Environment.GetEnvironmentVariable("JATETXEA_VM_SSH_PASSWORD", EnvironmentVariableTarget.User)
+    ?? throw new InvalidOperationException("JATETXEA_VM_SSH_PASSWORD ez dago konfiguratuta.");
+const string ubuntuSshHostKey = "SHA256:l1krvo/cl5OMMOSPrWGu/Y0lDxgzfYxgGvT4Zmo43ss";
 
 app.UseCors("AllowAll");
 app.UseDefaultFiles();
@@ -428,21 +434,520 @@ app.MapGet("/api/vbox/status", async () =>
     try
     {
         var runningOut = await RunCommandAsync(vboxPath, "list runningvms", vmDir);
-        var expectedVms = new[] { "Erronka-OPNsense", "Erronka-WinServer2025", "Erronka-Ubuntu" };
-
-        var vms = expectedVms.Select(name => new
+        var specs = new[]
         {
-            Name = name,
-            Running = runningOut.Contains($"\"{name}\""),
-            Status = runningOut.Contains($"\"{name}\"") ? "Running" : "Stopped"
-        }).ToList();
+            new { Name = "Erronka-OPNsense",      SshPort = 2231, RdpPort = 0,    WebPort = 8443, ApiPort = 0    },
+            new { Name = "Erronka-WinServer2025", SshPort = 2232, RdpPort = 3391, WebPort = 0,    ApiPort = 3309 },
+            new { Name = "Erronka-Ubuntu",        SshPort = 2230, RdpPort = 0,    WebPort = 8088, ApiPort = 5051 }
+        };
 
+        var vmTasks = specs.Select(async s =>
+        {
+            bool isRunning = runningOut.Contains($"\"{s.Name}\"");
+            int memMb = 0;
+            int cpus = 0;
+            try
+            {
+                var info = await RunCommandAsync(vboxPath, $"showvminfo \"{s.Name}\" --machinereadable", vmDir);
+                foreach (var line in info.Split('\n'))
+                {
+                    var trimmed = line.Trim();
+                    if (trimmed.StartsWith("memory=") && int.TryParse(trimmed[7..], out int m)) memMb = m;
+                    else if (trimmed.StartsWith("cpus=") && int.TryParse(trimmed[5..], out int c)) cpus = c;
+                }
+            }
+            catch { }
+
+            bool sshOpen = isRunning && s.SshPort > 0 && (await TestPortWithLatencyAsync("127.0.0.1", s.SshPort, 500)).Online;
+            bool rdpOpen = isRunning && s.RdpPort > 0 && (await TestPortWithLatencyAsync("127.0.0.1", s.RdpPort, 500)).Online;
+            bool webOpen = isRunning && s.WebPort > 0 && (await TestPortWithLatencyAsync("127.0.0.1", s.WebPort, 500)).Online;
+            bool apiOpen = isRunning && s.ApiPort > 0 && (await TestPortWithLatencyAsync("127.0.0.1", s.ApiPort, 500)).Online;
+
+            return new
+            {
+                Name = s.Name,
+                Running = isRunning,
+                Status = isRunning ? "Running" : "Stopped",
+                MemoryMb = memMb,
+                Cpus = cpus,
+                SshPort = s.SshPort,
+                SshOpen = sshOpen,
+                RdpPort = s.RdpPort,
+                RdpOpen = rdpOpen,
+                WebPort = s.WebPort,
+                WebOpen = webOpen,
+                ApiPort = s.ApiPort,
+                ApiOpen = apiOpen
+            };
+        });
+
+        var vms = await Task.WhenAll(vmTasks);
         return Results.Ok(new { Success = true, Installed = true, Vms = vms });
     }
     catch (Exception ex)
     {
         return Results.Ok(new { Success = false, Error = ex.Message });
     }
+});
+
+// Urruneko sarbide zuzena ireki (SSH, RDP, WebGUI edo 06_makina_birtual_sistema karpeta)
+app.MapPost("/api/vbox/connect/{vm}/{protocol}", (string vm, string protocol, HttpContext ctx) =>
+{
+    string user = ctx.Request.Headers["X-Admin-User"].FirstOrDefault() ?? "Admin";
+    string proto = protocol.ToLowerInvariant();
+    string vmLower = vm.ToLowerInvariant();
+    LogAction(user, $"VBOX_CONNECT_{proto.ToUpperInvariant()}", $"Makina: {vm}");
+
+    string docsDir = Path.Combine(projectRoot, "06_makina_birtual_sistema");
+
+    if (proto == "folder")
+    {
+        if (Directory.Exists(docsDir))
+        {
+            LaunchInteractiveProcess("explorer.exe", $"\"{docsDir}\"", docsDir);
+            return Results.Ok(new { Success = true, Message = "06_makina_birtual_sistema karpeta irekita." });
+        }
+        return Results.BadRequest(new { Success = false, Message = "06_makina_birtual_sistema karpeta ez da aurkitu." });
+    }
+
+    if (proto == "rdp" && vmLower.Contains("winserver"))
+    {
+        string rdpFile = Path.Combine(Path.GetTempPath(), "jatetxea_winserver2025.rdp");
+        File.WriteAllText(rdpFile,
+            "full address:s:127.0.0.1:3391\r\n" +
+            "username:s:.\\ander\r\n" +
+            "prompt for credentials:i:1\r\n" +
+            "screen mode id:i:2\r\n" +
+            "smart sizing:i:1\r\n" +
+            "desktopwidth:i:1920\r\n" +
+            "desktopheight:i:1080\r\n");
+        LaunchInteractiveProcess("mstsc.exe", $"\"{rdpFile}\"", projectRoot);
+        return Results.Ok(new { Success = true, Message = "Windows Control Remoto (RDP 127.0.0.1:3391 · Pantaila handian) irekita." });
+    }
+
+    if (proto == "ssh")
+    {
+        string sshHost = vmLower.Contains("opnsense")
+            ? "root@127.0.0.1"
+            : "ander@127.0.0.1";
+        int sshPort = vmLower.Contains("opnsense")
+            ? 2231
+            : vmLower.Contains("winserver") ? 2232 : 2230;
+
+        string safeName = new string(vm.Where(c => char.IsLetterOrDigit(c) || c == '-' || c == '_').ToArray());
+        string psScript = Path.Combine(Path.GetTempPath(), $"jatetxea_ssh_{safeName}.ps1");
+        File.WriteAllText(psScript,
+            "$env:SSH_ASKPASS_REQUIRE = 'never'\r\n" +
+            $"$host.UI.RawUI.WindowTitle = '1T Jatetxea - {vm} (PowerShell SSH)'\r\n" +
+            $"Write-Host '======================================================' -ForegroundColor Cyan\r\n" +
+            $"Write-Host '  1T JATETXEA - {vm} (SSH :{sshPort})' -ForegroundColor Cyan\r\n" +
+            "Write-Host '  Pasahitza eskatzen bada, idatzi; ez da pantailan agertuko.' -ForegroundColor DarkGray\r\n" +
+            $"Write-Host '======================================================' -ForegroundColor Cyan\r\n" +
+            $"ssh -o StrictHostKeyChecking=no -p {sshPort} {sshHost}\r\n" +
+            "if ($LASTEXITCODE -ne 0) { Write-Host 'SSH konexioak huts egin du. Egiaztatu erabiltzailea, pasahitza eta makinaren egoera.' -ForegroundColor Red }\r\n");
+
+        Process.Start(new ProcessStartInfo
+        {
+            FileName = "conhost.exe",
+            Arguments = $"powershell.exe -NoExit -ExecutionPolicy Bypass -File \"{psScript}\"",
+            WorkingDirectory = projectRoot,
+            UseShellExecute = true,
+            WindowStyle = ProcessWindowStyle.Normal
+        });
+        return Results.Ok(new { Success = true, Message = $"PowerShell SSH terminala irekita: ssh -p {sshPort} {sshHost}" });
+    }
+
+    if (proto == "web")
+    {
+        string url = vmLower.Contains("opnsense")
+            ? "http://127.0.0.1:8443"
+            : "http://127.0.0.1:8088";
+        LaunchInteractiveProcess("cmd.exe", $"/c start \"\" \"{url}\"", projectRoot);
+        return Results.Ok(new { Success = true, Message = $"Nabigatzailean irekita: {url}" });
+    }
+
+    if (proto == "api")
+    {
+        string url = vmLower.Contains("ubuntu")
+            ? "http://127.0.0.1:5051/swagger"
+            : "http://127.0.0.1:5051/health";
+        LaunchInteractiveProcess("cmd.exe", $"/c start \"\" \"{url}\"", projectRoot);
+        return Results.Ok(new { Success = true, Message = $"API dokumentazioa irekita: {url}" });
+    }
+
+    return Results.BadRequest(new { Success = false, Message = $"Protokolo ezezaguna: {protocol}" });
+});
+
+// 3 makina birtualetako zerbitzuen egoera erreala aztertu.
+app.MapGet("/api/vbox/health-check", async () =>
+{
+    using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
+
+    async Task<object> ProbeHttp(string id, string name, string vm, string url)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            var resp = await http.GetAsync(url);
+            sw.Stop();
+            string body = await resp.Content.ReadAsStringAsync();
+            string detail = $"HTTP {(int)resp.StatusCode} ({resp.ReasonPhrase})";
+            if (id == "dmz_api" && resp.IsSuccessStatusCode)
+            {
+                try
+                {
+                    using var doc = System.Text.Json.JsonDocument.Parse(body);
+                    string st = doc.RootElement.TryGetProperty("status", out var sEl) ? sEl.GetString() ?? "" : "";
+                    string db = doc.RootElement.TryGetProperty("database", out var dEl) ? dEl.GetString() ?? "" : "";
+                    string srv = doc.RootElement.TryGetProperty("server", out var svEl) ? svEl.GetString() ?? "" : "";
+                    detail = $"{st} · DB: {db} ({srv})";
+                }
+                catch { }
+            }
+            return new { Id = id, Name = name, Vm = vm, Url = url, Online = resp.IsSuccessStatusCode, LatencyMs = sw.ElapsedMilliseconds, Detail = detail };
+        }
+        catch (Exception ex)
+        {
+            sw.Stop();
+            return new { Id = id, Name = name, Vm = vm, Url = url, Online = false, LatencyMs = sw.ElapsedMilliseconds, Detail = ex.Message };
+        }
+    }
+
+    async Task<object> ProbeTcp(string id, string name, string vm, string host, int port, string okText)
+    {
+        var (online, ms) = await TestPortWithLatencyAsync(host, port, 1200);
+        return new
+        {
+            Id = id,
+            Name = name,
+            Vm = vm,
+            Url = $"{host}:{port}",
+            Online = online,
+            LatencyMs = ms,
+            Detail = online ? okText : "Portua itxita edo makina itzalita"
+        };
+    }
+
+    async Task<object> ProbePostgres()
+    {
+        string ubuntuSshPassword = GetVmSshPassword();
+        var sw = Stopwatch.StartNew();
+        bool? online = null;
+        string detail;
+        var psi = new ProcessStartInfo
+        {
+            FileName = "plink.exe",
+            Arguments = $"-batch -hostkey \"{ubuntuSshHostKey}\" -P 2230 -pw \"{ubuntuSshPassword}\" ander@127.0.0.1 \"docker exec jatetxea_odoo_postgres pg_isready -q -h 127.0.0.1 -U odoo -d jatetxea_odoo\"",
+            WorkingDirectory = projectRoot,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        try
+        {
+            using var process = Process.Start(psi) ?? throw new InvalidOperationException("SSH prozesua ezin izan da abiarazi.");
+            var outputTask = process.StandardOutput.ReadToEndAsync();
+            var errorTask = process.StandardError.ReadToEndAsync();
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            try
+            {
+                await process.WaitForExitAsync(timeout.Token);
+                string error = await errorTask;
+                await outputTask;
+                if (process.ExitCode == 0)
+                {
+                    online = true;
+                    detail = "PostgreSQL pg_isready: konexioak onartzen";
+                }
+                else if (process.ExitCode == 1 && string.IsNullOrWhiteSpace(error))
+                {
+                    online = false;
+                    detail = "PostgreSQL ez dago prest";
+                }
+                else
+                {
+                    detail = "Ezin izan da PostgreSQL egoera egiaztatu (SSH edo Docker)";
+                    Console.Error.WriteLine($"PostgreSQL egiaztapenak huts egin du (exit {process.ExitCode}): {error}");
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                process.Kill(entireProcessTree: true);
+                await process.WaitForExitAsync();
+                detail = "PostgreSQL egiaztapenaren denbora agortu da";
+                Console.Error.WriteLine(detail);
+            }
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException)
+        {
+            detail = "Ezin izan da PostgreSQL egoera egiaztatu (SSH)";
+            Console.Error.WriteLine($"PostgreSQL egiaztapenak huts egin du: {ex.Message}");
+        }
+        sw.Stop();
+        return new { Id = "dmz_postgres", Name = "DMZ PostgreSQL 15 (jatetxea_odoo)", Vm = "Erronka-Ubuntu", Url = "jatetxea_odoo_postgres:5432", Online = online, LatencyMs = sw.ElapsedMilliseconds, Detail = detail };
+    }
+
+    var checks = await Task.WhenAll(
+        ProbeHttp("dmz_api",       "DMZ REST API (.NET 10)",      "Erronka-Ubuntu",        "http://127.0.0.1:5051/health"),
+        ProbeHttp("dmz_web",       "DMZ Web Publikoa (PHP 8.4)", "Erronka-Ubuntu",        "http://127.0.0.1:8088"),
+        ProbeHttp("dmz_odoo",      "DMZ Odoo 17 ERP",            "Erronka-Ubuntu",        "http://127.0.0.1:8069/web/login"),
+        ProbeTcp ("lan_mysql",     "LAN MySQL 8.4 (jatetxea_db)","Erronka-WinServer2025", "127.0.0.1", 3309, "MySQL TCP 3306/3309 aktibo"),
+        ProbePostgres(),
+        ProbeTcp ("lan_rdp",       "WinServer Control Remoto",   "Erronka-WinServer2025", "127.0.0.1", 3391, "RDP (3389/3391) prest"),
+        ProbeTcp ("opnsense_gui",  "OPNsense WebGUI",            "Erronka-OPNsense",      "127.0.0.1", 8443, "WebGUI (:8443) portua irekita"),
+        ProbeTcp ("opnsense_ssh",  "OPNsense SSH / Suebakia",    "Erronka-OPNsense",      "127.0.0.1", 2231, "SSH (2231) aktibo")
+    );
+
+    return Results.Ok(new
+    {
+        Success = true,
+        CheckedAt = DateTime.Now.ToString("HH:mm:ss"),
+        Checks = checks
+    });
+});
+
+// VM barruko zerbitzuen kontrol zuzena (start / stop / restart SSH bidez)
+app.MapPost("/api/vbox/service/{id}/{action}", async (string id, string action, HttpContext ctx) =>
+{
+    string user = ctx.Request.Headers["X-Admin-User"].FirstOrDefault() ?? "Admin";
+    string svcId = id.ToLowerInvariant();
+    string act = action.ToLowerInvariant();
+    LogAction(user, $"VBOX_SVC_{act.ToUpperInvariant()}", $"Zerbitzua: {svcId}");
+
+    string pw = GetVmSshPassword();
+    string args = "";
+    if (svcId == "dmz_api" || svcId == "dmz_web" || svcId == "dmz_odoo")
+    {
+        string container = svcId switch { "dmz_api" => "jatetxea_api_dmz", "dmz_odoo" => "jatetxea_odoo_erp", _ => "jatetxea_web_dmz" };
+        string dockerAct = act switch { "start" => "start", "stop" => "stop", _ => "restart" };
+        string remoteCmd = $"echo '{pw}' | sudo -S docker {dockerAct} {container}";
+        args = $"-batch -hostkey \"SHA256:l1krvo/cl5OMMOSPrWGu/Y0lDxgzfYxgGvT4Zmo43ss\" -P 2230 -pw \"{pw}\" ander@127.0.0.1 \"{remoteCmd}\"";
+    }
+    else if (svcId == "lan_mysql" || svcId == "lan_rdp")
+    {
+        string winSvc = svcId == "lan_mysql" ? "MySQL84" : "TermService";
+        string psAct = act switch { "start" => $"Start-Service {winSvc}", "stop" => $"Stop-Service {winSvc} -Force", _ => $"Restart-Service {winSvc} -Force" };
+        args = $"-batch -hostkey \"SHA256:5So9tWeThNqWRGpW28u2N9xHh6KTArugyd+AMZVLQYU\" -P 2232 -pw \"{pw}\" ander@127.0.0.1 \"powershell -NoProfile -Command \\\"{psAct}\\\"\"";
+    }
+    else if (svcId == "opnsense_gui" || svcId == "opnsense_ssh")
+    {
+        string opnCmd = svcId == "opnsense_gui" ? "configctl webgui restart" : "configctl filter reload";
+        args = $"-batch -hostkey \"SHA256:tGuOiRAvWDByTJmCP7Z1eb4uemlzOo4vju6ulbHSJnw\" -P 2231 -pw \"{pw}\" root@127.0.0.1 \"{opnCmd}\"";
+    }
+    else
+    {
+        return Results.BadRequest(new { Success = false, Message = $"Zerbitzu ezezaguna: {id}" });
+    }
+
+    string output = await RunCommandAsync("plink.exe", args, projectRoot);
+    return Results.Ok(new { Success = true, Id = svcId, Action = act, Message = $"{svcId} -> {act} burututa.", Output = output });
+});
+
+// 3 makina birtualetako zuzeneko zerbitzuak eta Ubuntuko Docker egoera
+app.MapGet("/api/vbox/live-services", async () =>
+{
+    string pw = GetVmSshPassword();
+    const string hkUbuntu = ubuntuSshHostKey;
+    const string hkWin    = "SHA256:5So9tWeThNqWRGpW28u2N9xHh6KTArugyd+AMZVLQYU";
+    const string hkOpn    = "SHA256:tGuOiRAvWDByTJmCP7Z1eb4uemlzOo4vju6ulbHSJnw";
+
+    static List<string> CleanLines(string raw) =>
+        raw.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+           .Select(l => l.Trim())
+           .Where(l => !string.IsNullOrWhiteSpace(l)
+                    && !l.StartsWith("[sudo:", StringComparison.OrdinalIgnoreCase)
+                    && !l.StartsWith("Keyboard-interactive", StringComparison.OrdinalIgnoreCase)
+                    && !l.StartsWith("End of keyboard-interactive", StringComparison.OrdinalIgnoreCase)
+                    && !l.StartsWith("#< CLIXML", StringComparison.OrdinalIgnoreCase)
+                    && !l.StartsWith("<Objs ", StringComparison.OrdinalIgnoreCase))
+           .ToList();
+
+    var ubuntuTask = Task.Run(async () =>
+    {
+        string cmd = $"echo '{pw}' | sudo -S docker ps -a --format '{{{{.Names}}}}|{{{{.Image}}}}|{{{{.State}}}}|{{{{.Status}}}}|{{{{.Ports}}}}' 2>/dev/null; echo '---SYS---'; systemctl is-active docker ssh 2>/dev/null || true";
+        string args = $"-batch -hostkey \"{hkUbuntu}\" -P 2230 -pw \"{pw}\" ander@127.0.0.1 \"{cmd}\"";
+        var (success, raw, error) = await RunLiveServiceCommandAsync(args, projectRoot);
+        if (!success)
+            return new { Online = false, Containers = new List<object>(), SystemServices = new List<object>(), Error = error };
+        var lines = CleanLines(raw);
+        var containers = new List<object>();
+        var sysServices = new List<object>();
+        bool inSys = false;
+        string[] sysNames = { "docker", "ssh" };
+        int sysIdx = 0;
+        foreach (var line in lines)
+        {
+            if (line == "---SYS---") { inSys = true; continue; }
+            if (!inSys)
+            {
+                var p = line.Split('|');
+                if (p.Length >= 4)
+                {
+                    string state = p[2].Trim().ToLowerInvariant();
+                    containers.Add(new
+                    {
+                        Name = p[0].Trim(),
+                        Image = p[1].Trim(),
+                        State = state,
+                        Status = p[3].Trim(),
+                        Ports = p.Length >= 5 ? p[4].Trim() : "",
+                        Running = state == "running"
+                    });
+                }
+            }
+            else if (sysIdx < sysNames.Length)
+            {
+                string st = line.Trim().ToLowerInvariant();
+                sysServices.Add(new { Name = sysNames[sysIdx++], Status = st, Running = st == "active" });
+            }
+        }
+        return new { Online = lines.Count > 0, Containers = containers, SystemServices = sysServices, Error = (string?)null };
+    });
+
+    var winTask = Task.Run(async () =>
+    {
+        string psScript = "$ProgressPreference='SilentlyContinue'; Get-Service MySQL84,DHCPServer,NTDS,LanmanServer,TermService,sshd -EA SilentlyContinue | ForEach-Object { \"$($_.Name)|$($_.Status)|$($_.DisplayName)\" }";
+        string b64 = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(psScript));
+        string args = $"-batch -hostkey \"{hkWin}\" -P 2232 -pw \"{pw}\" ander@127.0.0.1 \"powershell -NoProfile -NonInteractive -EncodedCommand {b64}\"";
+        var (success, raw, error) = await RunLiveServiceCommandAsync(args, projectRoot);
+        if (!success)
+            return new { Online = false, Services = new List<object>(), Error = error };
+        var services = new List<object>();
+        foreach (var line in CleanLines(raw))
+        {
+            var p = line.Split('|');
+            if (p.Length >= 3)
+            {
+                string st = p[1].Trim();
+                services.Add(new
+                {
+                    Name = p[0].Trim(),
+                    Status = st,
+                    DisplayName = p[2].Trim(),
+                    Running = st.Equals("Running", StringComparison.OrdinalIgnoreCase)
+                });
+            }
+        }
+        return new { Online = services.Count > 0, Services = services, Error = (string?)null };
+    });
+
+    var opnTask = Task.Run(async () =>
+    {
+        string args = $"-batch -hostkey \"{hkOpn}\" -P 2231 -pw \"{pw}\" root@127.0.0.1 \"pgrep -l 'lighttpd|unbound|sshd|kea|dhcpd|syslog-ng'\"";
+        var (success, raw, error) = await RunLiveServiceCommandAsync(args, projectRoot);
+        if (!success)
+            return new { Online = false, Services = new List<object>(), Error = error };
+        var lines = CleanLines(raw);
+        var runningProcs = lines.Select(l => l.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "").ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var svcDefs = new (string Id, string Label, string[] Procs)[]
+        {
+            ("lighttpd",  "WebGUI (lighttpd)",    new[] { "lighttpd" }),
+            ("unbound",   "DNS Resolver (unbound)",new[] { "unbound" }),
+            ("sshd",      "SSH Zerbitzaria",       new[] { "sshd" }),
+            ("dhcp",      "DHCP Zerbitzaria",      new[] { "kea-dhcp4", "dhcpd" }),
+            ("syslog",    "Log Zerbitzaria",       new[] { "syslog-ng" })
+        };
+        var services = svcDefs.Select(d =>
+        {
+            bool up = d.Procs.Any(pr => runningProcs.Contains(pr));
+            return (object)new { Name = d.Id, DisplayName = d.Label, Status = up ? "Running" : "Stopped", Running = up };
+        }).ToList();
+        return new { Online = lines.Count > 0, Services = services, Error = (string?)null };
+    });
+
+    await Task.WhenAll(ubuntuTask, winTask, opnTask);
+    return Results.Ok(new
+    {
+        Success = true,
+        CheckedAt = DateTime.Now.ToString("HH:mm:ss"),
+        Ubuntu = ubuntuTask.Result,
+        WinServer = winTask.Result,
+        Opnsense = opnTask.Result
+    });
+});
+
+// Ubuntuko Docker edukiontziaren kontrol zuzena (start / stop / restart)
+app.MapPost("/api/vbox/docker/{container}/{action}", async (string container, string action, HttpContext ctx) =>
+{
+    if (!System.Text.RegularExpressions.Regex.IsMatch(container, @"^[a-zA-Z0-9_.-]+$"))
+        return Results.BadRequest(new { Success = false, Message = "Edukiontzi izen baliogabea." });
+
+    string act = action.ToLowerInvariant() switch { "start" => "start", "stop" => "stop", _ => "restart" };
+    string user = ctx.Request.Headers["X-Admin-User"].FirstOrDefault() ?? "Admin";
+    LogAction(user, $"DOCKER_{act.ToUpperInvariant()}", $"Ubuntu Docker: {container}");
+
+    string pw = GetVmSshPassword();
+    string remoteCmd = $"echo '{pw}' | sudo -S docker {act} {container} 2>&1";
+    string args = $"-batch -hostkey \"SHA256:l1krvo/cl5OMMOSPrWGu/Y0lDxgzfYxgGvT4Zmo43ss\" -P 2230 -pw \"{pw}\" ander@127.0.0.1 \"{remoteCmd}\"";
+    string output = await RunCommandAsync("plink.exe", args, projectRoot);
+    return Results.Ok(new { Success = true, Container = container, Action = act, Message = $"Docker {container} -> {act} burututa.", Output = output });
+});
+
+// Makina birtualetako zuzeneko log-ak eta erroreak irakurtzeko endpoint-a
+app.MapGet("/api/vbox/logs/{target}", async (string target, int? lines) =>
+{
+    int n = Math.Clamp(lines ?? 60, 10, 200);
+    string pw = GetVmSshPassword();
+    const string hkUbuntu = "SHA256:l1krvo/cl5OMMOSPrWGu/Y0lDxgzfYxgGvT4Zmo43ss";
+    const string hkWin    = "SHA256:5So9tWeThNqWRGpW28u2N9xHh6KTArugyd+AMZVLQYU";
+    const string hkOpn    = "SHA256:tGuOiRAvWDByTJmCP7Z1eb4uemlzOo4vju6ulbHSJnw";
+
+    string args;
+    string tgt = target.ToLowerInvariant();
+    if (tgt == "ubuntu_api" || tgt == "ubuntu_web" || tgt == "ubuntu_odoo")
+    {
+        string container = tgt switch { "ubuntu_api" => "jatetxea_api_dmz", "ubuntu_odoo" => "jatetxea_odoo_erp", _ => "jatetxea_web_dmz" };
+        string cmd = $"echo '{pw}' | sudo -S docker logs --tail {n} {container} 2>&1";
+        args = $"-batch -hostkey \"{hkUbuntu}\" -P 2230 -pw \"{pw}\" ander@127.0.0.1 \"{cmd}\"";
+    }
+    else if (tgt == "ubuntu_syslog")
+    {
+        string cmd = $"echo '{pw}' | sudo -S journalctl -n {n} --no-pager -u docker -u ssh 2>&1";
+        args = $"-batch -hostkey \"{hkUbuntu}\" -P 2230 -pw \"{pw}\" ander@127.0.0.1 \"{cmd}\"";
+    }
+    else if (tgt == "win_mysql")
+    {
+        string psScript = $"$ProgressPreference='SilentlyContinue'; $f = Get-ChildItem 'C:\\ProgramData\\MySQL\\MySQL Server 8.4\\Data\\*.err' -EA SilentlyContinue | Select-Object -First 1; if ($f) {{ Get-Content $f.FullName -Tail {n} }} else {{ 'Ez da MySQL .err fitxategirik aurkitu.' }}";
+        string b64 = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(psScript));
+        args = $"-batch -hostkey \"{hkWin}\" -P 2232 -pw \"{pw}\" ander@127.0.0.1 \"powershell -NoProfile -NonInteractive -EncodedCommand {b64}\"";
+    }
+    else if (tgt == "win_events")
+    {
+        string psScript = $"$ProgressPreference='SilentlyContinue'; Get-WinEvent -FilterHashtable @{{LogName='System','Application'; Level=1,2,3}} -MaxEvents {n} -EA SilentlyContinue | ForEach-Object {{ \"$($_.TimeCreated.ToString('yyyy-MM-dd HH:mm:ss')) [$($_.LevelDisplayName)] $($_.ProviderName): $(($_.Message -replace '[\\r\\n]+',' ').Trim())\" }}";
+        string b64 = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(psScript));
+        args = $"-batch -hostkey \"{hkWin}\" -P 2232 -pw \"{pw}\" ander@127.0.0.1 \"powershell -NoProfile -NonInteractive -EncodedCommand {b64}\"";
+    }
+    else if (tgt == "opn_system" || tgt == "opn_filter")
+    {
+        string logFile = tgt == "opn_system" ? "/var/log/system/latest.log" : "/var/log/filter/latest.log";
+        args = $"-batch -hostkey \"{hkOpn}\" -P 2231 -pw \"{pw}\" root@127.0.0.1 \"tail -n {n} {logFile}\"";
+    }
+    else
+    {
+        return Results.BadRequest(new { Success = false, Message = $"Log iturri ezezaguna: {target}" });
+    }
+
+    string raw = await RunCommandAsync("plink.exe", args, projectRoot);
+    var logLines = raw.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+        .Where(l => !l.StartsWith("[sudo:", StringComparison.OrdinalIgnoreCase)
+                 && !l.StartsWith("Keyboard-interactive", StringComparison.OrdinalIgnoreCase)
+                 && !l.StartsWith("End of keyboard-interactive", StringComparison.OrdinalIgnoreCase)
+                 && !l.StartsWith("#< CLIXML", StringComparison.OrdinalIgnoreCase)
+                 && !l.StartsWith("<Objs ", StringComparison.OrdinalIgnoreCase))
+        .ToList();
+
+    int errCount = logLines.Count(l =>
+        System.Text.RegularExpressions.Regex.IsMatch(l, @"\b(error|err|fail|failed|exception|critical|fatal|denied|refused|unhealthy|warn|warning|block)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase));
+
+    return Results.Ok(new
+    {
+        Success = true,
+        Target = tgt,
+        CheckedAt = DateTime.Now.ToString("HH:mm:ss"),
+        Lines = logLines,
+        ErrorCount = errCount
+    });
 });
 
 app.MapPost("/api/vbox/start-all", async (HttpContext ctx) =>
@@ -2021,6 +2526,53 @@ static void OpenSystemBrowser(string url)
             });
         }
         catch { }
+    }
+}
+
+static async Task<(bool Success, string Output, string? Error)> RunLiveServiceCommandAsync(string args, string workingDir)
+{
+    var psi = new ProcessStartInfo
+    {
+        FileName = "plink.exe",
+        Arguments = args,
+        WorkingDirectory = Directory.Exists(workingDir) ? workingDir : Environment.CurrentDirectory,
+        RedirectStandardOutput = true,
+        RedirectStandardError = true,
+        UseShellExecute = false,
+        CreateNoWindow = true
+    };
+
+    try
+    {
+        using var process = Process.Start(psi) ?? throw new InvalidOperationException("SSH prozesua ezin izan da abiarazi.");
+        var outputTask = process.StandardOutput.ReadToEndAsync();
+        var errorTask = process.StandardError.ReadToEndAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            if (!process.HasExited) process.Kill(entireProcessTree: true);
+            await process.WaitForExitAsync();
+            Console.Error.WriteLine("VM zerbitzuen SSH kontsultaren denbora agortu da.");
+            return (false, "", "SSH kontsultaren denbora agortu da.");
+        }
+
+        string output = await outputTask;
+        string errorOutput = await errorTask;
+        if (process.ExitCode != 0)
+        {
+            Console.Error.WriteLine($"VM zerbitzuen SSH kontsultak huts egin du (exit {process.ExitCode}): {errorOutput}");
+            return (false, "", $"SSH kontsultak huts egin du (exit {process.ExitCode}).");
+        }
+        return (true, output, null);
+    }
+    catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException)
+    {
+        Console.Error.WriteLine($"VM zerbitzuen SSH kontsulta ezin izan da exekutatu: {ex.Message}");
+        return (false, "", "SSH kontsulta ezin izan da exekutatu.");
     }
 }
 
