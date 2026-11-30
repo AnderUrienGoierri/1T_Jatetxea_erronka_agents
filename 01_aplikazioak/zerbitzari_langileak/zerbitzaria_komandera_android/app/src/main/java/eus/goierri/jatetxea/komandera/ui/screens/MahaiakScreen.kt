@@ -87,6 +87,7 @@ fun MahaiakScreen(
 
     LaunchedEffect(Unit) {
         kargatuMahaiak()
+        // Mahaien egoera aldaketak ikusgai mantentzeko, aldizka freskatzen da; pantaila uztean efektua amaitzen da.
         while (true) {
             delay(5000)
             kargatuMahaiak(erakutsiKargatzen = false)
@@ -143,6 +144,7 @@ fun MahaiakScreenContent(
 ) {
     val isDark = AppPreferences.isDarkTheme
     val eremuak = listOf("Guztiak", "Jantoki Nagusia", "Barra", "Terraza", "VIP")
+    // Iragazkia APIko datuetatik eratortzen da, eta mahaiak edo hautatutako eremua aldatzean berrikalkulatzen da.
     val filtratuak = remember(mahaiak, eremuFiltroa) {
         if (eremuFiltroa == "Guztiak") mahaiak
         else mahaiak.filter { it.kokapena.equals(eremuFiltroa, ignoreCase = true) }
