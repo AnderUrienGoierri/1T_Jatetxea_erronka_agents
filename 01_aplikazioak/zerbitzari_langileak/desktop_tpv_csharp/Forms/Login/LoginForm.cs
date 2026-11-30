@@ -35,6 +35,8 @@ public partial class LoginForm : BaseTpvForm
     private readonly Panel _pnlTopStatus;
     private readonly Label _lblApiStatusDot;
     private readonly Label _lblApiStatusText;
+    private readonly Label _lblApiAddress;
+    private readonly ToolTip _apiAddressToolTip;
     private readonly Button _btnTopFreskatu;
 
     // Automatikoki konexioa egiaztatzeko tenporizadorea
@@ -61,7 +63,7 @@ public partial class LoginForm : BaseTpvForm
             TextAlign = ContentAlignment.MiddleCenter,
             Font = new Font("Segoe UI", 11F, FontStyle.Bold),
             ForeColor = Color.FromArgb(220, 38, 38),
-            Text = "API zerbitzaria deskonektatuta dago!\n(http://localhost:5050)"
+            Text = $"API zerbitzaria deskonektatuta dago!\n({_api.BaseUrl})"
         };
 
         _lblOfflineSubtitle = new Label
@@ -127,13 +129,27 @@ public partial class LoginForm : BaseTpvForm
 
         _lblApiStatusText = new Label
         {
-            Size = new Size(160, 42),
+            Size = new Size(250, 22),
             Location = new Point(30, 1),
             TextAlign = ContentAlignment.MiddleLeft,
+            AutoEllipsis = true,
             Font = new Font("Segoe UI", 9F, FontStyle.Bold),
             ForeColor = Color.FromArgb(100, 116, 139),
             Text = "API: Egiaztatzen..."
         };
+
+        _lblApiAddress = new Label
+        {
+            Size = new Size(250, 22),
+            Location = new Point(30, 22),
+            TextAlign = ContentAlignment.MiddleLeft,
+            AutoEllipsis = true,
+            Font = new Font("Segoe UI", 8F),
+            ForeColor = Color.FromArgb(100, 116, 139),
+            Text = _api.BaseUrl
+        };
+        _apiAddressToolTip = new ToolTip();
+        _apiAddressToolTip.SetToolTip(_lblApiAddress, _api.BaseUrl);
 
         _btnTopFreskatu = new Button
         {
@@ -151,6 +167,7 @@ public partial class LoginForm : BaseTpvForm
 
         _pnlTopStatus.Controls.Add(_lblApiStatusDot);
         _pnlTopStatus.Controls.Add(_lblApiStatusText);
+        _pnlTopStatus.Controls.Add(_lblApiAddress);
         _pnlTopStatus.Controls.Add(_btnTopFreskatu);
         pnlTopBar.Controls.Add(_pnlTopStatus);
 
@@ -342,6 +359,7 @@ public partial class LoginForm : BaseTpvForm
         {
             _autoKonexioTimer.Stop();
             _autoKonexioTimer.Dispose();
+            _apiAddressToolTip.Dispose();
         };
     }
 
@@ -359,23 +377,21 @@ public partial class LoginForm : BaseTpvForm
         // Eskuineko API egoera + Freskatu botoia DPI-rekin eskalatuta
         int btnFresW = S(112);
         int btnFresH = S(36);
-        int statusTextW = S(175);
+        int statusTextW = S(250);
         int statusPanelW = S(28) + statusTextW + S(12) + btnFresW + S(8);
         int statusPanelH = S(44);
         _pnlTopStatus.Size = new Size(statusPanelW, statusPanelH);
         _lblApiStatusDot.SetBounds(S(6), (statusPanelH - S(16)) / 2, S(16), S(16));
-        _lblApiStatusText.SetBounds(_lblApiStatusDot.Right + S(6), 0, statusTextW, statusPanelH);
+        _lblApiStatusText.SetBounds(_lblApiStatusDot.Right + S(6), 0, statusTextW, statusPanelH / 2);
+        _lblApiAddress.SetBounds(_lblApiStatusText.Left, statusPanelH / 2, statusTextW, statusPanelH - statusPanelH / 2);
         _btnTopFreskatu.SetBounds(_lblApiStatusText.Right + S(8), (statusPanelH - btnFresH) / 2, btnFresW, btnFresH);
 
         _pnlTopStatus.Location = new Point(Math.Max(lblBrand.Right + S(10), pnlTopBar.Width - _pnlTopStatus.Width - S(20)), (pnlTopBar.Height - statusPanelH) / 2);
 
         // Breakpoint (< 960px): erdiko titulua ezkutatu gainjarpenak saihesteko
-        lblZerbitzariak.Visible = !estua;
-        if (!estua)
-        {
-            lblZerbitzariak.Size = new Size(S(220), S(36));
-            lblZerbitzariak.Location = new Point((pnlTopBar.Width - lblZerbitzariak.Width) / 2, (pnlTopBar.Height - lblZerbitzariak.Height) / 2);
-        }
+        lblZerbitzariak.Size = new Size(S(220), S(36));
+        lblZerbitzariak.Location = new Point((pnlTopBar.Width - lblZerbitzariak.Width) / 2, (pnlTopBar.Height - lblZerbitzariak.Height) / 2);
+        lblZerbitzariak.Visible = !estua && lblZerbitzariak.Right + S(10) < _pnlTopStatus.Left;
     }
 
     private void ZentratuTxartela()
@@ -766,6 +782,8 @@ public partial class LoginForm : BaseTpvForm
         try
         {
             var (apiOk, dbOk, healthMsg) = await _api.CheckHealthAsync();
+            _lblApiAddress.Text = _api.BaseUrl;
+            _apiAddressToolTip.SetToolTip(_lblApiAddress, _api.BaseUrl);
 
             if (!apiOk)
             {
@@ -776,7 +794,7 @@ public partial class LoginForm : BaseTpvForm
 
                 pnlAvatars.Visible = false;
 
-                _lblOfflineTitle.Text = "API zerbitzaria deskonektatuta dago!\n(http://localhost:5050)";
+                _lblOfflineTitle.Text = $"API zerbitzaria deskonektatuta dago!\n({_api.BaseUrl})";
                 _lblOfflineTitle.ForeColor = Color.FromArgb(220, 38, 38);
                 _lblOfflineSubtitle.Text = "Automatikoki berriro saiatuko da... edo sakatu 'BERRIZ SAIATU'";
                 _pnlOfflineNotice.Visible = true;

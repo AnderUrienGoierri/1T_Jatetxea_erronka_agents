@@ -9,6 +9,7 @@ public class ApiService : IApiService
     private HttpClient _http;
     private string _baseUrl;
 
+    public string BaseUrl => _baseUrl;
     public Uri MediaBaseUri => new(_http.BaseAddress!, "../../media/public/");
 
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -95,21 +96,11 @@ public class ApiService : IApiService
 
     /// <summary>
     /// API eta MySQL datu-basearen osasuna egiaztatzen du /health endpoint bidez.
-    /// Konexioak huts egiten badu, automatikoki localhost / 127.0.0.1 bidez ere egiaztatzen du fallback gisa.
+    /// Konfiguratutako APIa bakarrik egiaztatzen du.
     /// </summary>
     public async Task<(bool ApiMartxan, bool DatuBaseaMartxan, string Mezua)> CheckHealthAsync()
     {
-        var candidates = new List<string>
-        {
-            "http://localhost:5050/api/v1",
-            "http://127.0.0.1:5050/api/v1"
-        };
-
-        if (!string.IsNullOrWhiteSpace(_baseUrl) &&
-            !candidates.Contains(_baseUrl, StringComparer.OrdinalIgnoreCase))
-        {
-            candidates.Add(_baseUrl);
-        }
+        var candidates = new[] { _baseUrl };
 
         var failures = new List<string>();
         foreach (var candidate in candidates)
