@@ -407,22 +407,32 @@ fun OrdainketaPantailaDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Text("ORDAINDU BEHARREKO GUZTIRA", fontSize = 10.sp, color = Color(0xFFFECDD3), fontWeight = FontWeight.Bold)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "ORDAINDU BEHARREKO GUZTIRA",
+                                fontSize = 10.sp,
+                                color = Color(0xFFFECDD3),
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                             Text(
                                 text = String.format(Locale.ROOT, "Azpitotala: %.2f € · BEZ (%%10): %.2f €", subtotal, bez),
-                                fontSize = 11.sp,
-                                color = Color(0xFFFFE4E6)
+                                fontSize = 9.sp,
+                                color = Color(0xFFFFE4E6),
+                                maxLines = 2
                             )
                         }
                         Text(
-                            text = String.format(Locale.ROOT, "%.2f €", eskaera.guztira),
-                            fontSize = 26.sp,
+                            text = String.format(Locale.ROOT, "%.2f\u00A0€", eskaera.guztira),
+                            fontSize = 23.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = Color.White,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -737,7 +747,7 @@ fun OrdainketaPantailaDialog(
                         onClick = onDismiss,
                         enabled = !ordaintzen,
                         modifier = Modifier
-                            .weight(1f)
+                            .weight(0.8f)
                             .height(50.dp),
                         shape = RoundedCornerShape(10.dp)
                     ) {
@@ -763,10 +773,11 @@ fun OrdainketaPantailaDialog(
                                         langileaId = zerbitzaria.id
                                     )
 
+                                    // Backendak ordainketa erregistratzen du eta tiketaren datuak itzultzen ditu.
                                     val res = ApiClient.service.prozesatuOrdainketa(ordReq)
                                     if (res.isSuccessful && res.body()?.data != null) {
                                         val emaitza = res.body()!!.data!!
-                                        // Mahaia Garbitzen egoeran jarri (C# TPV bezala)
+                                        // Ordainketa onartu ondoren mahaia garbitzeke uzten da eta tiketaren ikuspegia irekitzen da.
                                         ApiClient.service.eguneratuMahaiarenEgoera(mahaia.id, eus.goierri.jatetxea.komandera.data.model.EgoeraEguneratuRequest("Garbitzen"))
                                         onOrdainketaBurutua(emaitza)
                                     } else {
@@ -781,21 +792,24 @@ fun OrdainketaPantailaDialog(
                         },
                         enabled = gaituKobratu,
                         modifier = Modifier
-                            .weight(2f)
+                            .weight(2.2f)
                             .height(50.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = StatusFree),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
                     ) {
                         if (ordaintzen) {
                             CircularProgressIndicator(color = Color.White, modifier = Modifier.size(22.dp))
                         } else {
                             Icon(imageVector = Icons.Default.Receipt, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "KOBRATU ETA TIKETA SORTU",
-                                fontSize = 12.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = Color.White,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
@@ -817,6 +831,15 @@ fun TiketFiskalaDialog(
     onItxi: () -> Unit
 ) {
     val context = LocalContext.current
+    val tiketaTestua = remember(ordainketa) {
+        formatuTiketaTestua(
+            if (ordainketa.tiketTestua.isNotBlank()) {
+                ordainketa.tiketTestua
+            } else {
+                sortuFallbackTiketTestua(ordainketa)
+            }
+        )
+    }
 
     Dialog(
         onDismissRequest = onItxi,
@@ -876,22 +899,12 @@ fun TiketFiskalaDialog(
                             .verticalScroll(rememberScrollState())
                             .padding(16.dp)
                     ) {
-                        if (ordainketa.tiketTestua.isNotBlank()) {
-                            Text(
-                                text = ordainketa.tiketTestua,
-                                fontSize = 11.sp,
-                                color = Color.Black,
-                                fontFamily = FontFamily.Monospace
-                            )
-                        } else {
-                            // Fallback formatua testurik ez badator
-                            Text(
-                                text = sortuFallbackTiketTestua(ordainketa),
-                                fontSize = 11.sp,
-                                color = Color.Black,
-                                fontFamily = FontFamily.Monospace
-                            )
-                        }
+                        Text(
+                            text = tiketaTestua,
+                            fontSize = 10.sp,
+                            color = Color.Black,
+                            fontFamily = FontFamily.Monospace
+                        )
                     }
                 }
 
@@ -996,7 +1009,13 @@ fun TiketFiskalaDialog(
 
 private fun gordeTiketaFitxategian(context: Context, ordainketa: OrdainketaErantzunaDto) {
     try {
-        val testua = if (ordainketa.tiketTestua.isNotBlank()) ordainketa.tiketTestua else sortuFallbackTiketTestua(ordainketa)
+        val testua = formatuTiketaTestua(
+            if (ordainketa.tiketTestua.isNotBlank()) {
+                ordainketa.tiketTestua
+            } else {
+                sortuFallbackTiketTestua(ordainketa)
+            }
+        )
         val dir = context.getExternalFilesDir(null) ?: context.filesDir
         val fitxategia = File(dir, "Tiket_${ordainketa.tiketZenbakia.replace("/", "_")}.txt")
         fitxategia.writeText(testua)
@@ -1006,6 +1025,7 @@ private fun gordeTiketaFitxategian(context: Context, ordainketa: OrdainketaErant
     }
 }
 
+// WebView-k HTMLa errendatu ondoren Android PrintManager-i bidaltzen zaio, tiketa PDF gisa gordetzeko edo inprimatzeko.
 private fun inprimatuHTML(context: Context, lanIzena: String, html: String) {
     try {
         val webView = WebView(context)
@@ -1072,7 +1092,13 @@ private fun sortuProformaHtml(mahaia: MahaiaDto, eskaera: EskaeraDto, zerbitzari
 }
 
 private fun sortuTiketHtml(ordainketa: OrdainketaErantzunaDto): String {
-    val testua = if (ordainketa.tiketTestua.isNotBlank()) ordainketa.tiketTestua else sortuFallbackTiketTestua(ordainketa)
+    val testua = formatuTiketaTestua(
+        if (ordainketa.tiketTestua.isNotBlank()) {
+            ordainketa.tiketTestua
+        } else {
+            sortuFallbackTiketTestua(ordainketa)
+        }
+    )
     return """
         <!DOCTYPE html>
         <html>
@@ -1106,6 +1132,23 @@ private fun sortuFallbackTiketTestua(o: OrdainketaErantzunaDto): String {
              Eskerrik asko zure bisitagatik!
         ========================================
     """.trimIndent()
+}
+
+private fun formatuTiketaTestua(testua: String): String {
+    val lerroak = mutableListOf<String>()
+    testua.lines().forEach { lerroa ->
+        if (lerroa.trim().equals("EUR", ignoreCase = true)) {
+            val aurrekoLerroa = lerroak.indexOfLast { it.isNotBlank() }
+            if (aurrekoLerroa >= 0) {
+                lerroak[aurrekoLerroa] = "${lerroak[aurrekoLerroa].trimEnd()} EUR"
+            } else {
+                lerroak.add(lerroa)
+            }
+        } else {
+            lerroak.add(lerroa)
+        }
+    }
+    return lerroak.joinToString("\n")
 }
 
 @Preview(showBackground = true, name = "OrdainketaPantailaDialog")
