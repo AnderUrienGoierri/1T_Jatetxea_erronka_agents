@@ -74,6 +74,7 @@ fun EskaeraScreen(
     onAtzera: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Barrako rolak soilik edarien katalogoa jasotzen du; zerbitzari arruntak katalogo osoa ikus dezake.
     val daBarrakoa = zerbitzariRola.equals("Barrakoa", ignoreCase = true)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -139,6 +140,7 @@ fun EskaeraScreen(
                 val platerRes = ApiClient.service.getPlaterak()
                 val stockRes = ApiClient.service.getPlaterenStockAhalmena()
 
+                // Stockaren endpointa plateraren IDarekin lotzen da, gehitu daitekeen kopurua erakusteko.
                 val stockMap = mutableMapOf<Int, Int>()
                 if (stockRes.isSuccessful && stockRes.body()?.dataList != null) {
                     stockRes.body()!!.dataList!!.forEach {
@@ -180,6 +182,7 @@ fun EskaeraScreen(
         val existitzen = saskia.find { it.platera.id == platera.id }
         if (existitzen != null) {
             if (existitzen.kopurua < platera.stockAhalmena) {
+                // Lista eta elementu berriak sortzeak Compose-ri egoera aldatu dela jakinarazten dio.
                 saskia = saskia.map {
                     if (it.platera.id == platera.id) it.copy(kopurua = it.kopurua + 1) else it
                 }
