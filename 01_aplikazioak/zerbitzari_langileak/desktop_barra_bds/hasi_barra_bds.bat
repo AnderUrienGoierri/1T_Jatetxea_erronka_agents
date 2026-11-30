@@ -2,6 +2,7 @@
 chcp 65001 >nul
 title 1T Jatetxea - Barrako BDS Pantaila (JavaFX)
 cd /d "%~dp0"
+if not defined API_BASE_URL for /f "tokens=1,* delims==" %%A in (src\main\resources\api.properties) do if /i "%%A"=="api.base.url" set "API_BASE_URL=%%B"
 
 echo ===============================================================
 echo 1T JATETXEA - BARRAKO BDS TERMINALA ABIARAZTEN
