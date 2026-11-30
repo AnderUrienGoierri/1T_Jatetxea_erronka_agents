@@ -1,5 +1,6 @@
 package eus.goierri.jatetxea.komandera.ui.screens
 
+import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -157,6 +158,7 @@ fun LoginScreen(
     }
 
     LaunchedEffect(Unit) {
+        // Pantaila irekitzean langileak eta APIaren osasuna kargatzen dira; efektua pantaila kentzean bertan behera uzten da.
         kargatuLangileak()
     }
 
@@ -191,6 +193,7 @@ fun LoginScreen(
                 saioaHasten = true
                 pinErrorea = null
                 try {
+                    // PINa zerbitzariari bidaltzen zaio egiaztatzeko; pasahitz zuzena ez dago aplikazioan gordeta.
                     val req = LoginRequestDto(
                         erabiltzailea = langilea.erabiltzailea,
                         pasahitza = unekoPina
@@ -265,6 +268,7 @@ private fun lortuInicialak(izena: String): String {
     }
 }
 
+@SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
 fun LoginScreenContent(
     langileak: List<LangileaDto>,
