@@ -686,7 +686,7 @@
               <h3
                 class="text-xs font-semibold text-zinc-300 uppercase tracking-wider flex items-center gap-1.5"
               >
-                <span>Aplikazio Bezeroen Abiarazle Zentrala (11 App)</span>
+                <span>Aplikazioen Abiarazle Zentrala (13 App)</span>
                 <span
                   class="text-zinc-500 font-normal text-[10px] group-open:rotate-180 transition-transform"
                   >▼</span
@@ -710,7 +710,7 @@
                 "
                 class="px-2.5 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-zinc-100 border border-zinc-700 rounded text-[11px] font-medium transition"
               >
-                Ikusi Guztiak (15) &rarr;
+                Ikusi Guztiak (13) &rarr;
               </button>
             </div>
           </summary>
@@ -755,10 +755,10 @@
               <span>Android TV KDS (Compose)</span>
             </button>
             <button
-              onclick="launchApp('api', 'http://localhost:5050/')"
+              onclick="launchApp('api')"
               class="px-2.5 py-1.5 bg-zinc-950 hover:bg-zinc-800 text-zinc-300 hover:text-zinc-100 rounded-md font-medium border border-zinc-800 hover:border-zinc-700 transition flex items-center space-x-1.5"
             >
-              <span>Ireki REST API (5050)</span>
+              <span>Ireki REST API</span>
             </button>
             <button
               onclick="launchApp('api_terminal')"
@@ -993,7 +993,7 @@
           <div class="flex items-center space-x-2 text-xs">
             <span
               class="px-2.5 py-1 bg-zinc-800 text-zinc-300 rounded font-semibold border border-zinc-700"
-              >15 Aplikazio Guztira</span
+              >13 Aplikazio Guztira</span
             >
           </div>
         </div>
@@ -1012,19 +1012,19 @@
           <div class="bg-zinc-900 border border-zinc-800 rounded-lg p-3">
             <div class="text-zinc-400 font-medium">Mugikorrak & TV</div>
             <div class="text-lg font-bold font-mono text-zinc-100">
-              4 Aplikazio
+              3 Aplikazio
             </div>
             <div class="text-[11px] text-zinc-500 font-mono">
-              Flutter Bezeroa, Zerbitzaria, Android TV, IT Kontrol
+              Android Zerbitzaria, Android TV, IT Kontrol
             </div>
           </div>
           <div class="bg-zinc-900 border border-zinc-800 rounded-lg p-3">
             <div class="text-zinc-400 font-medium">Web Publikoa & ERP</div>
             <div class="text-lg font-bold font-mono text-zinc-100">
-              3 Aplikazio
+              2 Aplikazio
             </div>
             <div class="text-[11px] text-zinc-500 font-mono">
-              Web PHP, Odoo 17, KDS TV
+              Web PHP, Odoo 17
             </div>
           </div>
           <div class="bg-zinc-900 border border-zinc-800 rounded-lg p-3">
@@ -1075,7 +1075,7 @@
               id="btn-kat-guztiak"
               class="btn-app-kat px-3 py-1.5 bg-zinc-100 text-zinc-950 rounded font-semibold text-xs border border-zinc-200 transition"
             >
-              Guztiak (15)
+              Guztiak (13)
             </button>
             <button
               onclick="aldatuAppKategoria('mahaigaina')"
@@ -1089,14 +1089,14 @@
               id="btn-kat-mugikorra"
               class="btn-app-kat px-3 py-1.5 bg-zinc-900 text-zinc-400 hover:text-zinc-200 rounded font-medium text-xs border border-zinc-800 transition"
             >
-              Mugikorrak & TV (4)
+              Mugikorrak & TV (3)
             </button>
             <button
               onclick="aldatuAppKategoria('web')"
               id="btn-kat-web"
               class="btn-app-kat px-3 py-1.5 bg-zinc-900 text-zinc-400 hover:text-zinc-200 rounded font-medium text-xs border border-zinc-800 transition"
             >
-              Web & Kioskoak (3)
+              Web & Kioskoak (2)
             </button>
             <button
               onclick="aldatuAppKategoria('backend')"
@@ -1364,7 +1364,7 @@
                 <div>
                   <span class="text-zinc-500 font-semibold">Ataka:</span>
                   <span class="font-mono text-zinc-300"
-                    >127.0.0.1:8085 (HTTP)</span
+                    >VM: 127.0.0.1:8088 (HTTP)</span
                   >
                 </div>
                 <div>
@@ -1379,139 +1379,13 @@
               class="pt-3 border-t border-zinc-800 flex items-center justify-between gap-2"
             >
               <button
-                onclick="launchApp('web', 'http://localhost:8085')"
+                onclick="launchApp('web')"
                 class="flex-1 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 hover:border-zinc-500 rounded font-medium text-xs transition text-center"
               >
-                Ireki Web Karta (8085)
+                Ireki Web Karta
               </button>
               <button
                 onclick="openAppFolder('web_php')"
-                class="py-1.5 px-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 rounded font-medium text-xs border border-zinc-800 transition"
-                title="Ireki iturburu-kodearen karpeta"
-              >
-                Karpeta
-              </button>
-            </div>
-          </div>
-
-          <!-- 5. Flutter Bezeroa -->
-          <div
-            class="app-card-item bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-lg p-4 flex flex-col justify-between transition"
-            data-category="mugikorra"
-            data-app-id="mobile_bezeroa"
-          >
-            <div>
-              <div class="flex items-start justify-between gap-2 mb-2">
-                <div>
-                  <span
-                    class="text-[10px] uppercase font-mono font-medium tracking-wider text-zinc-400 bg-zinc-800 px-2 py-0.5 rounded border border-zinc-700/60"
-                    >Mugikorra · Flutter</span
-                  >
-                  <h3 class="text-sm font-bold text-white mt-1">
-                    Flutter Bezero Aplikazioa
-                  </h3>
-                </div>
-                <span
-                  class="text-[10px] font-mono text-zinc-400 bg-zinc-800 px-2 py-0.5 rounded"
-                  >Dart 3</span
-                >
-              </div>
-              <p class="text-xs text-zinc-300 mb-3">
-                Mahaiko bezeroen smartphone aplikazioa. QR kodea eskaneatuz
-                platerak aukeratu, auto-eskaera egin eta ordainketa digitala
-                kudeatu.
-              </p>
-              <div class="text-[11px] space-y-1 mb-4 text-zinc-400">
-                <div>
-                  <span class="text-zinc-500 font-semibold">Rola:</span>
-                  Mahaiko Bezeroak (Smartphone)
-                </div>
-                <div>
-                  <span class="text-zinc-500 font-semibold">Teknologia:</span>
-                  Flutter 3 / Dart (Android, iOS & Web)
-                </div>
-                <div>
-                  <span class="text-zinc-500 font-semibold">Karpeta:</span>
-                  <span class="font-mono text-zinc-300"
-                    >01_aplikazioak/bezeroak/mobile_bezeroa_flutter</span
-                  >
-                </div>
-              </div>
-            </div>
-            <div
-              class="pt-3 border-t border-zinc-800 flex items-center justify-between gap-2"
-            >
-              <button
-                onclick="launchApp('mobile_bezeroa')"
-                class="flex-1 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 hover:border-zinc-500 rounded font-medium text-xs transition text-center"
-              >
-                Exekutatu (Chrome Web)
-              </button>
-              <button
-                onclick="openAppFolder('mobile_bezeroa')"
-                class="py-1.5 px-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 rounded font-medium text-xs border border-zinc-800 transition"
-                title="Ireki iturburu-kodearen karpeta"
-              >
-                Karpeta
-              </button>
-            </div>
-          </div>
-
-          <!-- 6. Flutter Zerbitzaria -->
-          <div
-            class="app-card-item bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-lg p-4 flex flex-col justify-between transition"
-            data-category="mugikorra"
-            data-app-id="mobile_zerbitzaria"
-          >
-            <div>
-              <div class="flex items-start justify-between gap-2 mb-2">
-                <div>
-                  <span
-                    class="text-[10px] uppercase font-mono font-medium tracking-wider text-zinc-400 bg-zinc-800 px-2 py-0.5 rounded border border-zinc-700/60"
-                    >Mugikorra · Flutter</span
-                  >
-                  <h3 class="text-sm font-bold text-white mt-1">
-                    Flutter Zerbitzaria (Komandera)
-                  </h3>
-                </div>
-                <span
-                  class="text-[10px] font-mono text-zinc-400 bg-zinc-800 px-2 py-0.5 rounded"
-                  >Dart 3</span
-                >
-              </div>
-              <p class="text-xs text-zinc-300 mb-3">
-                Zerbitzarien eskuko komandera mugikorra. Mahaietan eskaerak
-                azkar hartu, plateren ohar bereziak erantsi eta sukaldera
-                zuzenean bidali.
-              </p>
-              <div class="text-[11px] space-y-1 mb-4 text-zinc-400">
-                <div>
-                  <span class="text-zinc-500 font-semibold">Rola:</span>
-                  Zerbitzariak & Areto-laguntzaileak
-                </div>
-                <div>
-                  <span class="text-zinc-500 font-semibold">Teknologia:</span>
-                  Flutter 3 / Dart (Android, iOS & Web)
-                </div>
-                <div>
-                  <span class="text-zinc-500 font-semibold">Karpeta:</span>
-                  <span class="font-mono text-zinc-300"
-                    >01_aplikazioak/mobile_zerbitzaria_flutter</span
-                  >
-                </div>
-              </div>
-            </div>
-            <div
-              class="pt-3 border-t border-zinc-800 flex items-center justify-between gap-2"
-            >
-              <button
-                onclick="launchApp('mobile_zerbitzaria')"
-                class="flex-1 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 hover:border-zinc-500 rounded font-medium text-xs transition text-center"
-              >
-                Exekutatu (Chrome Web)
-              </button>
-              <button
-                onclick="openAppFolder('mobile_zerbitzaria')"
                 class="py-1.5 px-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 rounded font-medium text-xs border border-zinc-800 transition"
                 title="Ireki iturburu-kodearen karpeta"
               >
@@ -1755,7 +1629,7 @@
                 <div>
                   <span class="text-zinc-500 font-semibold">Ataka:</span>
                   <span class="font-mono text-zinc-300"
-                    >127.0.0.1:5050 (HTTP)</span
+                    >Sare profil aktiboaren arabera</span
                   >
                 </div>
               </div>
@@ -1764,7 +1638,7 @@
               class="pt-3 border-t border-zinc-800 flex items-center justify-between gap-2"
             >
               <button
-                onclick="launchApp('api', 'http://localhost:5050/')"
+                onclick="launchApp('api')"
                 class="flex-1 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 hover:border-zinc-500 rounded font-medium text-xs transition text-center"
               >
                 Exekutatu API Kontsola
@@ -2007,7 +1881,7 @@
           <!-- 15. IT Kontrol Mugikorra (Android APK) -->
           <div
             class="app-card-item bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-lg p-4 flex flex-col justify-between transition"
-            data-category="mugikorrak"
+            data-category="mugikorra"
             data-app-id="admin_mobile"
           >
             <div>
@@ -3687,6 +3561,8 @@
             resolvedUrl.startsWith("https://"))
         ) {
           targetWindow = window.open(resolvedUrl, "_blank");
+        } else if (appId === "web" || appId === "api") {
+          targetWindow = window.open("about:blank", "_blank");
         }
 
         try {
@@ -3698,6 +3574,9 @@
             },
           );
           const data = await res.json();
+          if (!data.success && targetWindow && !targetWindow.closed) {
+            targetWindow.close();
+          }
           idatziLog(data.message || `Aplikazioa martxan: ${appId}`);
           erakutsiJakinarazpena(
             data.message || `Aplikazioa martxan: ${appId}`,
@@ -3997,7 +3876,7 @@
               appLauncherHtml = `<button onclick="launchApp('odoo', 'http://localhost:8070')" class="px-2.5 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 hover:border-zinc-500 rounded text-[11px] font-semibold transition" title="Ireki Odoo ERP (8070)">Ireki (8070)</button>`;
             } else if (sLower.includes("api")) {
               containerIcon = "icons/dotnetcore.svg";
-              appLauncherHtml = `<button onclick="launchApp('api', 'http://localhost:5050/')" class="px-2.5 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 hover:border-zinc-500 rounded text-[11px] font-semibold transition" title="Ireki REST API (5050)">Ireki (5050)</button>`;
+              appLauncherHtml = `<button onclick="launchApp('api')" class="px-2.5 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 hover:border-zinc-500 rounded text-[11px] font-semibold transition" title="Ireki REST API">Ireki</button>`;
             } else if (sLower.includes("kds")) {
               containerIcon = "icons/nginx.svg";
               appLauncherHtml = `<button onclick="launchApp('kds_tv', 'http://localhost:8086')" class="px-2.5 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 hover:border-zinc-500 rounded text-[11px] font-semibold transition" title="Ireki Sukaldea KDS (8086)">Ireki (8086)</button>`;
@@ -4331,22 +4210,6 @@
             { icon: "icons/html5.svg", label: "HTML5" },
             { icon: "icons/css3.svg", label: "CSS3" },
             { icon: "icons/apache.svg", label: "Apache" },
-            { icon: "icons/vscode.svg", label: "VS Code", ide: true },
-          ],
-        },
-        mobile_bezeroa: {
-          logo: "t1",
-          stack: [
-            { icon: "icons/flutter.svg", label: "Flutter 3" },
-            { icon: "icons/dart.svg", label: "Dart 3" },
-            { icon: "icons/vscode.svg", label: "VS Code", ide: true },
-          ],
-        },
-        mobile_zerbitzaria: {
-          logo: "t1",
-          stack: [
-            { icon: "icons/flutter.svg", label: "Flutter 3" },
-            { icon: "icons/dart.svg", label: "Dart 3" },
             { icon: "icons/vscode.svg", label: "VS Code", ide: true },
           ],
         },
