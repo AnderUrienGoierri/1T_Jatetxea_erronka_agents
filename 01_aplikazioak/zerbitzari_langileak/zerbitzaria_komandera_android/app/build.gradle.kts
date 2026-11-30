@@ -69,4 +69,5 @@ dependencies {
     implementation(libs.gson)
 
     debugImplementation(libs.androidx.ui.tooling)
+    implementation(libs.androidx.ui.tooling)
 }
