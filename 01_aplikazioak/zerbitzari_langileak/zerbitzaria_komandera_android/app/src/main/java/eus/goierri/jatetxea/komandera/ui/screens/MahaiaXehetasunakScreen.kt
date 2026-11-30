@@ -113,6 +113,7 @@ fun MahaiaXehetasunakScreen(
         kargatuDatuak(erakutsiKargatzen = true)
         while (true) {
             delay(3500)
+            // Ez freskatu erabiltzailearen ekintza edo ordainketa-dialogoa martxan dagoenean.
             if (!ekintzanAri && !ordainketaDialogIrekita) {
                 kargatuDatuak(erakutsiKargatzen = false)
             }
@@ -121,6 +122,7 @@ fun MahaiaXehetasunakScreen(
 
     fun aldatuMahaiarenEgoera(egoeraBerria: String) {
         val kobratzekoKontuaDago = eskaeraAktiboa != null
+        // Segurtasun-araua: eskaera aktiboarekin mahaia ezin da libre edo garbitzen markatu.
         if (kobratzekoKontuaDago &&
             (egoeraBerria.equals("Libre", ignoreCase = true) || egoeraBerria.equals("Garbitzen", ignoreCase = true))
         ) {
@@ -180,6 +182,7 @@ fun MahaiaXehetasunakScreen(
         scope.launch {
             ekintzanAri = true
             try {
+                // Lerroa eta stockaren zuzenketa backendak batera kudeatzen ditu; ondoren mahaiaren datuak berritzen dira.
                 val res = ApiClient.service.ezabatuLerroa(lerroId)
                 if (res.isSuccessful) {
                     Toast.makeText(
@@ -496,10 +499,10 @@ fun MahaiaXehetasunakContent(
                         Column(modifier = Modifier.padding(14.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "${AppPreferences.tr("GUZTIRA", "TOTAL", "TOTAL")} (${eskaera.lerroak.sumOf { it.kantitatea }})",
                                         fontSize = 11.sp,
@@ -509,73 +512,87 @@ fun MahaiaXehetasunakContent(
                                     Text(
                                         text = String.format(Locale.ROOT, "%.2f €", eskaera.guztira),
                                         fontFamily = JetBrainsMono,
-                                        fontSize = 21.sp,
+                                        fontSize = 16.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
 
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(
+                                    modifier = Modifier.weight(3f),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
                                     Button(
                                         onClick = { onGehituPlaterak(eskaera.id, mahaiId) },
+                                        modifier = Modifier.weight(1f),
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
                                             contentColor = MaterialTheme.colorScheme.onSurface
                                         ),
                                         shape = RoundedCornerShape(10.dp),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                                     ) {
-                                        Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(15.dp))
-                                        Spacer(modifier = Modifier.width(3.dp))
+                                        Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
+                                        Spacer(modifier = Modifier.width(2.dp))
                                         val daBarrakoa = zerbitzaria.rola.equals("Barrakoa", ignoreCase = true)
                                         Text(
                                             if (daBarrakoa) AppPreferences.tr("Edariak", "Bebidas", "Drinks")
                                             else AppPreferences.tr("Platerak", "Platos", "Dishes"),
-                                            fontSize = 12.sp
+                                            fontSize = 10.sp,
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
 
                                     Button(
                                         onClick = onIrekiKontua,
                                         enabled = eskaera.lerroak.isNotEmpty(),
+                                        modifier = Modifier.weight(1f),
                                         colors = ButtonDefaults.buttonColors(containerColor = ChiantiPrimary),
                                         shape = RoundedCornerShape(10.dp),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                                     ) {
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
                                             contentDescription = null,
                                             tint = Color.White,
-                                            modifier = Modifier.size(15.dp)
+                                            modifier = Modifier.size(14.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(3.dp))
+                                        Spacer(modifier = Modifier.width(2.dp))
                                         Text(
                                             AppPreferences.tr("Kontua", "Cuenta", "Bill"),
-                                            fontSize = 12.sp,
+                                            fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color.White
+                                            color = Color.White,
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
 
                                     Button(
                                         onClick = onIrekiOrdainketa,
                                         enabled = eskaera.lerroak.isNotEmpty(),
+                                        modifier = Modifier.weight(1f),
                                         colors = ButtonDefaults.buttonColors(containerColor = StatusFree),
                                         shape = RoundedCornerShape(10.dp),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Payment,
                                             contentDescription = null,
                                             tint = Color.White,
-                                            modifier = Modifier.size(15.dp)
+                                            modifier = Modifier.size(14.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(3.dp))
+                                        Spacer(modifier = Modifier.width(2.dp))
                                         Text(
                                             AppPreferences.tr("Kobratu", "Cobrar", "Pay"),
-                                            fontSize = 12.sp,
+                                            fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color.White
+                                            color = Color.White,
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
                                 }
