@@ -66,6 +66,41 @@ Uneko WiFi sarera egokitzeko, exekutatu:
 ```
 Aukeratu zure uneko kokapena (adibidez: `tolosako_etxea`, `eskola` edo `localhost`).
 
+#### VirtualBox profila eramangarrian
+
+Makina birtualak martxan daudela, hautatu `vbox_erronka` edo exekutatu:
+
+```powershell
+.\scripts\switch-env.ps1 -TargetProfile vbox_erronka
+```
+
+Profil horretan C# TPVk eta JavaFX bezeroek Ubuntuko APIa erabiltzen dute,
+`http://127.0.0.1:5051/api/v1` helbidean. Weba
+`http://127.0.0.1:8088/` helbidean dago. Helbide horiek eramangarrian
+bakarrik daude eskuragarri; ez dute weba beste gailu batzuetara zabaltzen.
+IT panelaren aplikazioen atalak URL horiek erabiltzen ditu profil honetan;
+hasierako Docker zerbitzuen ikuspegia, berriz, tokiko Docker atakei dagokie.
+
+Komandera Android telefonoaren Wi-Fi probarako, Windowsen portu-birbidalketa
+bat dago `10.100.30.127:5051` helbidetik `127.0.0.1:5051` helbidera.
+Suebaki-arauak `10.100.30.126` telefonoaren IPa eta sare pribatuaren profila
+bakarrik baimentzen ditu. Telefonoan APIaren helbidea
+`http://10.100.30.127:5051/api/v1/` da. IPak edo Wi-Fi sarea aldatuz gero,
+birbidalketa eta suebaki-araua egokitu behar dira; ez dute weba zabaltzen.
+
+JavaFX abiarazleek hautatutako profilaren `api.properties` irakurtzen dute.
+`API_BASE_URL` ingurune-aldagaia aurrez ezarrita badago, hark du lehentasuna.
+TPVren `appsettings.json` aldatzean, berreraiki proiektua aplikazioaren
+irteerako konfigurazioa eguneratzeko.
+
+Android Studio emuladoreko Android TV aplikazioaren helbidea
+`http://10.0.2.2:5051/api/v1/` da. Aurrez aplikazioan gordetako zerbitzari
+helbideak lehenetsia ordezkatzen du: beharrezkoa bada, aplikazioaren
+zerbitzari-ezarpenetan hosta `10.0.2.2` eta ataka `5051` jarri.
+Eskolako telebista fisikoan, berriz, eskolako APIaren benetako hosta eta
+ataka konfiguratu behar dira; `10.0.2.2` emuladorearentzat soilik da.
+Eskolako konexioa ez da oraindik bertan egiaztatu.
+
 ### 2. Docker Zerbitzu Guztiak Abiaraztea
 Garatzailearen ordenagailuan edukiontzi guztiak altxatzeko:
 
