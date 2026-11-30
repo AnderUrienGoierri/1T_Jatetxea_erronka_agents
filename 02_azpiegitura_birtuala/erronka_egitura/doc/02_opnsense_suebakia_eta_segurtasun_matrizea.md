@@ -3,6 +3,32 @@
 
 ---
 
+### Eramangarriko VM ingurunearen salbuespena
+
+Dokumentu honen gainerako atalak jatorrizko diseinua dira, ez gelan ezarritako konfigurazioaren egiaztapena. Eramangarriko VM ingurunean erabiltzaileak Windows Serverreko datu-basea erabiltzea hautatu du; horregatik, DMZtik LANera debeku osoaren ordez salbuespen hauek aplikatu dira:
+
+| Jatorria | Helburua | Protokoloa eta portua | Ekintza |
+| :--- | :--- | :--- | :--- |
+| Ubuntu `192.168.20.10` | Windows Server `192.168.10.10` | TCP `3306` | MySQL baimendu |
+| Ubuntu `192.168.20.10` | Windows Server `192.168.10.10` | TCP/UDP `53` | DNS baimendu |
+| DMZ sarea | LAN sarea | Gainerako trafikoa | Blokeatu |
+
+VM lokalean LANetik Ubunturako TCP `22`, `80`, `443`, `5000` eta `5050` baimentzen dira. WANetik DMZra `80` eta `5050` argitaratzeko arauak daude; APIa OPNsense WAN bidez ostalaritik probatu da, erantzun-bidea zuzentzeko source NAT arau mugatua gehitu ondoren. `192.168.1.130:5050` VirtualBox forwarda Ubuntutik OPNsense-ra mugitu da, baina kanpoko Wi-Fi bezeroaren proba falta da. Kudeaketarako VirtualBox NAT ostalaritik OPNsense-ra SSH eta WebGUI baimentzen dira; hau ez dator bat beheko LAN hutseko kudeaketa-diseinuarekin. Ubuntura localhostetik zuzenean sartzeko forwardak mantentzen dira, eta OPNsense saihesten dute. Egoera, probak eta oraindik ebazteko dauden puntuak [checklistaren txostenean](../../../05_erronka_egin_beharrak/sistema_informatikoak_zibersegurtasuna/Checklist_zibersegurtasuna_VM_lokala_azterketa.md) daude.
+
+#### Langileen VLANetarako VM lokaleko politika
+
+VLANak eta helbideak [sare-topologian](./01_sare_topologia_eta_azpiegitura.md) daude. VLAN bakoitzean sarrerako arauak ordena honetan aplikatzen dira:
+
+1. DHCP eskaerak baimendu eta OPNsense relay bidez `192.168.10.10` Windows DHCPra bidali.
+2. Windows Server horretara DNS eta Active Directory atakak baimendu: TCP/UDP `53`, `88`, `389`, `464`; TCP `135`, `445`, `636`, `3268`, `3269`, `49152:65535`; UDP `123`.
+3. Ubuntu DMZra TCP `80`, `443`, `5000` eta `5050` baimendu.
+4. Administrazio VLANari soilik gehitu Ubuntu SSH (`22`), Windows SSH/RDP (`22`, `3389`) eta bere OPNsense atebideko SSH/WebGUI (`22`, `8443`).
+5. Gainerako sare pribatuetarako IPv4 trafikoa blokeatu eta gainerako IPv4 Interneteko trafikoa baimendu. VLANetako IPv6 trafiko orokorra blokeatzen da.
+
+Proba-bezeroekin lau VLANetako DHCP, DNS, AD zerbitzu-portu nagusiak, API eta Internet egiaztatu dira; VLANen arteko konexio saiakerak ez dira ireki. Hau ez da benetako domeinu-elkartze baten edo GPO aplikazioaren proba. Gainera, trunk partekatuan VM batek etiketak faltsutu ditzake; suebaki-probek ez dute switch kudeatu bateko access-portu isolamendua ordezkatzen.
+
+---
+
 ### 1. Sarrera eta Segurtasun Printzipioak
 
 OPNsense suebakiak azpiegitura osoaren segurtasun-nukleo gisa jokatzen du. Bere zeregina da sare-eremu ezberdinen (WAN, LAN eta DMZ) arteko komunikazioak ikuskatzea, baimendutako zerbitzuak soilik igarotzen uztea eta gainerako trafiko guztia lehenespenez ukatzea (**Default Deny** printzipioa).
