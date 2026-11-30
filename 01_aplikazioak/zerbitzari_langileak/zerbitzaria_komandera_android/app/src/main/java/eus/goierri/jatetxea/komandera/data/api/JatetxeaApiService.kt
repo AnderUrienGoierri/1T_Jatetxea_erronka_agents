@@ -9,6 +9,10 @@ import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.*
 import java.util.concurrent.TimeUnit
 
+/**
+ * Retrofit-ek interfazeko anotazioetatik REST endpoint bakoitza sortzen du.
+ * suspend funtzioek sare-deiak coroutine barruan egitea ahalbidetzen dute UI haria blokeatu gabe.
+ */
 interface JatetxeaApiService {
     @GET("langileak")
     suspend fun getLangileak(): Response<ApiResponse<LangileaDto>>
@@ -163,6 +167,7 @@ object ApiClient {
             if (existing != null && cachedUrl == currentUrl) {
                 return existing
             }
+            // Bezeroa berrerabiltzen da; oinarrizko URL-a aldatzen denean bakarrik sortzen da berriz.
             return synchronized(this) {
                 if (cachedService != null && cachedUrl == currentUrl) {
                     cachedService!!

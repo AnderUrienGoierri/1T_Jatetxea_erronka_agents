@@ -17,6 +17,7 @@ data class NetworkProfile(
 )
 
 object NetworkProfiles {
+    // Konexio-aukera hauek erabiltzaileak Ezarpenetan hauta ditzake, edo aplikazioak automatikoki iradoki.
     val PROFILAK = listOf(
         NetworkProfile(
             id = "etxean",
@@ -147,6 +148,7 @@ object NetworkProfiles {
             Build.HARDWARE.contains("goldfish")
 
     fun lortuGomendatutakoProfila(context: Context): NetworkProfile {
+        // Emuladorearen hosta berezia da; gailu fisikoetan mDNS erabiltzen da ordenagailuaren IPa automatikoki ebazteko.
         if (daEmuladorea()) {
             return PROFILAK.firstOrNull { it.id == "emuladorea" } ?: PROFILAK.last()
         }
