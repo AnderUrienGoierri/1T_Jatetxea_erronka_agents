@@ -9,20 +9,13 @@ param(
 $ErrorActionPreference = "Stop"
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RootDir = Split-Path -Parent $ScriptDir
-$AgentsDir = "C:\Dev\GoierriEskola\1T_Jatetxea_erronka_agents"
-if (-not (Test-Path $AgentsDir)) {
-    $AgentsDir = (Get-Item $RootDir).Parent.Parent.FullName
-}
+$AgentsDir = (Get-Item $RootDir).Parent.Parent.FullName
 $AppsDir = Join-Path $AgentsDir "01_aplikazioak"
 if (-not (Test-Path $AppsDir)) {
     $AppsDir = $AgentsDir
 }
 
 $ConfigFile = Join-Path $RootDir "config\environments.json"
-if (-not (Test-Path $ConfigFile)) {
-    $ConfigFile = "C:\Dev\GoierriEskola\1T_Jatetxea_erronka_agents\02_azpiegitura_birtuala\1T_Jatetxea_Entorno_Birtuala\config\environments.json"
-}
-
 if (-not (Test-Path $ConfigFile)) {
     Write-Error "Ez da aurkitu konfigurazio fitxategia: $ConfigFile"
     exit 1
@@ -52,7 +45,7 @@ if (-not $TargetProfile) {
     Write-Host "  3) innovatek        -> Innovatek Sarea (Kablez / INN-WPRIVATE)"
     Write-Host "  4) tolosako_etxea   -> Tolosako etxeko WiFi-a"
     Write-Host "  5) eskola           -> Goierri Eskolako laborategia"
-    Write-Host "  6) vbox_erronka     -> VirtualBox 3 Makina (192.168.10.10)"
+    Write-Host "  6) vbox_erronka     -> VirtualBox: localhost:5051 (API), localhost:8088 (web)"
     Write-Host "  7) Pertsonalizatua  -> Idatzi IP helbide bat eskuz"
     Write-Host ""
     $opt = Read-Host "Aukeratu zenbaki bat (1-7) [Lehenetsia: 1]"
@@ -95,7 +88,7 @@ $FlutterZerbFile = Join-Path $AppsDir "zerbitzari_langileak\mobile_zerbitzaria_f
 if (-not (Test-Path $FlutterZerbFile)) {
     $FlutterZerbFile = Join-Path $AppsDir "mobile_zerbitzaria_flutter\lib\services\api_service.dart"
 }
-if (Test-Path $FlutterZerbFile) {
+if ($TargetProfile -ne "vbox_erronka" -and (Test-Path $FlutterZerbFile)) {
     $content = Get-Content $FlutterZerbFile -Raw -Encoding utf8
     $content = $content -replace "static const String _defaultUrl = '.*?';", "static const String _defaultUrl = '$ApiBaseUrl';"
     $content | Set-Content $FlutterZerbFile -Encoding utf8
@@ -107,7 +100,7 @@ $FlutterBezeroFile = Join-Path $AppsDir "bezeroak\mobile_bezeroa_flutter\lib\ser
 if (-not (Test-Path $FlutterBezeroFile)) {
     $FlutterBezeroFile = Join-Path $AppsDir "mobile_bezeroa_flutter\lib\services\api_service.dart"
 }
-if (Test-Path $FlutterBezeroFile) {
+if ($TargetProfile -ne "vbox_erronka" -and (Test-Path $FlutterBezeroFile)) {
     $content = Get-Content $FlutterBezeroFile -Raw -Encoding utf8
     $content = $content -replace "static const String _defaultUrl = '.*?';", "static const String _defaultUrl = '$ApiBaseUrl';"
     $content | Set-Content $FlutterBezeroFile -Encoding utf8
@@ -124,9 +117,14 @@ $JavaFxDirs = @(
 foreach ($dir in $JavaFxDirs) {
     if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
     $propFile = Join-Path $dir "api.properties"
-    "api.base.url=$ApiBaseUrl" | Set-Content $propFile -Encoding utf8
+    [System.IO.File]::WriteAllText($propFile, "api.base.url=$ApiBaseUrl`n", [System.Text.UTF8Encoding]::new($false))
 }
 Write-Host "  [OK] JavaFX Desktop Moduluak eguneratuta (Core, Sukaldea, Barra, Biltegia)" -ForegroundColor Green
+
+$ManagerPropFile = Join-Path $AppsDir "admin\admin_desktop_java\admin_desktop_java\src\main\resources\eus\goierri\jatetxea\admin\api.properties"
+if (Test-Path $ManagerPropFile) {
+    [System.IO.File]::WriteAllText($ManagerPropFile, "api.base.url=$ApiBaseUrl`n", [System.Text.UTF8Encoding]::new($false))
+}
 
 # 5. C# TPV: desktop_tpv_csharp konfigurazioa
 $CsharpAppConfig = Join-Path $AppsDir "zerbitzari_langileak\desktop_tpv_csharp\appsettings.json"
@@ -135,13 +133,9 @@ if (-not (Test-Path $CsharpAppConfig)) {
     if (Test-Path $legacyConfig) { $CsharpAppConfig = $legacyConfig }
 }
 if (Test-Path $CsharpAppConfig) {
-    try {
-        $csObj = Get-Content $CsharpAppConfig -Raw -Encoding utf8 | ConvertFrom-Json
-        $csObj.ApiBaseUrl = $ApiBaseUrl
-        $csObj | ConvertTo-Json -Depth 5 | Set-Content $CsharpAppConfig -Encoding utf8
-    } catch {
-        @{ "ApiBaseUrl" = $ApiBaseUrl } | ConvertTo-Json | Set-Content $CsharpAppConfig -Encoding utf8
-    }
+    $csObj = Get-Content $CsharpAppConfig -Raw -Encoding utf8 | ConvertFrom-Json
+    $csObj.ApiBaseUrl = $ApiBaseUrl
+    $csObj | ConvertTo-Json -Depth 5 | Set-Content $CsharpAppConfig -Encoding utf8
 } else {
     $parentDir = Split-Path $CsharpAppConfig
     if (-not (Test-Path $parentDir)) { New-Item -ItemType Directory -Path $parentDir -Force | Out-Null }
@@ -154,14 +148,20 @@ $WebEnvFile = Join-Path $AppsDir "bezeroak\web_php_bezeroak\.env"
 if (-not (Test-Path $WebEnvFile)) {
     $WebEnvFile = Join-Path $AppsDir "web_php\.env"
 }
-"API_BASE_URL=$ApiBaseUrl" | Set-Content $WebEnvFile -Encoding utf8
-Write-Host "  [OK] Web PHP Frontend eguneratua: $WebEnvFile" -ForegroundColor Green
+if ($TargetProfile -ne "vbox_erronka") {
+    "API_BASE_URL=$ApiBaseUrl" | Set-Content $WebEnvFile -Encoding utf8
+    Write-Host "  [OK] Web PHP Frontend eguneratua: $WebEnvFile" -ForegroundColor Green
+}
 
 Write-Host ""
 Write-Host "Sinkronizazioa osatuta!" -ForegroundColor Green
 Write-Host "Uneko Profil Aktiboa: $TargetProfile" -ForegroundColor Yellow
 Write-Host "REST API Helbidea:    $ApiBaseUrl" -ForegroundColor White
-Write-Host "Web PHP Helbidea:     http://${SelectedIp}:8085" -ForegroundColor White
+if ($TargetProfile -eq "vbox_erronka") {
+    Write-Host "Web PHP Helbidea:     http://127.0.0.1:8088" -ForegroundColor White
+} else {
+    Write-Host "Web PHP Helbidea:     http://${SelectedIp}:8085" -ForegroundColor White
+}
 Write-Host "Chat Server Helbidea: http://${SelectedIp}:3001" -ForegroundColor White
 Write-Host "Odoo ERP Helbidea:    http://${SelectedIp}:8070" -ForegroundColor White
 Write-Host "KDS Android TV:       http://${SelectedIp}:8086" -ForegroundColor White
