@@ -14,9 +14,9 @@ object RetrofitClient {
     private const val PREFS_NAME = "sukaldea_kds_prefs"
     private const val KEY_BASE_URL = "api_base_url"
 
-    // Lehenetsia telebista eta LAN sarerako: 172.16.243.102 (portua 5050)
-    const val DEFAULT_HOST = "172.16.243.102"
-    const val DEFAULT_PORT = 5050
+    // Android emuladoreak ostalariaren localhost helbidea honela atzitzen du.
+    const val DEFAULT_HOST = "10.0.2.2"
+    const val DEFAULT_PORT = 5051
     const val DEFAULT_URL = "http://$DEFAULT_HOST:$DEFAULT_PORT/api/v1/"
 
     private var sharedPrefs: SharedPreferences? = null
