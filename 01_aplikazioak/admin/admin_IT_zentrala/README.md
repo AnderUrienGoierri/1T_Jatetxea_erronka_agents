@@ -32,6 +32,7 @@ Aplikazioak ekintza bakoitza nork egin duen erregistratzen du (auditoretza log-a
 2. **VirtualBox 3 Makina Birtualen Kudeaketa:**
    - Erronka-OPNsense, Erronka-WinServer2025 eta Erronka-Ubuntu egoera detektatu.
    - Klik bakarreko abiarazte ixila (`headless`) eta itzaltze segurua (`ACPI powerbutton`).
+   - Zerbitzuen egoeran, makina bakoitzaren sistema eragilearen ikonoa eta Ubuntu, Windows Server edo FreeBSD/OPNsense araberako iragazkia.
 3. **Sareko Portuen Osasuna (TCP Health Check):**
    - Ataka kritikoen egiaztapen automatikoa 5 segundoro:
      * Port 5000: Admin IT Zentrala
@@ -62,6 +63,13 @@ Aplikazioak ekintza bakoitza nork egin duen erregistratzen du (auditoretza log-a
    ```
    http://localhost:5000
    ```
+
+VMen SSH bidezko zerbitzu-kontrolak eta monitorizazioak
+`JATETXEA_VM_SSH_PASSWORD` ingurune-aldagaia behar dute, prozesuan edo
+Windows erabiltzailearen ingurunean ezarrita. Uneko inplementazioak pasahitz
+bera erabiltzen du hiru VMentzat. Ez gorde balioa Git-en: Windows
+erabiltzailearen ingurunean testu arrunt gisa gordetzen da eta `plink`
+prozesuaren argumentuetan ere ikusgai egon daiteke.
 
 ### 3.2. Mugikorrean edo Tabletan (WiFi)
 1. Ziurtatu mugikorra/tableta eta eramangarria WiFi sare berean daudela (adib. Goierri Eskolako laborategiko WiFian).
