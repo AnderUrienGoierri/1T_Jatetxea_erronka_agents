@@ -2,11 +2,11 @@
 
 ## Azterketa-esparrua
 
-- **Data:** 2026-11-30.
-- **Aztertutakoa:** ordenagailu eramangarriko VirtualBox konfigurazioa, hiru VMak, OPNsense WebGUIko arauak eta NAT, eta proiektuaren dokumentazioa. Ondoren, erabiltzailearen baimenarekin VM lokaleko konfigurazioa ere egokitu da.
-- **Aztertutako VMak:** `Erronka-OPNsense`, `Erronka-Ubuntu` eta `Erronka-WinServer2025`.
+- **Data:** 2026-11-30 (eguneratua: **2026-12-01**).
+- **Aztertutakoa:** ordenagailu eramangarriko VirtualBox konfigurazioa, lau VMak, OPNsense PF/VLAN arauak, Active Directory (OU, taldeak, GPOak, SMB/ABE), Windows 11 Pro bezeroa (domeinua, aplikazioak, 2FA, berreskuratze-puntuak) eta proiektuaren dokumentazioa.
+- **Aztertutako VMak:** `Erronka-OPNsense`, `Erronka-Ubuntu`, `Erronka-WinServer2025` eta **`Erronka-Windows11-Pro`**.
 - **Aztertu gabe:** 2104 gelako sarea, armairuko OPNsense PCa, MiniPCa, mahaiko switchak eta Wi-Fi sarbide-puntua. Ezin dira etxetik egiaztatu.
-- **Muga:** ez dira 2104 gelako sistemak edo Windows 11 bezeroa aztertu. Hasieran `pfctl` kontsulta huts egin zuen shellaren sintaxiagatik; gero zuzeneko kernel-arauak eta PF egoera egiaztatu dira.
+- **Muga:** 2026-12-01eko azken egiaztapenean 4 VMak batera piztuta ostalarian 1.68 GB RAM libre geratu ziren, eta `Erronka-Ubuntu` zein `Erronka-Windows11-Pro` (live snapshot-aren ondoren) erantzunik gabe geratu ziren sarean; horregatik Ubuntu-ko `clamav`/`apt upgrade` eta Win11-ko `gpresult`/Defender egiaztapena VM horiek berrabiarazi ondoren osatu behar dira.
 
 ## Egoera-ikurrak
 
@@ -98,6 +98,23 @@ Windowsen NAT interfazearen DNS erregistro automatikoa desgaitu da eta NAT IPa z
 
 **Kredentzialen oharra:** [VMen README dokumentuan](../../02_azpiegitura_birtuala/erronka_egitura/README.md) sarbide-kredentzialak testu arruntean daude. Berrikusi nork ikus ditzakeen eta ordezkatu esposizioa egon bada; ez kopiatu kredentzialak txosten honetara.
 
+### 2026-12-01: 4 VMen azterketa, Windows 11 Pro bezeroa, GPOak, 2FA eta berreskuratzea
+
+Xehetasun osoak [ActiveDirectory_Windows11Pro_konfigurazioa.md](./ActiveDirectory_Windows11Pro_konfigurazioa.md) dokumentuan jaso dira. Laburpen egiaztatua:
+
+- **Windows 11 Pro (`Erronka-Windows11-Pro` / `WINDOWS11PRO1T`) domeinuan:** `jatetxea.local` domeinura batu da (`PartOfDomain=True`, `SecureChannel=True`, DNS `192.168.10.10`, LAN `192.168.10.101/24`). `JATETXEA\GRP_AdminIT` eta `JATETXEA\GRP_Kudeatzaileak` tokiko `Administradores` taldean daude; gainerako langileak erabiltzaile estandarrak dira.
+- **Sare-karpetak (SMB + ABE + NTFS ACL) eta saio-hasierako scripta:** 15 AD erabiltzaileak (`OU=1T_Jatetxea`) eta 7 taldeak egiaztatu dira; `NETLOGON\jatetxea_logon.bat`-ek `Z:\` (`\\ERRONKA-WINSERV\Jatetxea`) mapatzen du automatikoki. Windows 11 Pro-tik ABE egiaztatu da 6 erabiltzailerekin: talde bakoitzak bere karpeta eta aplikazioak bakarrik ikusten ditu.
+- **GPO pertsonalizatuak (`Erronka-WinServer2025`):** 3 GPO pertsonalizatu sortu, gaitu (`AllSettingsEnabled`) eta OU-etara lotu dira:
+  - `GPO_1T_Jatetxea_Oinarrizkoa` → `OU=1T_Jatetxea` (15 minutuko pantaila-blokeo segurua).
+  - `GPO_1T_Langile_Murrizketak` → `OU=Sukaldea`, `OU=Jantokia`, `OU=Barra`, `OU=Biltegia` (`NoControlPanel=1`, `DisableRegistryTools=1`).
+  - `GPO_1T_Admin_IT_Kudeaketa` → `OU=Sistemak_IT`, `OU=Zuzendaritza` (kudeaketa-tresnak baimenduta).
+- **Windows 11 Pro aplikazioak eta konprimitzaileak:** instalatuta eta fitxategiz egiaztatuta daude **Microsoft Office** (`Microsoft 365 Apps es-es`, `WINWORD.EXE`), **LibreOffice `26.8.3`** (`soffice.exe`), **7-Zip `24.09`** (`7z.exe`) eta **WinRAR `7.23 es`** (`WinRAR.exe`).
+- **2FA (Autentifikazio-faktore bikoitza) bezeroan:** **multiOTP Credential Provider `5.10.4.1`** (`{FCEFDFAB-B0A1-4C4D-8B2B-4FF4E0A3D978}`) instalatu eta konfiguratu da `JATETXEA` domeinurako (`1T-JATETXEA` salbuetsita); TOTP (RFC 6238, 6 digitu, 30s) tokenak aktibatuta daude Admin IT eta sukaldari kontu banatan.
+- **Berreskuratze-puntuak bezeroan:** Windows System Protection aktibatuta `C:\`-n eta `#1 — 1T_Jatetxea_AD_Apps_2FA` berreskuratze-puntua sortu eta egiaztatuta (`Get-ComputerRestorePoint`). VirtualBox `--live` snapshot-ak `VERR_VM_UNEXPECTED_UNSTABLE_STATE` errorea eman zuen makina piztuta zegoelako.
+- **OPNsense PF berrabiaraztearen ondoren:** 2026-12-01eko azterketan `pfctl -si`-k `Disabled` erakutsi zuen berrabiarazi ondoren (`00:19:47`); `configctl filter reload` exekutatuta `Status: Enabled` egoerara itzuli da eta `vlan01..vlan04` interfazeak aktibo ageri dira.
+- **WinServer2025 zerbitzuak eta antibirusa (2026-12-01):** `ADWS`, `DHCPServer`, `DNS`, `MySQL84`, `W3SVC` eta `WinDefend` guztiak `Running`; Defender `AVEnabled=True`, `RealTimeProtectionEnabled=True`, sinadurak `2026-12-01 03:32:51` eguneratuta.
+- **Ostalariaren RAM muga eta egiaztatzeke geratu direnak:** 4 VMak aldi berean martxan egonik (17 GB RAM esleituta; ostalarian `1.68 GB` libre), `Erronka-Ubuntu` (`192.168.20.10`) eta `Erronka-Windows11-Pro` (`192.168.10.101`) erantzunik gabe geratu dira azken ping/SSH proban (`100% packet loss`). Bi VM horiek berrabiaraztean falta dira: Ubuntu-n `clamav-daemon` aktibatzea eta `apt upgrade` egitea, eta Windows 11 Pro-n `gpupdate /force` + `gpresult /r` + Defender sinadurak egiaztatzea.
+
 ## Checklistaren puntuz puntuko egoera
 
 ### 1. Sare-azpiegitura eta hedapena — 2104 gela
@@ -117,7 +134,7 @@ Windowsen NAT interfazearen DNS erregistro automatikoa desgaitu da eta NAT IPa z
 | Linux zerbitzaria MiniPCan eta VirtualBoxen muntatuta eta martxan | **Partziala** | VirtualBoxeko Ubuntu 26.04.1 LTS martxan eta SSH bidez egiaztatuta; MiniPCa aztertu gabe. |
 | Linux zerbitzaria: Apache, APIa eta phpMyAdmin eta/edo MySQL Workbench | **Partziala** | Apache eta API edukiontziak martxan, phpMyAdmin-ek HTTP `200` erantzun du; zuzenketen ondoren API osasun-probak eta webak ere HTTP `200` eman dute. Ez da phpMyAdmin-en DB saioa probatu. Ostalariaren web NAT portua `8088 → 80` da. |
 | Windows Server 2025: MySQL, DHCP, DNS, AD, weba eta DB zerbitzua aktibo | **Partziala** | Windows VMn zerbitzuak aktibo, DBko 21 taula zenbatu eta lau VLANetako DHCP lease eta DNS kontsultak probatu dira; MiniPCa probatu gabe dago. MySQL Ubuntu-n ere aktibo dago; [zerbitzarien dokumentazioa](../../02_azpiegitura_birtuala/erronka_egitura/doc/03_zerbitzarien_arkitektura_eta_rolak.md) eta [ingurune birtualaren arkitektura](../../02_azpiegitura_birtuala/1T_Jatetxea_Entorno_Birtuala/doc/01_arkitektura_eta_makina_birtualak.md) ez datoz bat aurreikusitako kokapenaz. |
-| Domeinuaren kudeaketa: erabiltzaileak, taldeak eta GPOak sortu eta aplikatuta | **Partziala** | Erabiltzaileak, taldeak eta OUak existitzen dira. Bi GPO lehenetsiak domeinu-kontrolatzailean aplikatuta daude; ez da GPO pertsonalizaturik ageri, ezta erabiltzaile/lanpostuen gaineko aplikazioa frogatu ere. |
+| Domeinuaren kudeaketa: erabiltzaileak, taldeak eta GPOak sortu eta aplikatuta | **Egiaztatua VMn (GPO client proba falta da)** | 15 erabiltzaile, 7 talde, 6 OU, SMB+ABE sare-karpetak eta **3 GPO pertsonalizatu** (`GPO_1T_Jatetxea_Oinarrizkoa`, `GPO_1T_Langile_Murrizketak`, `GPO_1T_Admin_IT_Kudeaketa`) sortu eta OU-etara lotuta daude (`AllSettingsEnabled`). Windows 11 Pro domeinuan dago eta ABE probak `OK` eman du; `gpresult /r` exekutatzea falta da Win11 berrabiarazi ondoren. |
 
 ### 3. Segurtasun perimetrala eta haririk gabeko sarea
 
@@ -132,10 +149,10 @@ Windowsen NAT interfazearen DNS erregistro automatikoa desgaitu da eta NAT IPa z
 
 | Checklistaren puntua | Egoera | Oharrak |
 |---|---|---|
-| Windows 11 bezero birtualizatua, Office, LibreOffice eta konprimitzaileekin | **Egiaztatu gabe** | VirtualBoxen `Windows-11` izeneko VM bat erregistratuta dago; ez da egoera, sistema barruko instalaziorik edo aplikaziorik egiaztatu. |
-| Windows 11 bezeroan berreskuratze-puntuak eta 2FA | **Egiaztatu gabe** | Ez da horren inguruko dokumentazio edo konfigurazio-frogarik aurkitu. |
-| Ekipo guztietako sistema eta software eguneratuta | **Partziala / berrikusteko** | Ubuntu-n eskuragarri dauden pakete-zerrendaren arabera 183 eguneraketa daude; zerrendaren freskotasuna egiaztatu gabe. Beste sistemak eta gelako ekipoak egiaztatu gabe. |
-| Ekipo guztietan antibirusa instalatuta, eguneratuta eta aktibo | **Partziala** | Windows Server VMn Defender aktibo eta sinadurak 2026-11-30ean eguneratuta; Ubuntu-n ClamAV daemon inaktibo, baina beste antibirusen egoera ezezaguna. Gainerako ekipoak aztertu gabe. |
+| Windows 11 bezero birtualizatua, Office, LibreOffice eta konprimitzaileekin | **Egiaztatua VM barruan** | `Erronka-Windows11-Pro` (`WINDOWS11PRO1T`) martxan eta `jatetxea.local` domeinuan. Instalatuta eta egiaztatuta: **MS Office** (Microsoft 365 Apps `es-es`), **LibreOffice `26.8.3`**, **7-Zip `24.09`** eta **WinRAR `7.23 es`**. |
+| Windows 11 bezeroan berreskuratze-puntuak eta 2FA | **Egiaztatua VM barruan** | Windows System Restore `#1 — 1T_Jatetxea_AD_Apps_2FA` sortuta eta egiaztatuta (`Get-ComputerRestorePoint`). **2FA**: `multiOTP Credential Provider 5.10.4.1` instalatuta eta TOTP tokenak aktibatuta Admin IT eta sukaldari kontu banatan (`1T-JATETXEA` salbuetsita). |
+| Ekipo guztietako sistema eta software eguneratuta | **Partziala / berrikusteko** | Ubuntu-n 183 pakete zeuden eguneratzeke (VMa berrabiarazi eta `apt upgrade` egiteko dago). WinServer2025 eta Win11 Pro Windows Update + gelako ekipoak egiaztatu gabe. |
+| Ekipo guztietan antibirusa instalatuta, eguneratuta eta aktibo | **Partziala** | Windows Server 2025 VMn Defender aktibo (`AVEnabled=True`, `RealTime=True`, sinadurak `2026-12-01 03:32:51`). Ubuntu-n `clamav-daemon` aktibatzea eta Win11 Pro-n Defender sinadurak egiaztatzea falta da bi VMak berrabiarazi ondoren. |
 
 ### 5. Enpresako segurtasun-dokumentazioa
 
