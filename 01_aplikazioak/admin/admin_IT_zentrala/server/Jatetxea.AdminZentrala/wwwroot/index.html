@@ -3053,27 +3053,16 @@
         }
       }
 
-      // GOIBURUKO KONTROLEN TOLESGARRITASUNA (MUGIKORREAN DROPDOWN MODUAN)
+      // GOIBURUKO KONTROLEN TOLESGARRITASUNA (DEFEKTUZ BETI ITXITA)
       function hasieratuGoiburuKontrolak() {
         const panel = document.getElementById("panelGoiburuKontrolak");
         const ikon = document.getElementById("ikonToggleGoiburuKontrolak");
         const txt = document.getElementById("txtToggleGoiburuKontrolak");
         if (!panel) return;
 
-        // Mugikorretan (< 1024px edo mugikorreko agentea) beti itxita hasi, pantaila askatzeko
-        const isMobile =
-          window.innerWidth < 1024 ||
-          /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-
-        if (isMobile) {
-          panel.classList.add("hidden");
-          if (ikon) ikon.textContent = "▼";
-          if (txt) txt.textContent = "Kontrolak & Admin";
-        } else {
-          panel.classList.remove("hidden");
-          if (ikon) ikon.textContent = "▲";
-          if (txt) txt.textContent = "Itxi Kontrolak";
-        }
+        panel.classList.add("hidden");
+        if (ikon) ikon.textContent = "▼";
+        if (txt) txt.textContent = "Kontrolak & Admin";
       }
 
       function toggleGoiburuKontrolak() {
