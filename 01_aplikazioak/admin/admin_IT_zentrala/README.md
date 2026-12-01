@@ -29,9 +29,10 @@ Aplikazioak ekintza bakoitza nork egin duen erregistratzen du (auditoretza log-a
 1. **Docker Edukiontzien Kontrol Osoa:**
    - Edukiontzi guztien egoera denbora errealean (MySQL, API, PHP Web, Chat, KDS TV, Odoo ERP, Postgres).
    - Ekintzak: Altxatu Guztia (`up -d`), Gelditu Guztia (`down`), Zerbitzu jakin bat berrabiarazi (`restart`), eta azken 50 lerroetako log-ak ikusi.
-2. **VirtualBox 3 Makina Birtualen Kudeaketa:**
-   - Erronka-OPNsense, Erronka-WinServer2025 eta Erronka-Ubuntu egoera detektatu.
-   - Klik bakarreko abiarazte ixila (`headless`) eta itzaltze segurua (`ACPI powerbutton`).
+2. **VirtualBox Makina Birtualen Kudeaketa:**
+   - Erronka-OPNsense, Erronka-WinServer2025, Erronka-Ubuntu eta Erronka-Windows11-Pro egoera detektatu.
+   - Banakako kontrolak makina bakoitzarentzat; taldeko abiarazteak eta itzaltzeak azpiegiturako lehen hiru makinak soilik kontrolatzen dituzte.
+   - Windows 11 Pro SSH: `1t-jatetxea@127.0.0.1:2222`, hosteko `~/.ssh/id_ed25519` gakoarekin. Lehen konexioan egiaztatu SSH zerbitzariaren hatz-marka onartu aurretik.
    - Zerbitzuen egoeran, makina bakoitzaren sistema eragilearen ikonoa eta Ubuntu, Windows Server edo FreeBSD/OPNsense araberako iragazkia.
 3. **Sareko Portuen Osasuna (TCP Health Check):**
    - Ataka kritikoen egiaztapen automatikoa 5 segundoro:
