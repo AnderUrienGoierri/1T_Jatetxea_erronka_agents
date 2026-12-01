@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Microsoft.Extensions.FileProviders;
 
@@ -431,7 +432,7 @@ app.MapGet("/api/docker/logs/{service}", async (string service) =>
 });
 
 // ---------------------------------------------------------------------------
-// 3. VIRTUALBOX 3 MAKINA BIRTUALEEN APIA
+// 3. VIRTUALBOX MAKINA BIRTUALEEN APIA
 // ---------------------------------------------------------------------------
 app.MapGet("/api/vbox/status", async () =>
 {
@@ -447,7 +448,8 @@ app.MapGet("/api/vbox/status", async () =>
         {
             new { Name = "Erronka-OPNsense",      SshPort = 2231, RdpPort = 0,    WebPort = 8443, ApiPort = 0    },
             new { Name = "Erronka-WinServer2025", SshPort = 2232, RdpPort = 3391, WebPort = 0,    ApiPort = 3309 },
-            new { Name = "Erronka-Ubuntu",        SshPort = 2230, RdpPort = 0,    WebPort = 8088, ApiPort = 5051 }
+            new { Name = "Erronka-Ubuntu",        SshPort = 2230, RdpPort = 0,    WebPort = 8088, ApiPort = 5051 },
+            new { Name = "Erronka-Windows11-Pro", SshPort = 2222, RdpPort = 3392, WebPort = 0,    ApiPort = 0    }
         };
 
         var vmTasks = specs.Select(async s =>
@@ -455,6 +457,8 @@ app.MapGet("/api/vbox/status", async () =>
             bool isRunning = runningOut.Contains($"\"{s.Name}\"");
             int memMb = 0;
             int cpus = 0;
+            int cpuCap = 100;
+            int vramMb = 0;
             try
             {
                 var info = await RunCommandAsync(vboxPath, $"showvminfo \"{s.Name}\" --machinereadable", vmDir);
@@ -463,6 +467,8 @@ app.MapGet("/api/vbox/status", async () =>
                     var trimmed = line.Trim();
                     if (trimmed.StartsWith("memory=") && int.TryParse(trimmed[7..], out int m)) memMb = m;
                     else if (trimmed.StartsWith("cpus=") && int.TryParse(trimmed[5..], out int c)) cpus = c;
+                    else if (trimmed.StartsWith("cpuexecutioncap=") && int.TryParse(trimmed[16..], out int cap)) cpuCap = cap;
+                    else if (trimmed.StartsWith("vram=") && int.TryParse(trimmed[5..], out int vr)) vramMb = vr;
                 }
             }
             catch { }
@@ -479,6 +485,8 @@ app.MapGet("/api/vbox/status", async () =>
                 Status = isRunning ? "Running" : "Stopped",
                 MemoryMb = memMb,
                 Cpus = cpus,
+                CpuCap = cpuCap,
+                VramMb = vramMb,
                 SshPort = s.SshPort,
                 SshOpen = sshOpen,
                 RdpPort = s.RdpPort,
@@ -491,11 +499,86 @@ app.MapGet("/api/vbox/status", async () =>
         });
 
         var vms = await Task.WhenAll(vmTasks);
-        return Results.Ok(new { Success = true, Installed = true, Vms = vms });
+        return Results.Ok(new { Success = true, Installed = true, Vms = vms, Host = HostMemoryHelper.GetHostResources() });
     }
     catch (Exception ex)
     {
         return Results.Ok(new { Success = false, Error = ex.Message });
+    }
+});
+
+// Portatilaren RAM fisikoa, memoria birtuala (commit) eta CPU nukleoak denbora errealean
+app.MapGet("/api/system/resources", () =>
+{
+    return Results.Ok(new { Success = true, Host = HostMemoryHelper.GetHostResources() });
+});
+
+// VirtualBox VM baten CPU muga (zuzenean edo itzalita) eta RAM/vCPU (itzalita) eguneratu
+app.MapPost("/api/vbox/resources/{vm}", async (string vm, VmResourceUpdateRequest req, HttpContext ctx) =>
+{
+    string user = ctx.Request.Headers["X-Admin-User"].FirstOrDefault() ?? "Admin";
+    string[] allowedVms = { "Erronka-OPNsense", "Erronka-WinServer2025", "Erronka-Ubuntu", "Erronka-Windows11-Pro" };
+    string? matchedVm = allowedVms.FirstOrDefault(v => v.Equals(vm, StringComparison.OrdinalIgnoreCase));
+    if (matchedVm == null)
+    {
+        return Results.BadRequest(new { Success = false, Message = $"Makina ezezaguna: {vm}" });
+    }
+
+    if (!File.Exists(vboxPath))
+    {
+        return Results.BadRequest(new { Success = false, Message = "VBoxManage.exe ez da aurkitu." });
+    }
+
+    try
+    {
+        var runningOut = await RunCommandAsync(vboxPath, "list runningvms", vmDir);
+        bool isRunning = runningOut.Contains($"\"{matchedVm}\"");
+        var changes = new List<string>();
+
+        if (req.CpuCap.HasValue)
+        {
+            int cap = Math.Clamp(req.CpuCap.Value, 20, 100);
+            string args = isRunning
+                ? $"controlvm \"{matchedVm}\" cpuexecutioncap {cap}"
+                : $"modifyvm \"{matchedVm}\" --cpuexecutioncap {cap}";
+            await RunCommandAsync(vboxPath, args, vmDir);
+            changes.Add($"CPU muga %{cap}");
+        }
+
+        if (req.MemoryMb.HasValue || req.Cpus.HasValue)
+        {
+            if (isRunning)
+            {
+                return Results.BadRequest(new
+                {
+                    Success = false,
+                    Message = "RAM edo vCPU aldatzeko, makina itzalita egon behar da. CPU muga (%) bakarrik alda daiteke martxan dagoenean."
+                });
+            }
+
+            var modArgs = new List<string> { $"modifyvm \"{matchedVm}\"" };
+            if (req.MemoryMb.HasValue)
+            {
+                int mem = Math.Clamp(req.MemoryMb.Value, 512, 16384);
+                modArgs.Add($"--memory {mem}");
+                changes.Add($"RAM {mem} MB");
+            }
+            if (req.Cpus.HasValue)
+            {
+                int c = Math.Clamp(req.Cpus.Value, 1, Math.Max(1, Environment.ProcessorCount));
+                modArgs.Add($"--cpus {c}");
+                changes.Add($"{c} vCPU");
+            }
+            await RunCommandAsync(vboxPath, string.Join(" ", modArgs), vmDir);
+        }
+
+        string summary = changes.Count > 0 ? string.Join(", ", changes) : "Aldaketarik ez";
+        LogAction(user, "VBOX_RESOURCES", $"{matchedVm}: {summary}");
+        return Results.Ok(new { Success = true, Message = $"{matchedVm} eguneratuta: {summary}" });
+    }
+    catch (Exception ex)
+    {
+        return Results.BadRequest(new { Success = false, Message = ex.Message });
     }
 });
 
@@ -519,29 +602,52 @@ app.MapPost("/api/vbox/connect/{vm}/{protocol}", (string vm, string protocol, Ht
         return Results.BadRequest(new { Success = false, Message = "06_makina_birtual_sistema karpeta ez da aurkitu." });
     }
 
-    if (proto == "rdp" && vmLower.Contains("winserver"))
+    if (proto == "rdp" && (vmLower.Contains("winserver") || vmLower.Contains("windows11")))
     {
-        string rdpFile = Path.Combine(Path.GetTempPath(), "jatetxea_winserver2025.rdp");
+        bool isWin11 = vmLower.Contains("windows11");
+        int rdpPort = isWin11 ? 3392 : 3391;
+        string rdpUser = isWin11 ? ".\\1T-JATETXEA" : ".\\ander";
+        string rdpFile = Path.Combine(Path.GetTempPath(), isWin11 ? "jatetxea_windows11.rdp" : "jatetxea_winserver2025.rdp");
         File.WriteAllText(rdpFile,
-            "full address:s:127.0.0.1:3391\r\n" +
-            "username:s:.\\ander\r\n" +
+            $"full address:s:127.0.0.1:{rdpPort}\r\n" +
+            $"username:s:{rdpUser}\r\n" +
             "prompt for credentials:i:1\r\n" +
             "screen mode id:i:2\r\n" +
             "smart sizing:i:1\r\n" +
             "desktopwidth:i:1920\r\n" +
             "desktopheight:i:1080\r\n");
-        LaunchInteractiveProcess("mstsc.exe", $"\"{rdpFile}\"", projectRoot);
-        return Results.Ok(new { Success = true, Message = "Windows Control Remoto (RDP 127.0.0.1:3391 · Pantaila handian) irekita." });
+
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "explorer.exe",
+                Arguments = $"\"{rdpFile}\"",
+                UseShellExecute = true
+            });
+        }
+        catch
+        {
+            LaunchInteractiveProcess("mstsc.exe", $"\"{rdpFile}\"", projectRoot);
+        }
+
+        return Results.Ok(new { Success = true, Message = $"{vm} Control Remoto (RDP 127.0.0.1:{rdpPort}) irekita." });
     }
 
     if (proto == "ssh")
     {
+        bool isWindows11 = vmLower == "erronka-windows11-pro";
         string sshHost = vmLower.Contains("opnsense")
             ? "root@127.0.0.1"
-            : "ander@127.0.0.1";
-        int sshPort = vmLower.Contains("opnsense")
+            : isWindows11 ? "1t-jatetxea@127.0.0.1" : "ander@127.0.0.1";
+        int sshPort = isWindows11
+            ? 2222
+            : vmLower.Contains("opnsense")
             ? 2231
             : vmLower.Contains("winserver") ? 2232 : 2230;
+        string sshOptions = isWindows11
+            ? "-o StrictHostKeyChecking=ask -o IdentitiesOnly=yes -i \"$env:USERPROFILE\\.ssh\\id_ed25519\""
+            : "-o StrictHostKeyChecking=no";
 
         string safeName = new string(vm.Where(c => char.IsLetterOrDigit(c) || c == '-' || c == '_').ToArray());
         string psScript = Path.Combine(Path.GetTempPath(), $"jatetxea_ssh_{safeName}.ps1");
@@ -552,7 +658,7 @@ app.MapPost("/api/vbox/connect/{vm}/{protocol}", (string vm, string protocol, Ht
             $"Write-Host '  1T JATETXEA - {vm} (SSH :{sshPort})' -ForegroundColor Cyan\r\n" +
             "Write-Host '  Pasahitza eskatzen bada, idatzi; ez da pantailan agertuko.' -ForegroundColor DarkGray\r\n" +
             $"Write-Host '======================================================' -ForegroundColor Cyan\r\n" +
-            $"ssh -o StrictHostKeyChecking=no -p {sshPort} {sshHost}\r\n" +
+            $"ssh {sshOptions} -p {sshPort} {sshHost}\r\n" +
             "if ($LASTEXITCODE -ne 0) { Write-Host 'SSH konexioak huts egin du. Egiaztatu erabiltzailea, pasahitza eta makinaren egoera.' -ForegroundColor Red }\r\n");
 
         Process.Start(new ProcessStartInfo
@@ -2804,6 +2910,73 @@ static async Task<(string Ssid, string Ip)> DetectCurrentNetworkAsync()
 }
 
 record AuditLogItem(string Time, string User, string Action, string Details);
+
+record VmResourceUpdateRequest(int? CpuCap, int? MemoryMb, int? Cpus);
+
+static class HostMemoryHelper
+{
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+    private struct MEMORYSTATUSEX
+    {
+        public uint dwLength;
+        public uint dwMemoryLoad;
+        public ulong ullTotalPhys;
+        public ulong ullAvailPhys;
+        public ulong ullTotalPageFile;
+        public ulong ullAvailPageFile;
+        public ulong ullTotalVirtual;
+        public ulong ullAvailVirtual;
+        public ulong ullAvailExtendedVirtual;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX lpBuffer);
+
+    public static object GetHostResources()
+    {
+        var mem = new MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>() };
+        if (!GlobalMemoryStatusEx(ref mem))
+        {
+            return new
+            {
+                TotalRamGb = 0.0,
+                UsedRamGb = 0.0,
+                FreeRamGb = 0.0,
+                RamPercent = 0,
+                TotalCommitGb = 0.0,
+                UsedCommitGb = 0.0,
+                FreeCommitGb = 0.0,
+                CommitPercent = 0,
+                LogicalCores = Environment.ProcessorCount
+            };
+        }
+
+        const double gb = 1024.0 * 1024.0 * 1024.0;
+        double totalRam = mem.ullTotalPhys / gb;
+        double freeRam = mem.ullAvailPhys / gb;
+        double usedRam = Math.Max(0, totalRam - freeRam);
+        int ramPct = totalRam > 0 ? (int)Math.Round((usedRam / totalRam) * 100.0) : 0;
+
+        double totalCommit = mem.ullTotalPageFile / gb;
+        double freeCommit = mem.ullAvailPageFile / gb;
+        double usedCommit = Math.Max(0, totalCommit - freeCommit);
+        int commitPct = totalCommit > 0 ? (int)Math.Round((usedCommit / totalCommit) * 100.0) : 0;
+
+        return new
+        {
+            TotalRamGb = Math.Round(totalRam, 2),
+            UsedRamGb = Math.Round(usedRam, 2),
+            FreeRamGb = Math.Round(freeRam, 2),
+            RamPercent = ramPct,
+            TotalCommitGb = Math.Round(totalCommit, 2),
+            UsedCommitGb = Math.Round(usedCommit, 2),
+            FreeCommitGb = Math.Round(freeCommit, 2),
+            CommitPercent = commitPct,
+            LogicalCores = Environment.ProcessorCount
+        };
+    }
+}
 
 record ServiceDefinition(
     string Id,
