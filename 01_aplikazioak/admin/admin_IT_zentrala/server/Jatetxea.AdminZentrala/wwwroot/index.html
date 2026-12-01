@@ -563,6 +563,14 @@
                 >
                 online
               </div>
+              <div title="Portatilaren RAM fisikoaren erabilera denbora errealean">
+                RAM:
+                <span
+                  id="txtHostRamTop"
+                  class="font-mono font-semibold text-zinc-200"
+                  >—</span
+                >
+              </div>
               <div
                 id="txtDockerDaemonStatus"
                 class="font-mono text-[11px] text-zinc-400"
@@ -626,7 +634,7 @@
           id="btn-tab-vbox"
           class="tab-btn py-2.5 px-3.5 border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition"
         >
-          VirtualBox Makinak (3)
+          VirtualBox Makinak (4)
         </button>
         <button
           onclick="irekiFitxa('tab-sarea')"
@@ -2023,10 +2031,10 @@
           <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
             <div>
               <h2 class="text-base font-bold text-white">
-                VirtualBox 3 Makina Birtualak (Laborategi Fisikoaren 1:1 Simulazioa)
+                VirtualBox 4 Makina Birtualak
               </h2>
               <p class="text-xs text-zinc-400">
-                OPNsense (Suebakia/Routerra) · Windows Server 2025 (LAN VLAN 10) · Ubuntu DMZ (VLAN 20) — Sare segmentatua (`intlan` / `intdmz`)
+                OPNsense · Windows Server 2025 · Ubuntu DMZ · Windows 11 Pro — Azpiegiturako hiru makinak sare segmentatuan (`intlan` / `intdmz`)
               </p>
             </div>
             <div class="flex flex-wrap gap-2">
@@ -2041,24 +2049,58 @@
                 onclick="vboxStartAllGui()"
                 class="px-3 py-1.5 bg-zinc-100 hover:bg-white text-zinc-950 rounded text-xs font-semibold shadow-xs transition"
               >
-                Abiarazi Hirurak GUI (Pantaila Ireki)
+                Abiarazi Azpiegiturako Hirurak GUI
               </button>
               <button
                 onclick="vboxStartAll()"
                 class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-600 text-white rounded text-xs font-semibold shadow transition"
               >
-                Abiarazi Hirurak Headless (Atzean)
+                Abiarazi Azpiegiturako Hirurak Headless
               </button>
               <button
                 onclick="vboxStopAll()"
                 class="px-3 py-1.5 bg-zinc-900 hover:bg-rose-950/40 text-zinc-400 hover:text-rose-400 border border-zinc-800 hover:border-rose-900/60 rounded text-xs font-medium transition"
               >
-                Gelditu Seguru (ACPI)
+                Gelditu Azpiegiturako Hirurak (ACPI)
               </button>
             </div>
           </div>
 
-          <div id="gridVbox" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- PORTATILAREN RAM, COMMIT ETA VM BALIABIDEEN KONTROLA -->
+          <div id="hostResourcePanel" class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+            <div class="p-3 bg-zinc-950/70 border border-zinc-800 rounded-lg">
+              <div class="flex items-center justify-between text-[11px] mb-1.5">
+                <span class="font-semibold text-zinc-300">Portatilaren RAM Fisikoa</span>
+                <span id="txtHostRamDetail" class="font-mono text-zinc-400">Kargatzen...</span>
+              </div>
+              <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
+                <div id="barHostRam" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+              </div>
+              <div id="txtHostRamSub" class="text-[10px] font-mono text-zinc-500 mt-1">—</div>
+            </div>
+
+            <div class="p-3 bg-zinc-950/70 border border-zinc-800 rounded-lg">
+              <div class="flex items-center justify-between text-[11px] mb-1.5">
+                <span class="font-semibold text-zinc-300">Memoria Birtuala (Commit)</span>
+                <span id="txtHostCommitDetail" class="font-mono text-zinc-400">Kargatzen...</span>
+              </div>
+              <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
+                <div id="barHostCommit" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+              </div>
+              <div id="txtHostCommitSub" class="text-[10px] font-mono text-zinc-500 mt-1">—</div>
+            </div>
+
+            <div class="p-3 bg-zinc-950/70 border border-zinc-800 rounded-lg flex flex-col justify-between">
+              <div class="flex items-center justify-between text-[11px] mb-1">
+                <span class="font-semibold text-zinc-300">4 VM Esleipena (RAM · vCPU)</span>
+                <span id="txtVmAllocBadge" class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-zinc-800 text-zinc-300 border border-zinc-700">—</span>
+              </div>
+              <div id="txtVmAllocDetail" class="text-xs font-mono font-semibold text-zinc-200">—</div>
+              <div id="txtVmAllocSub" class="text-[10px] font-mono text-zinc-500 mt-0.5">CPU muga (%) martxan alda daiteke · RAM/vCPU itzalita</div>
+            </div>
+          </div>
+
+          <div id="gridVbox" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
             <div
               class="p-4 bg-zinc-950 border border-zinc-800 rounded-lg text-zinc-400 text-sm"
             >
@@ -4217,15 +4259,101 @@
       }
 
       // VIRTUALBOX
+      function eguneratuHostMonitor(host, vms) {
+        if (!host || !host.totalRamGb) return;
+        const pctColorText = (pct) =>
+          pct >= 88 ? "text-rose-400" : pct >= 75 ? "text-amber-400" : "text-emerald-400";
+        const pctColorBar = (pct) =>
+          pct >= 88 ? "bg-rose-500" : pct >= 75 ? "bg-amber-500" : "bg-emerald-500";
+
+        const topEl = document.getElementById("txtHostRamTop");
+        if (topEl) {
+          topEl.textContent = `${host.usedRamGb}/${host.totalRamGb} GB (%${host.ramPercent})`;
+          topEl.className = `font-mono font-semibold ${pctColorText(host.ramPercent)}`;
+        }
+
+        const ramDetail = document.getElementById("txtHostRamDetail");
+        const ramBar = document.getElementById("barHostRam");
+        const ramSub = document.getElementById("txtHostRamSub");
+        if (ramDetail && ramBar && ramSub) {
+          ramDetail.textContent = `${host.usedRamGb} / ${host.totalRamGb} GB (%${host.ramPercent})`;
+          ramDetail.className = `font-mono font-semibold ${pctColorText(host.ramPercent)}`;
+          ramBar.style.width = `${Math.min(100, host.ramPercent)}%`;
+          ramBar.className = `h-full transition-all duration-300 ${pctColorBar(host.ramPercent)}`;
+          ramSub.textContent = `${host.freeRamGb} GB libre · ${host.logicalCores} hari fisiko`;
+        }
+
+        const comDetail = document.getElementById("txtHostCommitDetail");
+        const comBar = document.getElementById("barHostCommit");
+        const comSub = document.getElementById("txtHostCommitSub");
+        if (comDetail && comBar && comSub) {
+          comDetail.textContent = `${host.usedCommitGb} / ${host.totalCommitGb} GB (%${host.commitPercent})`;
+          comDetail.className = `font-mono font-semibold ${pctColorText(host.commitPercent)}`;
+          comBar.style.width = `${Math.min(100, host.commitPercent)}%`;
+          comBar.className = `h-full transition-all duration-300 ${pctColorBar(host.commitPercent)}`;
+          comSub.textContent = `${host.freeCommitGb} GB commit libre (RAM + Pagefile)`;
+        }
+
+        const allocDetail = document.getElementById("txtVmAllocDetail");
+        const allocBadge = document.getElementById("txtVmAllocBadge");
+        if (allocDetail && allocBadge && Array.isArray(vms)) {
+          const totalMb = vms.reduce((a, v) => a + (v.memoryMb || 0), 0);
+          const totalCpus = vms.reduce((a, v) => a + (v.cpus || 0), 0);
+          const activeMb = vms.filter((v) => v.running).reduce((a, v) => a + (v.memoryMb || 0), 0);
+          const activeCpus = vms.filter((v) => v.running).reduce((a, v) => a + (v.cpus || 0), 0);
+          allocDetail.textContent = `Aktibo: ${(activeMb / 1024).toFixed(1)} GB · ${activeCpus} vCPU  |  Guztira: ${(totalMb / 1024).toFixed(1)} GB · ${totalCpus}/${host.logicalCores} vCPU`;
+          const overCpu = totalCpus > host.logicalCores;
+          allocBadge.textContent = overCpu ? "CPU gainesleipena" : "Optimizatuta";
+          allocBadge.className = overCpu
+            ? "px-1.5 py-0.5 rounded text-[10px] font-mono bg-amber-500/15 text-amber-400 border border-amber-500/30"
+            : "px-1.5 py-0.5 rounded text-[10px] font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30";
+        }
+      }
+
+      async function eguneratuVmBaliabideak(vmName, payload) {
+        try {
+          idatziLog(`[${unekoAdmin}]: ${vmName} baliabideak eguneratzen...`);
+          const res = await fetch(`${API_BASE}/api/vbox/resources/${encodeURIComponent(vmName)}`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Admin-User": unekoAdmin,
+            },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            idatziLog(`[ERROREA - ${vmName}]: ${data.message || "Ezin izan da eguneratu."}`);
+            alert(data.message || "Ezin izan da eguneratu.");
+          } else {
+            idatziLog(`[OK]: ${data.message}`);
+          }
+          await kargatuVbox();
+        } catch (err) {
+          idatziLog(`[ERROREA]: ${err.message}`);
+        }
+      }
+
       async function kargatuVbox() {
         try {
           const res = await fetch(`${API_BASE}/api/vbox/status`);
           const data = await res.json();
+          const vms = data.vms || [];
+
+          if (data.host) {
+            eguneratuHostMonitor(data.host, vms);
+          }
+
           const grid = document.getElementById("gridVbox");
+          // Ez itxi hautatzailea erabiltzailea select batean badago
+          if (grid && document.activeElement && grid.contains(document.activeElement) && document.activeElement.tagName === "SELECT") {
+            return;
+          }
+
           grid.innerHTML = "";
 
           let martxanKop = 0;
-          (data.vms || []).forEach((vm) => {
+          vms.forEach((vm) => {
             if (vm.running) martxanKop++;
             const isPaused =
               vm.status && vm.status.toLowerCase().includes("paused");
@@ -4265,19 +4393,43 @@
                 ),
               );
 
+            const cpuCapVal = vm.cpuCap || 100;
             const specsLine =
               vm.memoryMb > 0
-                ? `${vm.memoryMb} MB RAM · ${vm.cpus} vCPU`
+                ? `${vm.memoryMb} MB RAM · ${vm.cpus} vCPU · CPU %${cpuCapVal}`
                 : "VirtualBox VM";
+
+            const capOptions = [50, 65, 75, 85, 100];
+            if (!capOptions.includes(cpuCapVal)) capOptions.push(cpuCapVal);
+            capOptions.sort((a, b) => a - b);
+            const capOptsHtml = capOptions
+              .map((v) => `<option value="${v}" ${v === cpuCapVal ? "selected" : ""}>%${v}</option>`)
+              .join("");
+
+            const ramOptions = [1024, 1536, 2048, 3072, 4096, 6144, 8192];
+            if (vm.memoryMb > 0 && !ramOptions.includes(vm.memoryMb)) ramOptions.push(vm.memoryMb);
+            ramOptions.sort((a, b) => a - b);
+            const ramOptsHtml = ramOptions
+              .map((v) => `<option value="${v}" ${v === vm.memoryMb ? "selected" : ""}>${v} MB</option>`)
+              .join("");
+
+            const cpuOptions = [1, 2, 3, 4];
+            if (vm.cpus > 0 && !cpuOptions.includes(vm.cpus)) cpuOptions.push(vm.cpus);
+            cpuOptions.sort((a, b) => a - b);
+            const cpuOptsHtml = cpuOptions
+              .map((v) => `<option value="${v}" ${v === vm.cpus ? "selected" : ""}>${v} vCPU</option>`)
+              .join("");
 
             const quickConnectBtns = [
               `<button onclick="vboxConnect('${vm.name}', 'ssh')" class="px-2 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded text-[10px] font-mono font-semibold transition" title="Ireki PowerShell terminalean SSH bidez">PowerShell (SSH)</button>`,
-              vmLower.includes("winserver")
-                ? `<button onclick="vboxConnect('${vm.name}', 'rdp')" class="px-2 py-1 bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 rounded text-[10px] font-mono font-semibold transition" title="Ireki Windows Control Remoto (mstsc 127.0.0.1:3391)">Control Remoto (RDP)</button>`
+              vmLower.includes("winserver") || vmLower.includes("windows11")
+                ? `<button onclick="vboxConnect('${vm.name}', 'rdp')" class="px-2 py-1 bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 rounded text-[10px] font-mono font-semibold transition" title="Ireki Windows Control Remoto (mstsc 127.0.0.1:${vm.rdpPort || (vmLower.includes("windows11") ? 3392 : 3391)})">Control Remoto (RDP)</button>`
                 : vmLower.includes("opnsense")
                   ? `<a href="http://127.0.0.1:8443" target="_blank" rel="noopener" class="px-2 py-1 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 rounded text-[10px] font-mono font-semibold transition inline-block" title="Ireki OPNsense Web Interfazea (http://127.0.0.1:8443)">Web Interfazea</a>`
-                  : `<a href="http://127.0.0.1:8088" target="_blank" rel="noopener" class="px-2 py-1 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 rounded text-[10px] font-mono font-semibold transition inline-block" title="Ireki Web Publikoa (http://127.0.0.1:8088)">Web (:8088)</a>
-                     <a href="http://127.0.0.1:5051/swagger" target="_blank" rel="noopener" class="px-2 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded text-[10px] font-mono font-semibold transition inline-block" title="Ireki REST API Swagger (http://127.0.0.1:5051/swagger)">API (:5051)</a>`,
+                  : vmLower.includes("ubuntu")
+                    ? `<a href="http://127.0.0.1:8088" target="_blank" rel="noopener" class="px-2 py-1 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 rounded text-[10px] font-mono font-semibold transition inline-block" title="Ireki Web Publikoa (http://127.0.0.1:8088)">Web (:8088)</a>
+                       <a href="http://127.0.0.1:5051/swagger" target="_blank" rel="noopener" class="px-2 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded text-[10px] font-mono font-semibold transition inline-block" title="Ireki REST API Swagger (http://127.0.0.1:5051/swagger)">API (:5051)</a>`
+                    : "",
             ].join("");
 
             const card = document.createElement("div");
@@ -4296,7 +4448,27 @@
                                     ${vm.status}
                                 </span>
                             </div>
-                            <div class="flex flex-wrap gap-1.5 mb-3">${portPills.join("")}</div>
+                            <div class="flex flex-wrap gap-1.5 mb-2.5">${portPills.join("")}</div>
+                            <div class="grid grid-cols-3 gap-1.5 mb-3 pt-2 border-t border-zinc-800/70 text-[10px] font-mono">
+                                <label class="flex flex-col gap-0.5 text-zinc-400" title="CPU exekuzio muga (martxan dagoela ere alda daiteke)">
+                                    <span>CPU muga</span>
+                                    <select onchange="eguneratuVmBaliabideak('${vm.name}', { cpuCap: parseInt(this.value, 10) })" class="bg-zinc-950 text-zinc-200 border border-zinc-700 rounded px-1.5 py-1 text-[10px] font-mono focus:outline-none focus:border-emerald-500">
+                                        ${capOptsHtml}
+                                    </select>
+                                </label>
+                                <label class="flex flex-col gap-0.5 text-zinc-400" title="${vm.running ? "Itzali makina RAM aldatzeko" : "Esleitutako RAM memoria"}">
+                                    <span>RAM</span>
+                                    <select ${vm.running ? "disabled" : ""} onchange="eguneratuVmBaliabideak('${vm.name}', { memoryMb: parseInt(this.value, 10) })" class="bg-zinc-950 text-zinc-200 border border-zinc-700 rounded px-1.5 py-1 text-[10px] font-mono focus:outline-none focus:border-emerald-500 ${vm.running ? "opacity-50 cursor-not-allowed" : ""}">
+                                        ${ramOptsHtml}
+                                    </select>
+                                </label>
+                                <label class="flex flex-col gap-0.5 text-zinc-400" title="${vm.running ? "Itzali makina vCPU aldatzeko" : "Esleitutako vCPU kopurua"}">
+                                    <span>vCPU</span>
+                                    <select ${vm.running ? "disabled" : ""} onchange="eguneratuVmBaliabideak('${vm.name}', { cpus: parseInt(this.value, 10) })" class="bg-zinc-950 text-zinc-200 border border-zinc-700 rounded px-1.5 py-1 text-[10px] font-mono focus:outline-none focus:border-emerald-500 ${vm.running ? "opacity-50 cursor-not-allowed" : ""}">
+                                        ${cpuOptsHtml}
+                                    </select>
+                                </label>
+                            </div>
                         </div>
                         <div class="pt-3 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-1.5 text-xs">
                             <div class="flex items-center gap-1.5">${quickConnectBtns}</div>
@@ -4720,7 +4892,7 @@
       async function vboxStopAll() {
         if (
           !confirm(
-            "Ziur zaude VirtualBox makina guztiak gelditu nahi dituzula?",
+            "Ziur zaude azpiegiturako hiru VirtualBox makinak gelditu nahi dituzula? Windows 11 Pro ez da geldituko.",
           )
         )
           return;
