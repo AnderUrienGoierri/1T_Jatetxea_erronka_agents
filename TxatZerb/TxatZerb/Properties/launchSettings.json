@@ -1,0 +1,18 @@
+{
+  "profiles": {
+    "WSL": {
+      "commandName": "WSL2",
+      "distributionName": ""
+    },
+    "Perfil 1": {
+      "commandName": "Executable",
+      "executablePath": "C:\\Users\\Aratz\\Desktop\\2MG3_1ERRONKA\\2MG3_1Erronka_TxatZerbitzaria\\2MG3_1Erronka_TxatZerbitzaria.exe"
+    },
+    "Container (Dockerfile)": {
+      "commandName": "Docker"
+    },
+    "Perfil 2": {
+      "commandName": "Project"
+    }
+  }
+}
