@@ -606,11 +606,12 @@ app.MapPost("/api/vbox/connect/{vm}/{protocol}", (string vm, string protocol, Ht
     {
         bool isWin11 = vmLower.Contains("windows11");
         int rdpPort = isWin11 ? 3392 : 3391;
-        string rdpUser = isWin11 ? ".\\1T-JATETXEA" : ".\\ander";
+        string rdpUser = isWin11 ? "JATETXEA\\anderu" : ".\\ander";
         string rdpFile = Path.Combine(Path.GetTempPath(), isWin11 ? "jatetxea_windows11.rdp" : "jatetxea_winserver2025.rdp");
         File.WriteAllText(rdpFile,
             $"full address:s:127.0.0.1:{rdpPort}\r\n" +
             $"username:s:{rdpUser}\r\n" +
+            (isWin11 ? "enablecredsspsupport:i:0\r\n" : "") +
             "prompt for credentials:i:1\r\n" +
             "screen mode id:i:2\r\n" +
             "smart sizing:i:1\r\n" +
