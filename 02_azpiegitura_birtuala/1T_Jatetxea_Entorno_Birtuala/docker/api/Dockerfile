@@ -15,6 +15,9 @@ RUN dotnet publish -c Release -o /app/publish /p:UseAppHost=false
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 
+# Create writable media directory for non-root user
+RUN mkdir -p /app/media/public && chown -R $APP_UID:$APP_UID /app/media
+
 # Non-root user for security (Zero-Trust) - .NET built-in app user
 USER $APP_UID
 
