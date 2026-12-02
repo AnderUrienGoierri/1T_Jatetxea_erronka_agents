@@ -1,10 +1,13 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.FileProviders;
 using MySqlConnector;
 using NHibernate;
 using NHibernate.Exceptions;
 using Jatetxea.Api.Data;
 using Jatetxea.Api.Helpers;
+using Jatetxea.Api.Repositories;
 using Jatetxea.Api.Responses;
 using Jatetxea.Api.Services;
 
@@ -13,8 +16,23 @@ var builder = WebApplication.CreateBuilder(args);
 // Entzun sare-interfaze guztietan (0.0.0.0), mugikorrak Wi-Fi bidez konektatu ahal izateko
 builder.WebHost.UseUrls(Environment.GetEnvironmentVariable("ASPNETCORE_URLS") ?? "http://0.0.0.0:5000");
 
-// Zerbitzuak gehitu kontainerrean
-builder.Services.AddControllers();
+// Zerbitzuak gehitu kontainerrean + [Required]/[Range] balidazio akatsak ApiError formatuan itzuli
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var erroreak = context.ModelState
+                .Where(e => e.Value != null && e.Value.Errors.Count > 0)
+                .SelectMany(e => e.Value!.Errors.Select(x => $"{e.Key}: {x.ErrorMessage}"));
+
+            return new BadRequestObjectResult(ApiError.Create(
+                400,
+                "VALIDATION_ERROR",
+                "Datuak ez dira egokiak",
+                string.Join(" | ", erroreak)));
+        };
+    });
 builder.Services.AddOpenApi();
 
 // JWT Bearer autentifikazioa + Rol bidezko baimenak (RBAC)
@@ -53,6 +71,13 @@ builder.Services.AddAuthorization();
 // NHibernate + FluentNHibernate ISessionFactory Singleton gisa erregistratu (behin bakarrik eraikitzen da)
 builder.Services.AddSingleton<ISessionFactory>(_ => NHibernateHelper.SortuSessionFactory(builder.Configuration));
 
+// Repository geruza DI kontainerrean erregistratu (Controller -> Repository -> NHibernate)
+builder.Services.AddScoped(typeof(OinarrizkoRepository<>));
+builder.Services.AddScoped<BezeroaRepository>();
+builder.Services.AddScoped<IritziaRepository>();
+builder.Services.AddScoped<FakturaRepository>();
+builder.Services.AddScoped<LangileaRepository>();
+
 // Datu-basearen konexioa denbora errealean (atzeko planoan) monitorizatzen duen zerbitzua
 builder.Services.AddHostedService<DatuBaseaMonitorZerbitzua>();
 
@@ -68,6 +93,52 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+// Espero ez den edozein errore global ApiError JSON formatuan itzuli (500 SERVER_ERROR)
+app.UseExceptionHandler(errorApp =>
+{
+    errorApp.Run(async context =>
+    {
+        var salbuespena = context.Features.Get<IExceptionHandlerFeature>()?.Error;
+        if (salbuespena != null)
+            Console.WriteLine($"[API 500] {salbuespena}");
+
+        context.Response.StatusCode = 500;
+        context.Response.ContentType = "application/json";
+        await context.Response.WriteAsJsonAsync(ApiError.Create(
+            500,
+            "SERVER_ERROR",
+            "Espero ez zen akats bat gertatu da zerbitzarian.",
+            salbuespena?.Message));
+    });
+});
+
+// Gorputzik gabeko errore HTTP kodeak (404 ruta ezezaguna, 405 metodo okerra...) ApiError JSON formatuan itzuli
+app.UseStatusCodePages(async ctx =>
+{
+    var reqPath = ctx.HttpContext.Request.Path.Value ?? "";
+    if (reqPath.StartsWith("/swagger", StringComparison.OrdinalIgnoreCase) ||
+        reqPath.StartsWith("/app", StringComparison.OrdinalIgnoreCase) ||
+        reqPath.StartsWith("/media", StringComparison.OrdinalIgnoreCase))
+    {
+        return;
+    }
+
+    var res = ctx.HttpContext.Response;
+    if (res.HasStarted) return;
+    res.ContentType = "application/json";
+
+    var (type, message) = res.StatusCode switch
+    {
+        401 => ("UNAUTHORIZED", "Ez da autentikatu"),
+        403 => ("FORBIDDEN", "Baimenik gabe"),
+        404 => ("NOT_FOUND", "Ruta ez da aurkitu"),
+        405 => ("METHOD_NOT_ALLOWED", "Metodoa ez da onartzen"),
+        _ => ("ERROR", "Errorea eskaeran")
+    };
+
+    await res.WriteAsJsonAsync(ApiError.Create(res.StatusCode, type, message));
+});
 
 // HTTP eskaeren hoditeria konfiguratu — OpenAPI + Swagger UI ingurune guztietan (Docker barne)
 app.MapOpenApi();

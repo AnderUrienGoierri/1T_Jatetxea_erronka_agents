@@ -1,0 +1,92 @@
+### 1T Jatetxea REST API (NHibernate + FluentNHibernate) — Frogak.http
+### Visual Studio edo VS Code (REST Client) bidez zuzenean klik bakarrean probatzeko
+
+@baseUrl = http://localhost:5050
+
+### 1. API Info eta Osasuna
+GET {{baseUrl}}/
+Accept: application/json
+
+###
+GET {{baseUrl}}/health
+Accept: application/json
+
+###
+GET {{baseUrl}}/api/v1/system/service-status
+Accept: application/json
+
+###
+GET {{baseUrl}}/api/v1/aplikazioak-linean
+Accept: application/json
+
+### 2. Bezeroak CRUD (Repository -> NHibernate)
+GET {{baseUrl}}/api/v1/bezeroak
+Accept: application/json
+
+###
+POST {{baseUrl}}/api/v1/bezeroak
+Content-Type: application/json
+
+{
+  "izena": "Proba",
+  "abizena": "NHibernate",
+  "telefonoa": "600123456",
+  "emaila": "proba.frogak@t1jatetxea.eus"
+}
+
+### 3. Balidazio akatsa (400 VALIDATION_ERROR — ApiError formatuan)
+POST {{baseUrl}}/api/v1/bezeroak
+Content-Type: application/json
+
+{
+  "izena": "",
+  "emaila": "ez-da-emaila"
+}
+
+### 4. Ruta ezezaguna (404 NOT_FOUND — ApiError formatuan)
+GET {{baseUrl}}/api/v1/ez-da-existitzen
+Accept: application/json
+
+### 5. Platerak, Ikuspegiak (VIEW) eta Bilaketa Paginatua
+GET {{baseUrl}}/api/v1/platerak/erabilgarritasuna
+Accept: application/json
+
+###
+GET {{baseUrl}}/api/v1/txostenak/platerak-bilatu?sortBy=prezioa&sortDir=desc&page=1&pageSize=5
+Accept: application/json
+
+### 6. Analitika Agregatua (NHibernate LINQ)
+GET {{baseUrl}}/api/v1/txostenak/laburpena?top=5
+Accept: application/json
+
+### 7. JWT Autentifikazioa eta RBAC (401 -> Login -> 200)
+GET {{baseUrl}}/api/v1/txostenak/auditoria-segurua
+Accept: application/json
+
+### 8. Batch Transakzio Atomikoa (Stock gabezia -> 409 Conflict + Rollback)
+POST {{baseUrl}}/api/v1/eskaerak/komanda-osoa
+Content-Type: application/json
+
+{
+  "mahaiaId": 1,
+  "langileaId": 1,
+  "pertsonaKopurua": 2,
+  "lerroak": [
+    { "plateraId": 1, "kantitatea": 1 },
+    { "plateraId": 1, "kantitatea": 100 }
+  ]
+}
+
+### 9. Erreserba Pesimista (itxaron parametroarekin konkurrentzia probatzeko)
+POST {{baseUrl}}/api/v1/erreserbak
+Content-Type: application/json
+
+{
+  "bezeroaId": 1,
+  "mahaiaId": 1,
+  "data": "2027-07-20",
+  "txanda": "Afaria_1",
+  "pertsonaKopurua": 2,
+  "itxaron": 1500,
+  "oharrak": "Konkurrentzia proba Frogak.http-tik"
+}
