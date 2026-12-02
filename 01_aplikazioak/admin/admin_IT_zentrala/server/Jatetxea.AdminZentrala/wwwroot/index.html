@@ -140,6 +140,90 @@
         color: #38bdf8;
       }
 
+      /* ===== LABORATEGI FISIKOA DIAGRAMA INTERAKTIBOA ===== */
+      @keyframes labPacketFlow {
+        from {
+          stroke-dashoffset: 32;
+        }
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+      .lab-cable-flow {
+        stroke-dasharray: 6 10;
+        animation: labPacketFlow 1.15s linear infinite;
+      }
+      .lab-cable-flow-slow {
+        stroke-dasharray: 5 9;
+        animation: labPacketFlow 1.9s linear infinite;
+      }
+      .lab-node-group {
+        cursor: pointer;
+        transition: opacity 0.2s ease, filter 0.2s ease;
+      }
+      .lab-node-group:hover .lab-node-card {
+        stroke-width: 2.2;
+        filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.28));
+      }
+      .lab-node-selected .lab-node-card {
+        stroke: #f8fafc !important;
+        stroke-width: 2.6 !important;
+        filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.45));
+      }
+      .lab-dimmed {
+        opacity: 0.22;
+      }
+      [data-theme="light"] .lab-svg-bg {
+        fill: #f6f2eb !important;
+        stroke: #e2d9cd !important;
+      }
+      [data-theme="light"] .lab-zone-box {
+        fill: rgba(255, 255, 255, 0.72) !important;
+        stroke: #d6ccc0 !important;
+      }
+      [data-theme="light"] .lab-node-card {
+        fill: #ffffff !important;
+      }
+      [data-theme="light"] .lab-svg-title {
+        fill: #1c1917 !important;
+      }
+      [data-theme="light"] .lab-svg-sub {
+        fill: #57534e !important;
+      }
+      [data-theme="light"] .lab-pill-bg {
+        fill: #f3efe8 !important;
+        stroke: #d6ccc0 !important;
+      }
+      #labDiagramCard:fullscreen {
+        width: 100vw;
+        height: 100vh;
+        padding: 14px 20px !important;
+        background: #09090b !important;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden !important;
+        border-radius: 0;
+      }
+      [data-theme="light"] #labDiagramCard:fullscreen {
+        background: #faf7f2 !important;
+      }
+      #labDiagramCard:fullscreen #labDiagramContainer {
+        flex: 1 1 0%;
+        min-height: 0;
+        width: 100%;
+        overflow: hidden !important;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #labDiagramCard:fullscreen #labDiagramContainer svg {
+        width: 100% !important;
+        height: 100% !important;
+        max-width: 100% !important;
+        max-height: 100% !important;
+        min-width: 0 !important;
+      }
+
       /* ===== MODU ARGIA (T1 Warm Hospitality Light) ===== */
       [data-theme="light"] body,
       [data-theme="light"] .bg-zinc-950,
@@ -2483,104 +2567,342 @@
         </div>
       </div>
 
-      <!-- 5. LABORATEGI FISIKOA & CISCO FITXA -->
-      <div id="tab-fisikoa" class="tab-edukia hidden space-y-6">
+      <!-- 5. LABORATEGI FISIKOA & CISCO FITXA (DIAGRAMA INTERAKTIBOA + EGOERA ERREALA) -->
+      <div id="tab-fisikoa" class="tab-edukia hidden space-y-5">
+        <!-- GOIBURUKO TELEMETRIA ETA KONTROL BARRA -->
         <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
-          <h2 class="text-base font-bold text-white mb-1">
-            Goierri Eskola Laborategi Fisikoa (Cisco & OPNsense)
-          </h2>
-          <p class="text-xs text-zinc-400 mb-4">
-            Sare segmentazio errealaren parametroak eta gailu fisikoak
-          </p>
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <h2 class="text-base font-bold text-white">
+                  Goierri Eskola — Laborategi Fisikoaren Topologia Interaktiboa
+                </h2>
+                <span
+                  id="labConnBadge"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-800 text-zinc-300 border border-zinc-700"
+                >
+                  <span class="w-2 h-2 rounded-full bg-zinc-500"></span>
+                  Aztertzen...
+                </span>
+              </div>
+              <p class="text-xs text-zinc-400 mt-1">
+                Gelan muntatutako ekipo guztiak, Ethernet kableak, 802.1Q Trunk lotura, OPNsense suebakia eta zerbitzuen egoera erreala. Egin klik edozein ekipotan xehetasunak eta sarbide zuzenak ikusteko.
+              </p>
+            </div>
 
-          <div class="mb-6">
-            <h3 class="text-xs font-bold text-zinc-300 uppercase mb-2">
-              VLAN eta Segmentazio Plana
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="labLastScan" class="text-[11px] font-mono text-zinc-400 px-2">
+                —
+              </span>
+              <label
+                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-zinc-300 cursor-pointer select-none"
+              >
+                <input
+                  id="chkLabAuto"
+                  type="checkbox"
+                  checked
+                  class="accent-emerald-500 rounded"
+                />
+                <span>Auto (6s)</span>
+              </label>
+              <button
+                onclick="kargatuLaborategiFisikoa(true)"
+                id="btnLabRefresh"
+                class="px-3.5 py-1.5 bg-zinc-100 hover:bg-white text-zinc-950 rounded-lg font-semibold text-xs transition flex items-center gap-1.5"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Eskaneatu Orain
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI LABURPENA -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+            <div class="bg-zinc-950 border border-zinc-800 rounded-lg p-3">
+              <div class="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
+                Ekipo Fisikoak Online
+              </div>
+              <div id="labKpiNodes" class="text-lg font-bold font-mono text-white mt-0.5">
+                — / —
+              </div>
+            </div>
+            <div class="bg-zinc-950 border border-zinc-800 rounded-lg p-3">
+              <div class="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
+                Ethernet & VLAN Loturak
+              </div>
+              <div id="labKpiLinks" class="text-lg font-bold font-mono text-sky-400 mt-0.5">
+                — / —
+              </div>
+            </div>
+            <div class="bg-zinc-950 border border-zinc-800 rounded-lg p-3">
+              <div class="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
+                DMZ API → MySQL (10.19)
+              </div>
+              <div id="labKpiDbFlow" class="text-lg font-bold font-mono text-zinc-300 mt-0.5">
+                —
+              </div>
+            </div>
+            <div class="bg-zinc-950 border border-zinc-800 rounded-lg p-3">
+              <div class="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
+                WAN / Internet Irteera
+              </div>
+              <div id="labKpiWan" class="text-lg font-bold font-mono text-zinc-300 mt-0.5">
+                —
+              </div>
+            </div>
+          </div>
+
+          <!-- VLAN IRAGAZKIAK ETA LEGENDA -->
+          <div class="flex flex-wrap items-center justify-between gap-3 mt-4 pt-3 border-t border-zinc-800/80">
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <span class="text-[11px] text-zinc-400 mr-1 font-medium">Iragazi VLAN:</span>
+              <button
+                onclick="ezarriLabVlanIragazkia('ALL')"
+                data-lab-vlan="ALL"
+                class="lab-vlan-btn px-2.5 py-1 rounded-md font-semibold bg-zinc-100 text-zinc-950 transition"
+              >
+                Guztiak
+              </button>
+              <button
+                onclick="ezarriLabVlanIragazkia('VLAN 10')"
+                data-lab-vlan="VLAN 10"
+                class="lab-vlan-btn px-2.5 py-1 rounded-md font-medium bg-zinc-950 border border-sky-500/30 text-sky-400 hover:bg-sky-500/10 transition"
+              >
+                ● VLAN 10 (LAN)
+              </button>
+              <button
+                onclick="ezarriLabVlanIragazkia('VLAN 20')"
+                data-lab-vlan="VLAN 20"
+                class="lab-vlan-btn px-2.5 py-1 rounded-md font-medium bg-zinc-950 border border-amber-500/30 text-amber-400 hover:bg-amber-500/10 transition"
+              >
+                ● VLAN 20 (DMZ)
+              </button>
+              <button
+                onclick="ezarriLabVlanIragazkia('VLAN 30')"
+                data-lab-vlan="VLAN 30"
+                class="lab-vlan-btn px-2.5 py-1 rounded-md font-medium bg-zinc-950 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10 transition"
+              >
+                ● VLAN 30 (WAN)
+              </button>
+              <button
+                onclick="ezarriLabVlanIragazkia('TRUNK')"
+                data-lab-vlan="TRUNK"
+                class="lab-vlan-btn px-2.5 py-1 rounded-md font-medium bg-zinc-950 border border-purple-500/30 text-purple-400 hover:bg-purple-500/10 transition"
+              >
+                ● 802.1Q Trunk
+              </button>
+              <button
+                onclick="ezarriLabVlanIragazkia('WIFI')"
+                data-lab-vlan="WIFI"
+                class="lab-vlan-btn px-2.5 py-1 rounded-md font-medium bg-zinc-950 border border-teal-500/30 text-teal-400 hover:bg-teal-500/10 transition"
+              >
+                ● Cisco AP WiFi
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] text-zinc-400">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> Online / Aktibo</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Offline / Itzalita</span>
+              <span class="inline-flex items-center gap-1"><span class="w-4 h-0.5 bg-cyan-400 inline-block"></span> API → MySQL fluxua</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- DIAGRAMA INTERAKTIBOA + EKIPO INSPEKTOREA -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <!-- EZKERRA: SVG TOPOLOGIA INTERAKTIBOA (8 zutabe edo 12 zutabe handian) -->
+          <div id="labDiagramCard" class="xl:col-span-8 bg-zinc-900 border border-zinc-800 rounded-xl p-4 overflow-hidden flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2">
+                <h3 class="text-xs font-bold text-zinc-300 uppercase tracking-wider">
+                  Sistema Fisikoaren Diagrama Erreala (Klikatu ekipoetan)
+                </h3>
+                <span class="hidden sm:inline text-[11px] font-mono text-zinc-500">
+                  Cat6 · 802.1Q · OPNsense ARP Live
+                </span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button
+                  onclick="txandakatuLabInspektorea()"
+                  id="btnToggleLabInspector"
+                  class="px-2.5 py-1 rounded-md bg-zinc-950 hover:bg-zinc-800 border border-zinc-700 text-[11px] font-medium text-zinc-200 transition flex items-center gap-1.5"
+                  title="Ezkutatu edo erakutsi eskuineko xehetasun panela"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+                  </svg>
+                  <span id="txtToggleLabInspector">Ezkutatu Xehetasunak</span>
+                </button>
+                <button
+                  onclick="txandakatuLabPantailaOsoa()"
+                  id="btnLabFullscreen"
+                  class="px-2.5 py-1 rounded-md bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-[11px] font-semibold text-sky-300 transition flex items-center gap-1.5"
+                  title="Ikusi diagrama pantaila osoan"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4" />
+                  </svg>
+                  <span id="txtLabFullscreen">Pantaila Osoa</span>
+                </button>
+              </div>
+            </div>
+            <div id="labDiagramContainer" class="w-full overflow-x-auto flex-1 flex items-center">
+              <!-- SVG dinamikoki renderizatuko da hemen -->
+              <div class="h-[520px] w-full flex items-center justify-center text-xs text-zinc-500 font-mono">
+                Laborategi fisikoaren topologia kargatzen...
+              </div>
+            </div>
+          </div>
+
+          <!-- ESKUINA: HAUTATUTAKO EKIPOAREN INSPEKTOREA (4 zutabe) -->
+          <div id="labInspectorCard" class="xl:col-span-4 bg-zinc-900 border border-zinc-800 rounded-xl p-4 flex flex-col">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-2.5 mb-3">
+              <h3 class="text-xs font-bold text-zinc-300 uppercase tracking-wider">
+                Ekipoaren Xehetasunak & Zerbitzuak
+              </h3>
+              <div class="flex items-center gap-2">
+                <span id="labInspBadge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-800 text-zinc-400">
+                  Hautatu
+                </span>
+                <button
+                  onclick="txandakatuLabInspektorea()"
+                  class="text-zinc-400 hover:text-white text-xs px-1.5 py-0.5 rounded hover:bg-zinc-800 transition"
+                  title="Ezkutatu panela"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+            <div id="labNodeInspector" class="space-y-3 text-xs flex-1">
+              <p class="text-zinc-500">
+                Egin klik diagramako edozein ekipotan bere IP, MAC, kable-konexioak, zerbitzu aktiboak eta urruneko sarbide botoiak ikusteko.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 ZERBITZARI NAGUSIEN ZERBITZU MATRIZEA (DENBORA ERREALEAN) -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4" id="labServersMatrix">
+          <!-- JS bidez beteko da: OPNsense, Windows Server 2025, Ubuntu DMZ -->
+        </div>
+
+        <!-- ZURE PORTATILEKO ETHERNET KABLEAK + ARP GAILU DETEKTATUAK -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-xs font-bold text-zinc-300 uppercase tracking-wider">
+                Zure Portatileko Sare-Txartel & Kable Aktiboak (ANDER-SGB5PRO)
+              </h3>
+              <span id="labNicCount" class="text-[11px] font-mono text-zinc-400">—</span>
+            </div>
+            <div id="labLocalNicsList" class="space-y-2 text-xs">
+              <div class="text-zinc-500">Kargatzen...</div>
+            </div>
+          </div>
+
+          <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-xs font-bold text-zinc-300 uppercase tracking-wider">
+                Ethernet Kableatu Fisikoa & ARP Sareko Gailuak
+              </h3>
+              <span id="labArpCount" class="text-[11px] font-mono text-zinc-400">—</span>
+            </div>
+            <div id="labCablesSummary" class="space-y-2 text-xs max-h-64 overflow-y-auto pr-1">
+              <div class="text-zinc-500">Kargatzen...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VLAN ETA SEGMENTAZIO PLANA (EGIAZTATUA) + PING DIAGNOSTIKOA -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-7 bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+            <h3 class="text-xs font-bold text-zinc-300 uppercase tracking-wider mb-3">
+              VLAN eta Segmentazio Plana (Egiaztatua · Cisco SG200-50 x2 + OPNsense)
             </h3>
             <div class="overflow-x-auto">
-              <table
-                class="w-full text-left text-xs bg-zinc-950 rounded-lg border border-zinc-800"
-              >
-                <thead
-                  class="text-zinc-400 bg-zinc-900 border-b border-zinc-800"
-                >
+              <table class="w-full text-left text-xs bg-zinc-950 rounded-lg border border-zinc-800">
+                <thead class="text-zinc-400 bg-zinc-900 border-b border-zinc-800">
                   <tr>
-                    <th class="py-2 px-3">VLAN ID</th>
+                    <th class="py-2 px-3">VLAN</th>
                     <th class="py-2 px-3">Izena</th>
-                    <th class="py-2 px-3">Subnet</th>
+                    <th class="py-2 px-3">Subnet / GW</th>
+                    <th class="py-2 px-3">Switch Portuak</th>
                     <th class="py-2 px-3">Ekipoak</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-800/60 text-zinc-300">
                   <tr>
-                    <td class="py-2 px-3 font-mono font-medium text-zinc-300">
-                      VLAN 10
-                    </td>
+                    <td class="py-2 px-3 font-mono font-bold text-purple-400">VLAN 1</td>
+                    <td class="py-2 px-3">MGMT / Native</td>
+                    <td class="py-2 px-3 font-mono">192.168.1.0/24</td>
+                    <td class="py-2 px-3 font-mono text-[11px]">GE19–24 / 43–50 (1UP, 10T/20T/30T)</td>
+                    <td class="py-2 px-3">Cisco SG200-50 Mahaia & Rack (1.254), Trunk</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2 px-3 font-mono font-bold text-sky-400">VLAN 10</td>
                     <td class="py-2 px-3">LAN_JATETXEA</td>
-                    <td class="py-2 px-3">192.168.10.0/24</td>
-                    <td class="py-2 px-3">
-                      WinServer (10.10), TPV Kutxa (10.30), KDS Sukaldea
-                      (10.40), Inprimagailua (10.50)
-                    </td>
+                    <td class="py-2 px-3 font-mono">192.168.10.0/24<br /><span class="text-zinc-500">GW: .10.1</span></td>
+                    <td class="py-2 px-3 font-mono text-[11px]">GE1–6 / 25–30 (10UP)</td>
+                    <td class="py-2 px-3">OPNsense re0 (.1), WinServer 2025 (.19), Admin PC (.30/.34), Win11 VM (.33)</td>
                   </tr>
                   <tr>
-                    <td class="py-2 px-3 font-bold text-amber-400">VLAN 20</td>
+                    <td class="py-2 px-3 font-mono font-bold text-amber-400">VLAN 20</td>
                     <td class="py-2 px-3">DMZ_WEB</td>
-                    <td class="py-2 px-3">192.168.20.0/24</td>
-                    <td class="py-2 px-3">
-                      Ubuntu Apache Web zerbitzaria (20.10)
-                    </td>
+                    <td class="py-2 px-3 font-mono">192.168.20.0/24<br /><span class="text-zinc-500">GW: .20.1</span></td>
+                    <td class="py-2 px-3 font-mono text-[11px]">GE7–12 / 31–36 (20UP)</td>
+                    <td class="py-2 px-3">OPNsense re1 (.1), Ubuntu Server DMZ (.10: Web :80, API :5050, SSH :22)</td>
                   </tr>
                   <tr>
-                    <td class="py-2 px-3 font-bold text-emerald-400">
-                      VLAN 30
-                    </td>
-                    <td class="py-2 px-3">WIFI_BEZEROAK</td>
-                    <td class="py-2 px-3">192.168.30.0/24</td>
-                    <td class="py-2 px-3">
-                      Bezeroen mugikorrak (Karta digitala, eskaerak,
-                      ordainketak)
-                    </td>
-                  </tr>
-                  <tr>
-                    <td class="py-2 px-3 font-mono font-medium text-zinc-300">
-                      VLAN 99
-                    </td>
-                    <td class="py-2 px-3">KUDEAKETA</td>
-                    <td class="py-2 px-3">192.168.99.0/24</td>
-                    <td class="py-2 px-3">
-                      Cisco Switch SVI (99.2), OPNsense Gateway (99.1), Admin PC
-                      (99.10)
-                    </td>
+                    <td class="py-2 px-3 font-mono font-bold text-emerald-400">VLAN 30</td>
+                    <td class="py-2 px-3">WAN_ESKOLA</td>
+                    <td class="py-2 px-3 font-mono">192.168.115.0/24<br /><span class="text-zinc-500">GW: .115.254</span></td>
+                    <td class="py-2 px-3 font-mono text-[11px]">GE13–18 / 37–42 (30UP)</td>
+                    <td class="py-2 px-3">Goierri Fortinet GW (.115.254), OPNsense WAN re2 (.115.159)</td>
                   </tr>
                 </tbody>
               </table>
             </div>
           </div>
 
-          <div class="bg-zinc-950 p-4 rounded-lg border border-zinc-800">
-            <h3 class="text-xs font-bold text-zinc-300 uppercase mb-2">
-              Sareko Ping Diagnostikoa (Laborategia)
-            </h3>
-            <div class="flex flex-wrap gap-2 text-xs">
-              <input
-                id="iptPingHost"
-                type="text"
-                value="127.0.0.1"
-                placeholder="IP helbidea (adib. 192.168.10.10)"
-                class="bg-zinc-900 border border-zinc-700 rounded px-3 py-1.5 text-white flex-1 min-w-[200px]"
-              />
-              <button
-                onclick="bidaliPing()"
-                class="px-3.5 py-1.5 bg-zinc-100 hover:bg-white text-zinc-950 rounded font-semibold text-xs shadow-xs transition"
+          <div class="lg:col-span-5 bg-zinc-900 border border-zinc-800 rounded-xl p-4 flex flex-col justify-between">
+            <div>
+              <h3 class="text-xs font-bold text-zinc-300 uppercase tracking-wider mb-2">
+                Sareko Ping Diagnostikoa (Laborategia)
+              </h3>
+              <p class="text-[11px] text-zinc-400 mb-3">
+                Klikatu helbide azkar batean edo idatzi edozein IP ICMP konexioa eta latentzia neurtzeko.
+              </p>
+              <div class="flex flex-wrap gap-1.5 mb-3">
+                <button onclick="pingAzkarra('192.168.10.1')" class="px-2 py-1 rounded bg-zinc-950 border border-zinc-800 hover:border-sky-500/50 text-[11px] font-mono text-zinc-300 transition">OPNsense (10.1)</button>
+                <button onclick="pingAzkarra('192.168.10.19')" class="px-2 py-1 rounded bg-zinc-950 border border-zinc-800 hover:border-sky-500/50 text-[11px] font-mono text-zinc-300 transition">WinServer (10.19)</button>
+                <button onclick="pingAzkarra('192.168.20.1')" class="px-2 py-1 rounded bg-zinc-950 border border-zinc-800 hover:border-amber-500/50 text-[11px] font-mono text-zinc-300 transition">OPN DMZ (20.1)</button>
+                <button onclick="pingAzkarra('192.168.20.10')" class="px-2 py-1 rounded bg-zinc-950 border border-zinc-800 hover:border-amber-500/50 text-[11px] font-mono text-zinc-300 transition">Ubuntu DMZ (20.10)</button>
+                <button onclick="pingAzkarra('192.168.115.254')" class="px-2 py-1 rounded bg-zinc-950 border border-zinc-800 hover:border-emerald-500/50 text-[11px] font-mono text-zinc-300 transition">Goierri GW</button>
+                <button onclick="pingAzkarra('8.8.8.8')" class="px-2 py-1 rounded bg-zinc-950 border border-zinc-800 hover:border-emerald-500/50 text-[11px] font-mono text-zinc-300 transition">Internet (8.8.8.8)</button>
+              </div>
+              <div class="flex flex-wrap gap-2 text-xs">
+                <input
+                  id="iptPingHost"
+                  type="text"
+                  value="192.168.10.1"
+                  placeholder="IP helbidea (adib. 192.168.10.19)"
+                  class="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-1.5 text-white flex-1 min-w-[160px] font-mono"
+                />
+                <button
+                  onclick="bidaliPing()"
+                  class="px-3.5 py-1.5 bg-zinc-100 hover:bg-white text-zinc-950 rounded-lg font-semibold text-xs shadow-xs transition"
+                >
+                  Probatu Ping
+                </button>
+              </div>
+              <div
+                id="txtPingResult"
+                class="mt-3 p-2.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs font-mono text-zinc-400 min-h-[38px]"
               >
-                Probatu Ping
-              </button>
+                Prest ping proba egiteko...
+              </div>
             </div>
-            <div
-              id="txtPingResult"
-              class="mt-2 text-xs font-mono text-zinc-400"
-            ></div>
           </div>
         </div>
       </div>
@@ -3067,6 +3389,9 @@
             "font-semibold",
             "bg-zinc-900/40",
           );
+        }
+        if (tabId === "tab-fisikoa") {
+          kargatuLaborategiFisikoa(false);
         }
       }
 
@@ -4906,6 +5231,623 @@
         setTimeout(kargatuVbox, 4000);
       }
 
+      // ==============================================================
+      // LABORATEGI FISIKOA: DIAGRAMA INTERAKTIBOA ETA EGOERA ERREALA
+      // ==============================================================
+      let labPhysicalData = null;
+      let labSelectedNodeId = "opnsense";
+      let labVlanFilter = "ALL";
+      let labFetchInFlight = false;
+      let labInspectorHidden = false;
+
+      function txandakatuLabInspektorea() {
+        labInspectorHidden = !labInspectorHidden;
+        const insp = document.getElementById("labInspectorCard");
+        const diag = document.getElementById("labDiagramCard");
+        const txt = document.getElementById("txtToggleLabInspector");
+        if (insp) insp.classList.toggle("hidden", labInspectorHidden);
+        if (diag) {
+          diag.classList.toggle("xl:col-span-8", !labInspectorHidden);
+          diag.classList.toggle("xl:col-span-12", labInspectorHidden);
+        }
+        if (txt) {
+          txt.textContent = labInspectorHidden ? "Erakutsi Xehetasunak" : "Ezkutatu Xehetasunak";
+        }
+      }
+
+      async function txandakatuLabPantailaOsoa() {
+        const diag = document.getElementById("labDiagramCard");
+        if (!diag) return;
+        try {
+          if (!document.fullscreenElement) {
+            await diag.requestFullscreen();
+          } else {
+            await document.exitFullscreen();
+          }
+        } catch (err) {
+          console.error("Fullscreen errorea:", err);
+        }
+      }
+
+      document.addEventListener("fullscreenchange", () => {
+        const diag = document.getElementById("labDiagramCard");
+        const txt = document.getElementById("txtLabFullscreen");
+        const isFs = !!document.fullscreenElement && document.fullscreenElement === diag;
+        if (txt) txt.textContent = isFs ? "Irten (ESC)" : "Pantaila Osoa";
+      });
+
+      function ezarriLabVlanIragazkia(vlan) {
+        labVlanFilter = vlan;
+        document.querySelectorAll(".lab-vlan-btn").forEach((btn) => {
+          const active = btn.getAttribute("data-lab-vlan") === vlan;
+          btn.classList.toggle("ring-2", active);
+          btn.classList.toggle("ring-white/60", active);
+          if (btn.getAttribute("data-lab-vlan") === "ALL") {
+            btn.className = active
+              ? "lab-vlan-btn px-2.5 py-1 rounded-md font-semibold bg-zinc-100 text-zinc-950 transition"
+              : "lab-vlan-btn px-2.5 py-1 rounded-md font-medium bg-zinc-950 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 transition";
+          }
+        });
+        if (labPhysicalData) renderLabDiagram(labPhysicalData);
+      }
+
+      function hautatuLabEkipoa(nodeId) {
+        labSelectedNodeId = nodeId;
+        if (labPhysicalData) {
+          renderLabDiagram(labPhysicalData);
+          renderLabInspector(labPhysicalData, nodeId);
+        }
+      }
+
+      function pingAzkarra(ip) {
+        const ipt = document.getElementById("iptPingHost");
+        if (ipt) ipt.value = ip;
+        bidaliPing();
+      }
+
+      async function konektatuLabGailua(target, protocol) {
+        try {
+          const res = await fetch(`${API_BASE}/api/lab/connect/${target}/${protocol}`, {
+            method: "POST",
+            headers: getHeaders(),
+          });
+          const data = await res.json();
+          idatziLog(`[LAB ${target.toUpperCase()} ${protocol.toUpperCase()}]: ${data.message || "Abiarazita"}`);
+        } catch (err) {
+          idatziLog(`[LAB ERROREA]: ${err.message}`);
+        }
+      }
+
+      async function kargatuLaborategiFisikoa(force = false) {
+        if (labFetchInFlight) return;
+        const tabEl = document.getElementById("tab-fisikoa");
+        if (!force && tabEl && tabEl.classList.contains("hidden")) return;
+
+        labFetchInFlight = true;
+        const btn = document.getElementById("btnLabRefresh");
+        if (btn && force) btn.disabled = true;
+
+        try {
+          const url = force ? `${API_BASE}/api/lab/physical-status?force=true` : `${API_BASE}/api/lab/physical-status`;
+          const res = await fetch(url);
+          const data = await res.json();
+          labPhysicalData = data;
+          renderLabOverview(data);
+          renderLabDiagram(data);
+          renderLabInspector(data, labSelectedNodeId);
+          renderLabServersMatrix(data);
+          renderLabLocalNicsAndCables(data);
+        } catch (err) {
+          console.error("Laborategi fisikoa errorea:", err);
+        } finally {
+          labFetchInFlight = false;
+          if (btn) btn.disabled = false;
+        }
+      }
+
+      function renderLabOverview(data) {
+        const badge = document.getElementById("labConnBadge");
+        if (badge) {
+          if (data.connectedToLab) {
+            badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30";
+            badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>LABORATEGIRA KONEKTATUTA`;
+          } else {
+            badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30";
+            badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span>DESKONEKTATUTA`;
+          }
+        }
+        const scan = document.getElementById("labLastScan");
+        if (scan) scan.textContent = `Azken eskaneoa: ${data.timestamp} (${data.scanMs} ms)`;
+
+        const s = data.summary || {};
+        const kNodes = document.getElementById("labKpiNodes");
+        if (kNodes) {
+          kNodes.textContent = `${s.onlineNodes ?? 0} / ${s.totalNodes ?? 9}`;
+          kNodes.className = `text-lg font-bold font-mono mt-0.5 ${(s.onlineNodes >= 7) ? "text-emerald-400" : "text-amber-400"}`;
+        }
+        const kLinks = document.getElementById("labKpiLinks");
+        if (kLinks) kLinks.textContent = `${s.activeLinks ?? 0} / ${s.totalLinks ?? 12}`;
+
+        const kDb = document.getElementById("labKpiDbFlow");
+        if (kDb) {
+          kDb.textContent = s.dmzToMysqlOk ? "KONEKTATUTA" : "ETENDA";
+          kDb.className = `text-lg font-bold font-mono mt-0.5 ${s.dmzToMysqlOk ? "text-emerald-400" : "text-rose-400"}`;
+        }
+        const kWan = document.getElementById("labKpiWan");
+        if (kWan) {
+          kWan.textContent = s.internetOk ? "ONLINE (8.8.8.8)" : "OFFLINE";
+          kWan.className = `text-lg font-bold font-mono mt-0.5 ${s.internetOk ? "text-emerald-400" : "text-rose-400"}`;
+        }
+      }
+
+      function renderLabDiagram(data) {
+        const container = document.getElementById("labDiagramContainer");
+        if (!container || !data || !data.nodes) return;
+
+        const n = data.nodes;
+        const linkById = {};
+        (data.links || []).forEach((l) => { linkById[l.id] = l; });
+        const dynDevices = Array.isArray(data.dynamicDevices) ? data.dynamicDevices : [];
+
+        const vlanColor = (vlan) => {
+          if (vlan === "VLAN 10") return "#38bdf8";
+          if (vlan === "VLAN 20") return "#f59e0b";
+          if (vlan === "VLAN 30" || vlan === "WAN") return "#10b981";
+          if (vlan === "TRUNK") return "#a855f7";
+          if (vlan === "WIFI") return "#2dd4bf";
+          if (vlan === "APP") return "#22d3ee";
+          return "#a1a1aa";
+        };
+
+        const isLinkMatch = (vlan) => {
+          if (labVlanFilter === "ALL") return true;
+          if (labVlanFilter === "VLAN 30" && (vlan === "VLAN 30" || vlan === "WAN")) return true;
+          return vlan === labVlanFilter;
+        };
+
+        const isNodeMatch = (nodeId) => {
+          if (labVlanFilter === "ALL") return true;
+          const nd = n[nodeId];
+          if (nd && nd.isDynamic) {
+            if (labVlanFilter === "WIFI") return !!nd.likelyWifi;
+            return (nd.vlan || "").startsWith(labVlanFilter);
+          }
+          const map = {
+            "VLAN 10": ["sw_rack", "opnsense", "winserver", "sw_desk", "admin_laptop", "win11_vm", "cisco_ap"],
+            "VLAN 20": ["sw_rack", "opnsense", "ubuntu_dmz", "sw_desk", "cisco_ap"],
+            "VLAN 30": ["internet", "goierri_gw", "sw_rack", "opnsense"],
+            "TRUNK": ["sw_rack", "sw_desk"],
+            "WIFI": ["sw_desk", "cisco_ap"],
+          };
+          return (map[labVlanFilter] || []).includes(nodeId);
+        };
+
+        const drawCable = (id, x1, y1, x2, y2, labelX, labelY, extraWidth = 2.6, isCurved = false) => {
+          const l = linkById[id] || { online: false, vlan: "VLAN 10", label: id, latencyMs: -1 };
+          const col = l.online ? vlanColor(l.vlan) : "#52525b";
+          const dim = isLinkMatch(l.vlan) ? "" : "lab-dimmed";
+          const latTxt = (l.online && l.latencyMs >= 0) ? ` · ${l.latencyMs}ms` : "";
+          const badgeTxt = `${l.label}${latTxt}`;
+          const pillW = Math.max(92, badgeTxt.length * 5.8 + 14);
+          const geom = isCurved
+            ? `<path d="M ${x1} ${y1} C ${x1} ${(y1 + y2) / 2}, ${x2} ${(y1 + y2) / 2}, ${x2} ${y2}" fill="none" stroke="${col}" stroke-width="${extraWidth}" stroke-opacity="${l.online ? "0.38" : "0.35"}" ${l.online ? "" : 'stroke-dasharray="5 5"'} />`
+              + (l.online ? `<path d="M ${x1} ${y1} C ${x1} ${(y1 + y2) / 2}, ${x2} ${(y1 + y2) / 2}, ${x2} ${y2}" fill="none" stroke="${col}" stroke-width="${extraWidth}" class="${l.vlan === "WIFI" ? "lab-cable-flow-slow" : "lab-cable-flow"}" />` : "")
+            : `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${extraWidth}" stroke-opacity="${l.online ? "0.38" : "0.35"}" ${l.online ? "" : 'stroke-dasharray="5 5"'} />`
+              + (l.online ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${extraWidth}" class="${l.vlan === "APP" || l.vlan === "WIFI" ? "lab-cable-flow-slow" : "lab-cable-flow"}" />` : "");
+          return `
+            <g class="${dim}">
+              ${geom}
+              <rect x="${labelX - pillW / 2}" y="${labelY - 9.5}" width="${pillW}" height="18" rx="5" class="lab-pill-bg" fill="#09090b" stroke="${col}" stroke-width="1" stroke-opacity="0.72" />
+              <text x="${labelX}" y="${labelY + 3}" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="${l.online ? col : "#71717a"}" font-weight="600">${badgeTxt}</text>
+            </g>
+          `;
+        };
+
+        const drawNode = (id, x, y, w, h, accent, iconSvg, extraHtml = "") => {
+          const nd = n[id];
+          if (!nd) return "";
+          const online = !!nd.online;
+          const selected = labSelectedNodeId === id ? "lab-node-selected" : "";
+          const dim = isNodeMatch(id) ? "" : "lab-dimmed";
+          const borderCol = online ? accent : "#3f3f46";
+          const dotCol = online ? "#10b981" : "#f43f5e";
+          const statusTxt = online ? (nd.latencyMs > 0 ? `ONLINE · ${nd.latencyMs}ms` : "ONLINE") : "OFFLINE";
+          const svcList = Array.isArray(nd.services) ? nd.services : [];
+          const svcUp = svcList.filter((s) => s.online).length;
+          const svcSummary = svcList.length > 0 && !nd.isDynamic ? `${svcUp}/${svcList.length} zerb.` : (nd.isDynamic ? nd.vlan : "");
+          const safeName = (nd.name || "").length > 29 ? nd.name.slice(0, 28) + "…" : nd.name;
+
+          return `
+            <g class="lab-node-group ${selected} ${dim}" onclick="hautatuLabEkipoa('${id}')">
+              <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" class="lab-node-card" fill="#18181b" stroke="${borderCol}" stroke-width="1.6" />
+              <rect x="${x}" y="${y}" width="${w}" height="4" rx="2" fill="${online ? accent : "#3f3f46"}" />
+              <g transform="translate(${x + 12}, ${y + 16})">${iconSvg}</g>
+              <text x="${x + 42}" y="${y + 27}" class="lab-svg-title" fill="#fafafa" font-size="11.5" font-weight="700">${safeName}</text>
+              <text x="${x + 42}" y="${y + 42}" class="lab-svg-sub" fill="#a1a1aa" font-size="9.5" font-family="JetBrains Mono, monospace">${nd.ip}</text>
+              <circle cx="${x + w - 14}" cy="${y + 20}" r="4.5" fill="${dotCol}" />
+              <text x="${x + 12}" y="${y + h - 10}" fill="${online ? "#34d399" : "#fb7185"}" font-size="8.8" font-family="JetBrains Mono, monospace" font-weight="600">${statusTxt}</text>
+              ${svcSummary ? `<text x="${x + w - 12}" y="${y + h - 10}" text-anchor="end" fill="#a1a1aa" font-size="8.8" font-family="JetBrains Mono, monospace">${svcSummary}</text>` : ""}
+              ${extraHtml}
+            </g>
+          `;
+        };
+
+        const icoCloud = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>`;
+        const icoRouter = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><rect x="2" y="14" width="20" height="6" rx="2"/><path d="M6 14V6M18 14V6M10 17h.01M14 17h.01"/></svg>`;
+        const icoSwitch = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01"/></svg>`;
+        const icoFirewall = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`;
+        const icoWin = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg>`;
+        const icoUbuntu = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="4" r="1.5" fill="#f59e0b"/><circle cx="5" cy="16" r="1.5" fill="#f59e0b"/><circle cx="19" cy="16" r="1.5" fill="#f59e0b"/></svg>`;
+        const icoLaptop = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>`;
+        const icoWifiAp = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1.2" fill="#2dd4bf"/></svg>`;
+        const icoDynPc = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>`;
+
+        const switchPortsBar = (x, y) => `
+          <g transform="translate(${x + 12}, ${y + 52})">
+            <rect x="0" y="0" width="60" height="20" rx="4" fill="#0ea5e9" fill-opacity="0.18" stroke="#38bdf8" stroke-width="0.9"/>
+            <text x="30" y="13" text-anchor="middle" fill="#38bdf8" font-size="8.5" font-family="JetBrains Mono, monospace" font-weight="600">LAN 1-6</text>
+            <rect x="66" y="0" width="62" height="20" rx="4" fill="#f59e0b" fill-opacity="0.18" stroke="#f59e0b" stroke-width="0.9"/>
+            <text x="97" y="13" text-anchor="middle" fill="#f59e0b" font-size="8.5" font-family="JetBrains Mono, monospace" font-weight="600">DMZ 7-12</text>
+            <rect x="134" y="0" width="62" height="20" rx="4" fill="#10b981" fill-opacity="0.18" stroke="#10b981" stroke-width="0.9"/>
+            <text x="165" y="13" text-anchor="middle" fill="#10b981" font-size="8.5" font-family="JetBrains Mono, monospace" font-weight="600">WAN 13-18</text>
+            <rect x="202" y="0" width="64" height="20" rx="4" fill="#a855f7" fill-opacity="0.18" stroke="#a855f7" stroke-width="0.9"/>
+            <text x="234" y="13" text-anchor="middle" fill="#c084fc" font-size="8.5" font-family="JetBrains Mono, monospace" font-weight="600">TRK 19-24</text>
+          </g>
+        `;
+
+        const opnIfacesHtml = (() => {
+          const ifaces = (n.opnsense && n.opnsense.interfaces) ? n.opnsense.interfaces : [];
+          return ifaces.map((ifc, idx) => {
+            const yy = 248 + idx * 24;
+            const col = ifc.online ? "#10b981" : "#f43f5e";
+            return `
+              <rect x="44" y="${yy}" width="234" height="19" rx="4" fill="#09090b" stroke="#27272a" stroke-width="1"/>
+              <circle cx="54" cy="${yy + 9.5}" r="3" fill="${col}"/>
+              <text x="63" y="${yy + 13}" fill="#e4e4e7" font-size="9" font-family="JetBrains Mono, monospace">${ifc.name}</text>
+              <text x="270" y="${yy + 13}" text-anchor="end" fill="#a1a1aa" font-size="9" font-family="JetBrains Mono, monospace">${ifc.ip}</text>
+            `;
+          }).join("");
+        })();
+
+        const winBadgesHtml = `
+          <text x="954" y="220" class="lab-svg-sub" fill="#a1a1aa" font-size="9" font-family="JetBrains Mono, monospace">AD DC · DNS · DHCP · SMB · MySQL · RDP</text>
+        `;
+        const ubuBadgesHtml = `
+          <text x="954" y="348" class="lab-svg-sub" fill="#a1a1aa" font-size="9" font-family="JetBrains Mono, monospace">Apache/PHP :80 · .NET API :5050 · SSH :22</text>
+        `;
+        const apBadgesHtml = `
+          <text x="954" y="566" class="lab-svg-sub" fill="#2dd4bf" font-size="8.8" font-family="JetBrains Mono, monospace">WiFi 802.11 · Mahaiko Switch Uplink</text>
+        `;
+
+        // Dinamikoki detektatutako PC / WiFi bezero guztiak beheko eremuan marraztu (automatikoki!)
+        const dynRowY = 716;
+        const dynCardsPerRow = 4;
+        const dynRows = dynDevices.length > 0 ? Math.ceil(dynDevices.length / dynCardsPerRow) : 0;
+        const bottomZoneHeight = dynRows > 0 ? 226 + dynRows * 102 : 268;
+        const svgHeight = 476 + bottomZoneHeight + 16;
+
+        let dynCablesSvg = "";
+        let dynNodesSvg = "";
+        if (dynDevices.length > 0) {
+          dynDevices.forEach((dev, idx) => {
+            const row = Math.floor(idx / dynCardsPerRow);
+            const col = idx % dynCardsPerRow;
+            const rowCount = Math.min(dynCardsPerRow, dynDevices.length - row * dynCardsPerRow);
+            const cardW = 264;
+            const cardH = 74;
+            const gap = 22;
+            const totalW = rowCount * cardW + (rowCount - 1) * gap;
+            const startX = Math.max(36, (1240 - totalW) / 2);
+            const cx = startX + col * (cardW + gap);
+            const cy = dynRowY + row * 98;
+
+            const isWifi = !!dev.likelyWifi;
+            const srcX = isWifi ? 1072 : 620;
+            const srcY = isWifi ? 604 : 616;
+            const dstX = cx + cardW / 2;
+            const dstY = cy;
+            const accent = isWifi ? "#2dd4bf" : (dev.vlan === "VLAN 20" ? "#f59e0b" : "#38bdf8");
+
+            dynCablesSvg += drawCable(
+              "lnk_" + dev.id,
+              srcX,
+              srcY,
+              dstX,
+              dstY,
+              (srcX + dstX) / 2,
+              (srcY + dstY) / 2,
+              2.5,
+              true
+            );
+            dynNodesSvg += drawNode(
+              dev.id,
+              cx,
+              cy,
+              cardW,
+              cardH,
+              accent,
+              isWifi ? icoWifiAp : icoDynPc
+            );
+          });
+        } else {
+          dynNodesSvg = `
+            <rect x="350" y="690" width="540" height="36" rx="8" fill="#09090b" stroke="#27272a" stroke-dasharray="4 4" />
+            <text x="620" y="712" text-anchor="middle" fill="#71717a" font-size="10" font-family="JetBrains Mono, monospace">
+              Auto-detekzioa aktibo (SendARP + DMZ): konektatutako PC/gailu berriak automatikoki agertuko dira hemen
+            </text>
+          `;
+        }
+
+        container.innerHTML = `
+          <svg viewBox="0 0 1240 ${svgHeight}" class="w-full h-auto min-w-[820px] select-none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="2" width="1236" height="${svgHeight - 4}" rx="12" class="lab-svg-bg" fill="#09090b" stroke="#27272a" stroke-width="1" />
+
+            <!-- ZONE 1: GOIERRI ESKOLA & INTERNET -->
+            <rect x="18" y="14" width="1204" height="106" rx="10" class="lab-zone-box" fill="#111114" stroke="#10b981" stroke-opacity="0.35" stroke-dasharray="6 4" />
+            <text x="32" y="32" fill="#10b981" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">GOIERRI ESKOLA — SARE NAGUSIA ETA INTERNET (WAN · VLAN 30 · 192.168.115.0/24)</text>
+
+            <!-- ZONE 2: GELAKO RACK-A -->
+            <rect x="18" y="136" width="1204" height="270" rx="10" class="lab-zone-box" fill="#111114" stroke="#f59e0b" stroke-opacity="0.32" stroke-dasharray="6 4" />
+            <text x="32" y="154" fill="#fbbf24" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">GELAKO RACK FISIKOA (1T JATETXEA LABORATEGIA · OPNSENSE + RACK SWITCH + ZERBITZARIAK)</text>
+
+            <!-- ZONE 3: MAHAI GAINEKO EREMUA -->
+            <rect x="18" y="476" width="1204" height="${bottomZoneHeight}" rx="10" class="lab-zone-box" fill="#111114" stroke="#38bdf8" stroke-opacity="0.35" stroke-dasharray="6 4" />
+            <text x="32" y="494" fill="#38bdf8" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">MAHAI GAINEKO EREMUA (1. SWITCH CISCO SG200-50 + CISCO AP WIFI + ADMIN PORTATILA + AUTO-DETEKTATUTAKO EKIPOAK: ${dynDevices.length})</text>
+
+            <!-- KABLEAK ETA LOTURAK -->
+            ${drawCable("lnk_inet_gw", 410, 74, 590, 74, 500, 74, 2.6)}
+            ${drawCable("lnk_gw_swrack", 725, 108, 620, 224, 700, 166, 2.8)}
+            ${drawCable("lnk_swrack_wan", 287, 240, 475, 240, 381, 232, 2.6)}
+            ${drawCable("lnk_swrack_lan", 287, 276, 475, 276, 381, 272, 2.6)}
+            ${drawCable("lnk_swrack_dmz", 287, 312, 475, 312, 381, 312, 2.6)}
+            ${drawCable("lnk_swrack_win", 765, 252, 942, 206, 854, 214, 2.8)}
+            ${drawCable("lnk_swrack_ubu", 765, 298, 942, 336, 854, 326, 2.8)}
+            ${drawCable("lnk_dmz_mysql", 1072, 288, 1072, 256, 1072, 272, 2.4)}
+            ${drawCable("lnk_trunk", 620, 334, 620, 506, 620, 441, 4.2)}
+            ${drawCable("lnk_swdesk_admin", 475, 550, 297, 550, 386, 550, 3.0)}
+            ${drawCable("lnk_admin_win11", 165, 592, 165, 610, 165, 601, 2.2)}
+            ${drawCable("lnk_swdesk_ap", 765, 558, 942, 558, 854, 558, 2.8)}
+            ${dynCablesSvg}
+
+            <!-- EKIPO NODOAK -->
+            ${drawNode("internet", 160, 40, 250, 68, "#10b981", icoCloud)}
+            ${drawNode("goierri_gw", 590, 40, 270, 68, "#10b981", icoRouter)}
+            ${drawNode("opnsense", 32, 186, 255, 164, "#f97316", icoFirewall, opnIfacesHtml)}
+            ${drawNode("sw_rack", 475, 224, 290, 110, "#a855f7", icoSwitch, switchPortsBar(475, 224))}
+            ${drawNode("winserver", 942, 162, 260, 94, "#38bdf8", icoWin, winBadgesHtml)}
+            ${drawNode("ubuntu_dmz", 942, 288, 260, 94, "#f59e0b", icoUbuntu, ubuBadgesHtml)}
+            ${drawNode("sw_desk", 475, 506, 290, 110, "#a855f7", icoSwitch, switchPortsBar(475, 506))}
+            ${drawNode("admin_laptop", 32, 508, 265, 84, "#38bdf8", icoLaptop)}
+            ${drawNode("win11_vm", 32, 610, 265, 68, "#38bdf8", icoWin)}
+            ${drawNode("cisco_ap", 942, 510, 260, 94, "#2dd4bf", icoWifiAp, apBadgesHtml)}
+            ${dynNodesSvg}
+          </svg>
+        `;
+      }
+
+      function renderLabInspector(data, nodeId) {
+        const box = document.getElementById("labNodeInspector");
+        const badge = document.getElementById("labInspBadge");
+        if (!box || !data || !data.nodes) return;
+
+        const nd = data.nodes[nodeId] || data.nodes["opnsense"];
+        if (!nd) return;
+
+        if (badge) {
+          badge.textContent = nd.online ? "ONLINE" : "OFFLINE";
+          badge.className = nd.online
+            ? "px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+            : "px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30";
+        }
+
+        // Ekintza azkarrak ekipoaren arabera
+        let actionsHtml = "";
+        if (nd.id === "opnsense") {
+          actionsHtml = `
+            <button onclick="konektatuLabGailua('opnsense','web')" class="px-2.5 py-1.5 rounded-lg bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/30 text-orange-300 font-semibold transition">WebGUI (https://10.1)</button>
+            <button onclick="pingAzkarra('192.168.10.1')" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium transition">Ping LAN</button>
+          `;
+        } else if (nd.id === "winserver") {
+          actionsHtml = `
+            <button onclick="konektatuLabGailua('winserver','rdp')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 font-semibold transition">Ireki RDP (mstsc)</button>
+            <button onclick="pingAzkarra('192.168.10.19')" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium transition">Ping 10.19</button>
+          `;
+        } else if (nd.id === "ubuntu_dmz") {
+          actionsHtml = `
+            <button onclick="konektatuLabGailua('ubuntu_dmz','ssh')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 font-semibold transition">SSH Terminala</button>
+            <button onclick="konektatuLabGailua('ubuntu_dmz','web')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-semibold transition">Web (:80)</button>
+            <button onclick="konektatuLabGailua('ubuntu_dmz','api')" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 font-semibold transition">API /health</button>
+          `;
+        } else if (nd.id === "sw_desk" || nd.id === "sw_rack") {
+          actionsHtml = `
+            <button onclick="konektatuLabGailua('${nd.id}','web')" class="px-2.5 py-1.5 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 font-semibold transition">WebGUI (192.168.1.254)</button>
+          `;
+        } else if (nd.isDynamic && nd.ip) {
+          actionsHtml = `
+            <button onclick="pingAzkarra('${nd.ip}')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 font-semibold transition">Ping ${nd.ip}</button>
+          `;
+        }
+
+        // PortMap (Switch-entzat)
+        let extraBlock = "";
+        if (nd.portMap && nd.portMap.length) {
+          extraBlock += `
+            <div class="bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 space-y-1.5">
+              <div class="text-[10px] font-bold uppercase text-purple-400">50 Portuen VLAN Esleipena</div>
+              ${nd.portMap.map((pm) => `
+                <div class="border-b border-zinc-800/70 last:border-0 pb-1 last:pb-0">
+                  <div class="flex justify-between font-mono text-[11px]"><span class="text-zinc-200 font-semibold">${pm.block}</span><span class="text-zinc-400">${pm.ports}</span></div>
+                  <div class="text-[11px] text-zinc-500">${pm.connected}</div>
+                </div>
+              `).join("")}
+            </div>
+          `;
+        }
+
+        // Firewall rules (OPNsense)
+        if (nd.firewallRules && nd.firewallRules.length) {
+          extraBlock += `
+            <div class="bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 space-y-1">
+              <div class="text-[10px] font-bold uppercase text-orange-400">Zero-Trust Suebaki Arauak</div>
+              ${nd.firewallRules.map((r) => `<div class="text-[11px] font-mono text-zinc-300">• ${r}</div>`).join("")}
+            </div>
+          `;
+        }
+
+        const servicesHtml = (nd.services || []).map((svc) => `
+          <div class="flex items-center justify-between gap-2 bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full flex-shrink-0 ${svc.online ? "bg-emerald-400" : "bg-rose-500"}"></span>
+                <span class="font-semibold text-zinc-200 truncate">${svc.name || svc.ip}</span>
+              </div>
+              <div class="text-[10px] font-mono text-zinc-500 truncate mt-0.5">${svc.detail || svc.mac || ""}</div>
+            </div>
+            <div class="text-right flex-shrink-0 font-mono text-[10px]">
+              <div class="${svc.online ? "text-emerald-400" : "text-rose-400"} font-semibold">${svc.port ? `:${svc.port}` : (svc.protocol || "ARP")}</div>
+              ${svc.online && svc.latencyMs >= 0 ? `<div class="text-zinc-500">${svc.latencyMs}ms</div>` : ""}
+            </div>
+          </div>
+        `).join("");
+
+        box.innerHTML = `
+          <div>
+            <div class="text-sm font-bold text-white">${nd.name}</div>
+            <div class="text-[11px] text-zinc-400 mt-0.5">${nd.subtitle || ""}</div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 font-mono text-[11px]">
+            <div><span class="text-zinc-500 block text-[10px]">IP Helbidea</span><span class="text-zinc-200 break-all">${nd.ip}</span></div>
+            <div><span class="text-zinc-500 block text-[10px]">VLAN / Eremua</span><span class="text-zinc-200">${nd.vlan}</span></div>
+            <div class="col-span-2"><span class="text-zinc-500 block text-[10px]">MAC / Interfazea</span><span class="text-zinc-300 break-all">${nd.mac}</span></div>
+            <div class="col-span-2"><span class="text-zinc-500 block text-[10px]">Sistema / Hardwarea</span><span class="text-zinc-300">${nd.os}</span></div>
+          </div>
+
+          ${actionsHtml ? `<div class="flex flex-wrap gap-2">${actionsHtml}</div>` : ""}
+          ${extraBlock}
+
+          <div class="space-y-1.5">
+            <div class="text-[10px] font-bold uppercase text-zinc-400">Zerbitzuen Egoera Erreala</div>
+            ${servicesHtml || '<div class="text-zinc-500">Ez dago zerbitzurik erregistratuta.</div>'}
+          </div>
+        `;
+      }
+
+      function renderLabServersMatrix(data) {
+        const host = document.getElementById("labServersMatrix");
+        if (!host || !data || !data.nodes) return;
+
+        const cards = [
+          { id: "opnsense", accent: "border-orange-500/30", titleColor: "text-orange-400", quickBtn: `<button onclick="konektatuLabGailua('opnsense','web')" class="text-[11px] px-2 py-0.5 rounded bg-orange-500/15 text-orange-300 hover:bg-orange-500/25">WebGUI</button>` },
+          { id: "winserver", accent: "border-sky-500/30", titleColor: "text-sky-400", quickBtn: `<button onclick="konektatuLabGailua('winserver','rdp')" class="text-[11px] px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 hover:bg-sky-500/25">RDP</button>` },
+          { id: "ubuntu_dmz", accent: "border-amber-500/30", titleColor: "text-amber-400", quickBtn: `<button onclick="konektatuLabGailua('ubuntu_dmz','ssh')" class="text-[11px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 hover:bg-amber-500/25">SSH</button>` },
+        ];
+
+        host.innerHTML = cards.map((c) => {
+          const nd = data.nodes[c.id];
+          if (!nd) return "";
+          const svcs = nd.services || [];
+          const upCount = svcs.filter((s) => s.online).length;
+          return `
+            <div class="bg-zinc-900 border ${c.accent} rounded-xl p-4 flex flex-col">
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div class="cursor-pointer" onclick="hautatuLabEkipoa('${c.id}')">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full ${nd.online ? "bg-emerald-400" : "bg-rose-500"}"></span>
+                    <h4 class="text-xs font-bold ${c.titleColor} uppercase tracking-wide">${nd.name}</h4>
+                  </div>
+                  <div class="text-[11px] font-mono text-zinc-400 mt-0.5">${nd.ip} · ${nd.vlan}</div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-950 border border-zinc-800 text-zinc-300">${upCount}/${svcs.length}</span>
+                  ${c.quickBtn}
+                </div>
+              </div>
+              <div class="space-y-1.5 flex-1">
+                ${svcs.map((s) => `
+                  <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800/80 text-xs">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="w-2 h-2 rounded-full flex-shrink-0 ${s.online ? "bg-emerald-400" : "bg-rose-500"}"></span>
+                      <span class="text-zinc-200 truncate" title="${s.detail}">${s.name}</span>
+                    </div>
+                    <span class="font-mono text-[10px] flex-shrink-0 ${s.online ? "text-emerald-400" : "text-rose-400"}">
+                      :${s.port} ${s.online && s.latencyMs >= 0 ? `(${s.latencyMs}ms)` : "OFF"}
+                    </span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderLabLocalNicsAndCables(data) {
+        const nicBox = document.getElementById("labLocalNicsList");
+        const nicCnt = document.getElementById("labNicCount");
+        const nics = data.localNics || [];
+        if (nicCnt) nicCnt.textContent = `${nics.length} interfaze aktibo`;
+
+        if (nicBox) {
+          nicBox.innerHTML = nics.length
+            ? nics.map((nic) => `
+                <div class="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-zinc-950 border ${nic.isLab ? "border-sky-500/40" : "border-zinc-800"}">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="w-2 h-2 rounded-full ${nic.isLab ? "bg-emerald-400" : "bg-zinc-500"}"></span>
+                      <span class="font-semibold text-zinc-200 truncate">${nic.name}</span>
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-mono ${nic.isLab ? "bg-sky-500/15 text-sky-400" : "bg-zinc-800 text-zinc-400"}">${nic.vlan}</span>
+                    </div>
+                    <div class="text-[11px] text-zinc-400 truncate mt-0.5">${nic.description}</div>
+                    <div class="text-[10px] font-mono text-zinc-500 mt-0.5">MAC: ${nic.mac} · GW: ${nic.gateway} · DNS: ${nic.dns}</div>
+                  </div>
+                  <div class="text-right font-mono flex-shrink-0">
+                    <div class="text-xs font-bold text-white">${nic.ip}</div>
+                    <div class="text-[10px] text-emerald-400">${nic.speedMbps > 0 ? `${nic.speedMbps} Mbps` : nic.type}</div>
+                  </div>
+                </div>
+              `).join("")
+            : `<div class="text-zinc-500">Ez da sare-txartel aktiborik detektatu.</div>`;
+        }
+
+        const cabBox = document.getElementById("labCablesSummary");
+        const arpCnt = document.getElementById("labArpCount");
+        const links = data.links || [];
+        const arps = data.arpNeighbors || [];
+        if (arpCnt) arpCnt.textContent = `${links.filter((l) => l.online).length}/${links.length} kable · ${arps.length} ARP`;
+
+        if (cabBox) {
+          const linkRows = links.map((l) => `
+            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800/80">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full flex-shrink-0 ${l.online ? "bg-emerald-400" : "bg-rose-500"}"></span>
+                  <span class="font-semibold text-zinc-200 truncate">${l.cable}</span>
+                </div>
+                <div class="text-[10px] font-mono text-zinc-500 truncate">${l.label} (${l.vlan})</div>
+              </div>
+              <span class="font-mono text-[10px] font-semibold flex-shrink-0 ${l.online ? "text-emerald-400" : "text-rose-400"}">
+                ${l.online ? (l.latencyMs >= 0 ? `OK ${l.latencyMs}ms` : "OK") : "OFFLINE"}
+              </span>
+            </div>
+          `).join("");
+
+          const arpHtml = arps.length
+            ? `<div class="pt-2 border-t border-zinc-800 mt-2 space-y-1">
+                 <div class="text-[10px] font-bold uppercase text-zinc-400">ARP Sareko Beste Ekipoak (Taldekideak)</div>
+                 ${arps.map((a) => `
+                   <div class="flex justify-between font-mono text-[11px] bg-zinc-950 px-2.5 py-1.5 rounded border border-zinc-800">
+                     <span class="text-sky-400">${a.ip}</span>
+                     <span class="text-zinc-400">${a.mac}</span>
+                     <span class="text-zinc-500">${a.vlan}</span>
+                   </div>
+                 `).join("")}
+               </div>`
+            : "";
+
+          cabBox.innerHTML = linkRows + arpHtml;
+        }
+      }
+
       // PING
       async function bidaliPing() {
         const host = document.getElementById("iptPingHost").value.trim();
@@ -4970,6 +5912,10 @@
         ]);
         if (unekoBistaModua === "zuhaitza") {
           kargatuZuhaitza();
+        }
+        const chkAuto = document.getElementById("chkLabAuto");
+        if (!chkAuto || chkAuto.checked) {
+          kargatuLaborategiFisikoa(false);
         }
       }
 

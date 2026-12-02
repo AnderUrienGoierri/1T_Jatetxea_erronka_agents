@@ -2472,29 +2472,666 @@ app.MapGet("/api/services/tree", async () =>
 });
 
 // ---------------------------------------------------------------------------
-// 6. INGURUNE FISIKOA ETA INBENTARIOA
+// 6. INGURUNE FISIKOA ETA INBENTARIOA (LIVE TOPOLOGIA ETA ZERBITZUAK)
 // ---------------------------------------------------------------------------
 app.MapGet("/api/lab/overview", () =>
 {
     return Results.Ok(new
     {
-        Topologia = "Router-on-a-Stick (OPNsense + Cisco Catalyst 2960 Trunk 802.1Q)",
+        Topologia = "Bi Cisco SG200-50 (802.1Q Trunk) + OPNsense 25.7 (3 NIC fisiko: WAN / LAN / DMZ)",
         Vlanak = new[]
         {
-            new { Vlan = 10, Izena = "LAN_JATETXEA", Subnet = "192.168.10.0/24", Ekipoak = "WinServer2025 (10.10), TPV Kutxa (10.30), KDS Sukaldea (10.40), Inprimagailua (10.50)" },
-            new { Vlan = 20, Izena = "DMZ_WEB",      Subnet = "192.168.20.0/24", Ekipoak = "Ubuntu Apache 2.4 / PHP 8.4 (20.10)" },
-            new { Vlan = 30, Izena = "WIFI_BEZEROAK",Subnet = "192.168.30.0/24", Ekipoak = "Bezeroen Mugikorrak (Erreserbak, Karta digitala, Ordainketak)" },
-            new { Vlan = 99, Izena = "KUDEAKETA",    Subnet = "192.168.99.0/24", Ekipoak = "Switch SVI (99.2), OPNsense Gateway (99.1), Admin PC (99.10)" }
+            new { Vlan = 1,  Izena = "MGMT / NATIVE", Subnet = "192.168.1.0/24",   Gateway = "—",               Ekipoak = "Cisco SG200-50 Mahaia (1.254), Cisco SG200-50 Rack (1.254), Trunk Native" },
+            new { Vlan = 10, Izena = "LAN_JATETXEA",  Subnet = "192.168.10.0/24",  Gateway = "192.168.10.1",    Ekipoak = "OPNsense LAN (10.1), WinServer 2025 DC/DNS/DHCP/MySQL (10.19), Admin PC (10.30/.34), Win11 Pro VM (10.33)" },
+            new { Vlan = 20, Izena = "DMZ_WEB",       Subnet = "192.168.20.0/24",  Gateway = "192.168.20.1",    Ekipoak = "OPNsense OPT1 (20.1), Ubuntu Server 26.04.1 LTS (20.10: Web :80, API :5050, SSH :22)" },
+            new { Vlan = 30, Izena = "WAN_ESKOLA",    Subnet = "192.168.115.0/24", Gateway = "192.168.115.254", Ekipoak = "Goierri Fortinet GW (115.254), OPNsense WAN re2 (115.159)" }
         },
         Hardwareak = new[]
         {
-            new { Gailua = "Cisco Catalyst 2960-X", Rola = "Kommutadore Kudeatua (Trunk 802.1Q, Port-Security, DHCP Snooping)" },
-            new { Gailua = "OPNsense Mini PC",      Rola = "Suebaki / Router nagusia (Zero-Trust segmentazioa)" },
-            new { Gailua = "WiFi Access Point",     Rola = "Multi-SSID (Langileak VLAN 10, Bezeroak VLAN 30)" },
-            new { Gailua = "TPV Kutxa + Printer",   Rola = "Windows 11 + 80mm ESC/POS Ticket Inprimagailu Termikoa" },
-            new { Gailua = "Samsung PDA / Tableta", Rola = "Zerbitzarien eta Bezeroen Flutter aplikazioak (ADB)" }
+            new { Gailua = "Cisco SG200-50 (Mahaia)", Rola = "1. Switch-a (switch0249ea · 50 portu: LAN/DMZ/WAN + 802.1Q Trunk)" },
+            new { Gailua = "Cisco SG200-50 (Rack)",   Rola = "2. Switch-a (switchf81e1e · Rack zerbitzariak + Eskolako Uplink + Trunk)" },
+            new { Gailua = "OPNsense 25.7 (FreeBSD)", Rola = "Suebaki / Router nagusia (3 NIC fisiko: re0 LAN, re1 DMZ, re2 WAN)" },
+            new { Gailua = "Windows Server 2025",     Rola = "MiniPC Rack (WIN-U1CN1H8S33S · AD DC, DNS, DHCP, SMB ABE, MySQL 8.0, RDP)" },
+            new { Gailua = "Ubuntu Server 26.04 LTS", Rola = "MiniPC Rack (1taldea-dmz · Apache/PHP :80, .NET API :5050, SSH :22, ClamAV)" }
         }
     });
+});
+
+app.MapGet("/api/lab/physical-status", async (bool? force) =>
+{
+    var totalSw = Stopwatch.StartNew();
+
+    static async Task<(bool Online, long LatencyMs)> PingHostAsync(string ip, int timeoutMs = 650)
+    {
+        try
+        {
+            using var ping = new Ping();
+            var reply = await ping.SendPingAsync(ip, timeoutMs);
+            return (reply.Status == IPStatus.Success, reply.Status == IPStatus.Success ? reply.RoundtripTime : -1);
+        }
+        catch
+        {
+            return (false, -1);
+        }
+    }
+
+    static async Task<object> ProbeTcpSvc(string id, string name, string host, int port, string proto = "TCP", string? note = null)
+    {
+        var (online, ms) = await TestPortWithLatencyAsync(host, port, 700);
+        return new
+        {
+            Id = id,
+            Name = name,
+            Port = port,
+            Protocol = proto,
+            Endpoint = $"{host}:{port}",
+            Online = online,
+            LatencyMs = ms,
+            Detail = online ? (note ?? "Aktibo / Irekita") : "Itxita edo iristezina"
+        };
+    }
+
+    // 1. Detektatu portatilaren sare-txartel aktibo guztiak (Ethernet / WiFi)
+    var localNics = new List<object>();
+    var localLabIps = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    bool hasDeskEthernetLan = false;
+    bool hasDeskEthernetDmz = false;
+    bool hasDeskEthernetMgmt = false;
+
+    try
+    {
+        foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
+        {
+            if (nic.OperationalStatus != OperationalStatus.Up) continue;
+            if (nic.NetworkInterfaceType == NetworkInterfaceType.Loopback ||
+                nic.NetworkInterfaceType == NetworkInterfaceType.Tunnel) continue;
+
+            var ipProps = nic.GetIPProperties();
+            var ipv4List = ipProps.UnicastAddresses
+                .Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork)
+                .Select(a => a.Address.ToString())
+                .Where(ip => !ip.StartsWith("169.254.") && !ip.StartsWith("127."))
+                .ToList();
+
+            if (ipv4List.Count == 0) continue;
+
+            string ip = ipv4List[0];
+            string mac = string.Join("-", nic.GetPhysicalAddress().GetAddressBytes().Select(b => b.ToString("X2")));
+            string gw = ipProps.GatewayAddresses
+                .Where(g => g.Address.AddressFamily == AddressFamily.InterNetwork)
+                .Select(g => g.Address.ToString())
+                .FirstOrDefault() ?? "—";
+            string dns = ipProps.DnsAddresses
+                .Where(d => d.AddressFamily == AddressFamily.InterNetwork)
+                .Select(d => d.ToString())
+                .FirstOrDefault() ?? "—";
+            string suffix = ipProps.DnsSuffix ?? "";
+            long speedMbps = nic.Speed > 0 ? nic.Speed / 1_000_000 : 0;
+
+            string vlan = "Beste sarea";
+            bool isLab = false;
+            if (ip.StartsWith("192.168.10.")) { vlan = "VLAN 10 (LAN)"; isLab = true; hasDeskEthernetLan = true; localLabIps.Add(ip); }
+            else if (ip.StartsWith("192.168.20.")) { vlan = "VLAN 20 (DMZ)"; isLab = true; hasDeskEthernetDmz = true; localLabIps.Add(ip); }
+            else if (ip.StartsWith("192.168.115.")) { vlan = "VLAN 30 (WAN)"; isLab = true; localLabIps.Add(ip); }
+            else if (ip.StartsWith("192.168.1.")) { vlan = "VLAN 1 (Switch Mgmt)"; isLab = true; hasDeskEthernetMgmt = true; localLabIps.Add(ip); }
+            else if (ip.StartsWith("172.16.")) { vlan = "Goierri Eskola WiFi"; }
+            else if (ip.StartsWith("192.168.56.")) { vlan = "VirtualBox Host-Only"; }
+            else if (ip.StartsWith("172.23.") || ip.StartsWith("172.17.")) { vlan = "Hyper-V / WSL"; }
+
+            localNics.Add(new
+            {
+                Name = nic.Name,
+                Description = nic.Description,
+                Type = nic.NetworkInterfaceType.ToString(),
+                Ip = ip,
+                Mac = mac,
+                Gateway = gw,
+                Dns = dns,
+                DnsSuffix = suffix,
+                SpeedMbps = speedMbps,
+                Vlan = vlan,
+                IsLab = isLab
+            });
+        }
+    }
+    catch { }
+
+    // 2. Exekutatu gailu eta zerbitzu proba guztiak paraleloan
+    var tPingInternet = PingHostAsync("8.8.8.8", 800);
+    var tPingGoierri = PingHostAsync("192.168.115.254", 700);
+    var tPingOpnWan = PingHostAsync("192.168.115.159", 700);
+    var tPingOpnLan = PingHostAsync("192.168.10.1", 650);
+    var tPingOpnDmz = PingHostAsync("192.168.20.1", 650);
+    var tPingWinSrv = PingHostAsync("192.168.10.19", 650);
+    var tPingUbuntu = PingHostAsync("192.168.20.10", 650);
+    var tPingSwMgmt = PingHostAsync("192.168.1.254", 450);
+
+    // OPNsense zerbitzuak
+    var tOpnHttps = ProbeTcpSvc("opn_https", "WebGUI HTTPS", "192.168.10.1", 443, "HTTPS", "OPNsense WebGUI (https://192.168.10.1)");
+    var tOpnHttp = ProbeTcpSvc("opn_http", "HTTP Redirect", "192.168.10.1", 80, "HTTP", "HTTP -> HTTPS bideraketa");
+    var tOpnDns = ProbeTcpSvc("opn_dns", "Unbound DNS", "192.168.10.1", 53, "DNS", "Sareko DNS resolver-a");
+    var tOpnDmzGui = ProbeTcpSvc("opn_dmz_gui", "DMZ Gateway :443", "192.168.20.1", 443, "HTTPS", "OPT1/DMZ interfazea aktibo");
+
+    // Windows Server 2025 zerbitzuak
+    var tWinDns = ProbeTcpSvc("win_dns", "DNS (jatetxea.local)", "192.168.10.19", 53, "DNS", "AD DNS barne-erresoluzioa");
+    var tWinKerb = ProbeTcpSvc("win_kerb", "Active Directory (Kerberos)", "192.168.10.19", 88, "TCP", "jatetxea.local autentifikazioa");
+    var tWinLdap = ProbeTcpSvc("win_ldap", "Active Directory (LDAP)", "192.168.10.19", 389, "LDAP", "6 OU · 7 talde · 15 langile · 3 GPO");
+    var tWinSmb = ProbeTcpSvc("win_smb", "SMB Fitxategiak (ABE)", "192.168.10.19", 445, "SMB", "\\\\WIN-U1CN1H8S33S\\Jatetxea");
+    var tWinMysql = ProbeTcpSvc("win_mysql", "MySQL 8.0 (jatetxea_db)", "192.168.10.19", 3306, "SQL", "Jatetxeko datu-base zentrala");
+    var tWinRdp = ProbeTcpSvc("win_rdp", "RDP Urruneko Mahaigaina", "192.168.10.19", 3389, "RDP", "mstsc 192.168.10.19");
+    var tWinRm = ProbeTcpSvc("win_winrm", "WinRM Kudeaketa", "192.168.10.19", 5985, "HTTP", "PowerShell Remoting");
+    var tWinIis = ProbeTcpSvc("win_iis", "IIS Web Zerbitzaria", "192.168.10.19", 80, "HTTP", "IIS / barne web ataria");
+
+    // Ubuntu DMZ zerbitzuak
+    var tUbuSsh = ProbeTcpSvc("ubu_ssh", "OpenSSH Zerbitzaria", "192.168.20.10", 22, "SSH", "ssh taldea1@192.168.20.10");
+    var tUbuOdoo = ProbeTcpSvc("ubu_odoo", "Odoo ERP (8069)", "192.168.20.10", 8069, "HTTP", "Odoo ERP webgunea");
+
+    // HTTP sakonagoak Ubuntu DMZ Web (:80) eta API (:5050/health) (UseProxy = false zuzeneko DMZ sarbiderako)
+    var tUbuWebHttp = Task.Run(async () =>
+    {
+        var sw = Stopwatch.StartNew();
+        try
+        {
+            using var handler = new HttpClientHandler { UseProxy = false };
+            using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(2) };
+            var resp = await http.GetAsync("http://192.168.20.10/");
+            sw.Stop();
+            return (Online: resp.IsSuccessStatusCode, LatencyMs: sw.ElapsedMilliseconds, Detail: $"HTTP {(int)resp.StatusCode} ({resp.ReasonPhrase}) · Apache/PHP 8.4");
+        }
+        catch (Exception ex)
+        {
+            sw.Stop();
+            return (Online: false, LatencyMs: sw.ElapsedMilliseconds, Detail: $"Ez du erantzuten ({ex.GetType().Name})");
+        }
+    });
+
+    var tUbuApiHealth = Task.Run(async () =>
+    {
+        var sw = Stopwatch.StartNew();
+        try
+        {
+            using var handler = new HttpClientHandler { UseProxy = false };
+            using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(2) };
+            var resp = await http.GetAsync("http://192.168.20.10:5050/health");
+            sw.Stop();
+            string body = await resp.Content.ReadAsStringAsync();
+            string dbStatus = "Unknown";
+            string dbServer = "192.168.10.19:3306";
+            string engine = "MySQL 8.0";
+            try
+            {
+                using var doc = JsonDocument.Parse(body);
+                if (doc.RootElement.TryGetProperty("database", out var dEl)) dbStatus = dEl.GetString() ?? "Unknown";
+                if (doc.RootElement.TryGetProperty("server", out var sEl)) dbServer = sEl.GetString() ?? dbServer;
+                if (doc.RootElement.TryGetProperty("engine", out var eEl)) engine = eEl.GetString() ?? engine;
+            }
+            catch { }
+            bool dbConnected = dbStatus.Equals("Connected", StringComparison.OrdinalIgnoreCase);
+            return (Online: resp.IsSuccessStatusCode, DbConnected: dbConnected, LatencyMs: sw.ElapsedMilliseconds, Detail: $"Healthy · DB: {dbStatus} ({engine} @ {dbServer})");
+        }
+        catch (Exception ex)
+        {
+            sw.Stop();
+            return (Online: false, DbConnected: false, LatencyMs: sw.ElapsedMilliseconds, Detail: $"API ez dago erabilgarri ({ex.GetType().Name})");
+        }
+    });
+
+    // VirtualBox Win11 Pro Bridged VM egoera
+    var tWin11Vm = Task.Run(async () =>
+    {
+        bool running = false;
+        string vmIp = "192.168.10.33";
+        try
+        {
+            if (File.Exists(vboxPath))
+            {
+                var runOut = await RunCommandAsync(vboxPath, "list runningvms", vmDir);
+                running = runOut.Contains("\"Erronka-Windows11-Pro\"");
+                if (running)
+                {
+                    var propOut = await RunCommandAsync(vboxPath, "guestproperty get \"Erronka-Windows11-Pro\" \"/VirtualBox/GuestInfo/Net/1/V4/IP\"", vmDir);
+                    var m = System.Text.RegularExpressions.Regex.Match(propOut, @"Value:\s*([0-9\.]+)");
+                    if (m.Success) vmIp = m.Groups[1].Value;
+                }
+            }
+        }
+        catch { }
+        var (pingOk, pingMs) = await PingHostAsync(vmIp, 400);
+        return (Running: running, Ip: vmIp, PingOk: pingOk, PingMs: pingMs);
+    });
+
+    // Auto-detekzioa: SendARP (VLAN 10 LAN) + ICMP (VLAN 20 DMZ / WiFi) — edozein PC edo Cisco AP automatikoki detektatzeko
+    var tDiscovered = LabAutoDiscovery.GetDiscoveredDevicesAsync(localLabIps, force == true);
+
+    await Task.WhenAll(
+        tPingInternet, tPingGoierri, tPingOpnWan, tPingOpnLan, tPingOpnDmz, tPingWinSrv, tPingUbuntu, tPingSwMgmt,
+        tOpnHttps, tOpnHttp, tOpnDns, tOpnDmzGui,
+        tWinDns, tWinKerb, tWinLdap, tWinSmb, tWinMysql, tWinRdp, tWinRm, tWinIis,
+        tUbuSsh, tUbuOdoo, tUbuWebHttp, tUbuApiHealth, tWin11Vm, tDiscovered
+    );
+
+    var pingInternet = await tPingInternet;
+    var pingGoierri = await tPingGoierri;
+    var pingOpnWan = await tPingOpnWan;
+    var pingOpnLan = await tPingOpnLan;
+    var pingOpnDmz = await tPingOpnDmz;
+    var pingWinSrv = await tPingWinSrv;
+    var pingUbuntu = await tPingUbuntu;
+    var pingSwMgmt = await tPingSwMgmt;
+    var ubuWebHttp = await tUbuWebHttp;
+    var ubuApiHealth = await tUbuApiHealth;
+    var win11Vm = await tWin11Vm;
+    var discoveredDevices = await tDiscovered;
+    var detectedCiscoAp = discoveredDevices.FirstOrDefault(d => d.IsCiscoAp);
+    var dynamicClients = discoveredDevices.Where(d => !d.IsCiscoAp).ToList();
+    var arpNeighbors = dynamicClients.Select(d => (object)new
+    {
+        Id = d.Id,
+        Ip = d.Ip,
+        Mac = d.Mac,
+        Hostname = d.Hostname,
+        Vendor = d.Vendor,
+        Vlan = d.Vlan == "VLAN 10" ? "VLAN 10 (LAN)" : "VLAN 20 (DMZ)",
+        Method = d.Method,
+        LatencyMs = d.LatencyMs,
+        LikelyWifi = d.LikelyWifi,
+        Online = true
+    }).ToList();
+
+    bool opnOnline = pingOpnLan.Online || pingOpnDmz.Online || pingOpnWan.Online;
+    bool winOnline = pingWinSrv.Online;
+    bool ubuOnline = pingUbuntu.Online || ubuWebHttp.Online || ubuApiHealth.Online;
+    bool rackSwitchOnline = opnOnline || winOnline || ubuOnline || pingSwMgmt.Online;
+    bool deskSwitchOnline = (hasDeskEthernetLan || hasDeskEthernetDmz || hasDeskEthernetMgmt) && (rackSwitchOnline || pingSwMgmt.Online);
+    bool trunkActive = deskSwitchOnline && rackSwitchOnline;
+    bool connectedToLab = hasDeskEthernetLan || hasDeskEthernetDmz || opnOnline || winOnline || ubuOnline;
+
+    var ubuntuServices = new List<object>
+    {
+        new { Id = "ubu_web", Name = "Apache / PHP 8.4 Web Publikoa", Port = 80, Protocol = "HTTP", Endpoint = "http://192.168.20.10/", Online = ubuWebHttp.Online, LatencyMs = ubuWebHttp.LatencyMs, Detail = ubuWebHttp.Detail },
+        new { Id = "ubu_api", Name = ".NET 10 REST API (/health)", Port = 5050, Protocol = "HTTP", Endpoint = "http://192.168.20.10:5050/health", Online = ubuApiHealth.Online, LatencyMs = ubuApiHealth.LatencyMs, Detail = ubuApiHealth.Detail },
+        await tUbuSsh,
+        await tUbuOdoo
+    };
+
+    var winServices = new List<object>
+    {
+        await tWinKerb,
+        await tWinLdap,
+        await tWinDns,
+        await tWinSmb,
+        await tWinMysql,
+        await tWinRdp,
+        await tWinRm,
+        await tWinIis
+    };
+
+    var opnServices = new List<object>
+    {
+        await tOpnHttps,
+        await tOpnHttp,
+        await tOpnDns,
+        await tOpnDmzGui
+    };
+
+    var nodes = new Dictionary<string, object>
+    {
+        ["internet"] = new
+        {
+            Id = "internet",
+            Name = "Internet / ISP",
+            Subtitle = "8.8.8.8 · Irteera 81.45.103.33",
+            Zone = "WAN",
+            Vlan = "Kanpokoa",
+            Ip = "8.8.8.8",
+            Mac = "—",
+            Os = "ISP Core (10.187.3.77 → 10.143.80.4)",
+            Online = pingInternet.Online,
+            LatencyMs = pingInternet.LatencyMs,
+            Services = new object[]
+            {
+                new { Id = "inet_icmp", Name = "Interneterako Irteera (ICMP)", Port = 0, Protocol = "ICMP", Endpoint = "8.8.8.8", Online = pingInternet.Online, LatencyMs = pingInternet.LatencyMs, Detail = pingInternet.Online ? $"Erantzuna {pingInternet.LatencyMs} ms" : "Konexiorik gabe" }
+            }
+        },
+        ["goierri_gw"] = new
+        {
+            Id = "goierri_gw",
+            Name = "Goierri Eskola Gateway",
+            Subtitle = "Fortinet Firewall / DHCP + SW Goierri",
+            Zone = "WAN",
+            Vlan = "VLAN 30 (WAN)",
+            Ip = "192.168.115.254",
+            Mac = "00-09-0f-09-00-0d",
+            Os = "Fortinet FortiGate · Eskolako Sare Nagusia",
+            Online = pingGoierri.Online,
+            LatencyMs = pingGoierri.LatencyMs,
+            Services = new object[]
+            {
+                new { Id = "gw_icmp", Name = "WAN Gateway / DHCP", Port = 0, Protocol = "ICMP", Endpoint = "192.168.115.254", Online = pingGoierri.Online, LatencyMs = pingGoierri.LatencyMs, Detail = pingGoierri.Online ? $"Eskolako pasabidea OK ({pingGoierri.LatencyMs} ms)" : "Iristezina" }
+            }
+        },
+        ["sw_rack"] = new
+        {
+            Id = "sw_rack",
+            Name = "Rack Switch (Cisco SG200-50)",
+            Subtitle = "switchf81e1e · 50-Port Gigabit Smart",
+            Zone = "RACK",
+            Vlan = "VLAN 1, 10, 20, 30 (802.1Q)",
+            Ip = "192.168.1.254 (VLAN 1)",
+            Mac = "ec-1d-8b-f8-1e-1e",
+            Os = "Cisco SG200-50 · Startup Config Gordeta",
+            Online = rackSwitchOnline,
+            LatencyMs = pingOpnLan.Online ? pingOpnLan.LatencyMs : pingSwMgmt.LatencyMs,
+            PortMap = new[]
+            {
+                new { Block = "LAN (VLAN 10 · 10UP)", Ports = "GE1–GE6 / GE25–GE30", Connected = "OPNsense LAN (re0), Windows Server 2025 (10.19)" },
+                new { Block = "DMZ (VLAN 20 · 20UP)", Ports = "GE7–GE12 / GE31–GE36", Connected = "OPNsense OPT1 (re1), Ubuntu Server DMZ (20.10)" },
+                new { Block = "WAN (VLAN 30 · 30UP)", Ports = "GE13–GE18 / GE37–GE42", Connected = "Goierri Uplink (115.254), OPNsense WAN (re2)" },
+                new { Block = "TRUNK / MGMT (1UP, 10T, 20T, 30T)", Ports = "GE19–GE24 / GE43–GE50", Connected = "Pareteko Kableatu Egituratua ↔ Mahaiko Switch" }
+            },
+            Services = new object[]
+            {
+                new { Id = "swr_l2", Name = "L2 VLAN Switching (10/20/30)", Port = 0, Protocol = "802.1Q", Endpoint = "switchf81e1e", Online = rackSwitchOnline, LatencyMs = pingOpnLan.LatencyMs, Detail = rackSwitchOnline ? "Trafikoa aktibo VLAN guztietan" : "Ez da trafikorik detektatzen" },
+                new { Id = "swr_mgmt", Name = "WebGUI Kudeaketa (VLAN 1)", Port = 80, Protocol = "HTTP", Endpoint = "http://192.168.1.254", Online = pingSwMgmt.Online, LatencyMs = pingSwMgmt.LatencyMs, Detail = pingSwMgmt.Online ? "VLAN 1 zuzenean eskuragarri" : "VLAN 1 atakatik soilik (Trunk/MGMT)" }
+            }
+        },
+        ["opnsense"] = new
+        {
+            Id = "opnsense",
+            Name = "OPNsense 25.7 Firewall",
+            Subtitle = "OPNsense.internal · 3 NIC Fisiko",
+            Zone = "RACK",
+            Vlan = "WAN (30) · LAN (10) · DMZ (20)",
+            Ip = "192.168.10.1 / 20.1 / 115.159",
+            Mac = "re0: 00-e0-ff-68-0f-ff | re1: bc-ee-7b-77-22-ec | re2: 00-18-e7-16-65-0c",
+            Os = "OPNsense 25.7 (amd64) · FreeBSD 14.3",
+            Online = opnOnline,
+            LatencyMs = pingOpnLan.Online ? pingOpnLan.LatencyMs : pingOpnDmz.LatencyMs,
+            Interfaces = new[]
+            {
+                new { Name = "WAN (re2)", Ip = "192.168.115.159/24", Mac = "00-18-e7-16-65-0c", Vlan = "VLAN 30", Online = pingOpnWan.Online, LatencyMs = pingOpnWan.LatencyMs },
+                new { Name = "LAN (re0)", Ip = "192.168.10.1/24", Mac = "00-e0-ff-68-0f-ff", Vlan = "VLAN 10", Online = pingOpnLan.Online, LatencyMs = pingOpnLan.LatencyMs },
+                new { Name = "OPT1 / DMZ (re1)", Ip = "192.168.20.1/24", Mac = "bc-ee-7b-77-22-ec", Vlan = "VLAN 20", Online = pingOpnDmz.Online, LatencyMs = pingOpnDmz.LatencyMs }
+            },
+            FirewallRules = new[]
+            {
+                "OPT1 (1): BLOCK DMZ (192.168.20.0/24) → LAN (192.168.10.0/24) [Zero-Trust]",
+                "OPT1 (2): PASS DMZ → MySQL 192.168.10.19:3306 & Internet",
+                "LAN: PASS LAN (192.168.10.0/24) → Any (DMZ + Internet)"
+            },
+            Services = opnServices
+        },
+        ["winserver"] = new
+        {
+            Id = "winserver",
+            Name = "Windows Server 2025",
+            Subtitle = "WIN-U1CN1H8S33S.jatetxea.local",
+            Zone = "LAN",
+            Vlan = "VLAN 10 (LAN)",
+            Ip = "192.168.10.19",
+            Mac = "00-e0-4c-43-24-63",
+            Os = "Windows Server 2025 · AD DC + DNS + DHCP + MySQL 8.0",
+            Online = winOnline,
+            LatencyMs = pingWinSrv.LatencyMs,
+            Services = winServices
+        },
+        ["ubuntu_dmz"] = new
+        {
+            Id = "ubuntu_dmz",
+            Name = "Ubuntu Server DMZ",
+            Subtitle = "1taldea-dmz · Web Publikoa & REST API",
+            Zone = "DMZ",
+            Vlan = "VLAN 20 (DMZ)",
+            Ip = "192.168.20.10",
+            Mac = "00-e0-4c-22-a0-9c",
+            Os = "Ubuntu Server 26.04.1 LTS · Docker + ClamAV",
+            Online = ubuOnline,
+            LatencyMs = pingUbuntu.LatencyMs,
+            DbBridgeOk = ubuApiHealth.DbConnected,
+            Services = ubuntuServices
+        },
+        ["sw_desk"] = new
+        {
+            Id = "sw_desk",
+            Name = "Mahaiko Switch (Cisco SG200-50)",
+            Subtitle = "switch0249ea · 50-Port Gigabit Smart",
+            Zone = "MAHAIA",
+            Vlan = "VLAN 1, 10, 20, 30 (802.1Q)",
+            Ip = "192.168.1.254 (VLAN 1)",
+            Mac = "bc-f1-f2-02-49-ea",
+            Os = "Cisco SG200-50 · Startup Config Gordeta",
+            Online = deskSwitchOnline,
+            LatencyMs = pingOpnLan.Online ? pingOpnLan.LatencyMs : 0,
+            PortMap = new[]
+            {
+                new { Block = "LAN (VLAN 10 · 10UP)", Ports = "GE1–GE6 / GE25–GE30", Connected = "Admin Portatila (Kable Urdina + USB-GbE), Taldekideak" },
+                new { Block = "DMZ (VLAN 20 · 20UP)", Ports = "GE7–GE12 / GE31–GE36", Connected = "DMZ zuzeneko probak (192.168.20.x)" },
+                new { Block = "WAN (VLAN 30 · 30UP)", Ports = "GE13–GE18 / GE37–GE42", Connected = "Goierri Eskola zuzeneko probak (192.168.115.x)" },
+                new { Block = "TRUNK / MGMT (1UP, 10T, 20T, 30T)", Ports = "GE19–GE24 / GE43–GE50", Connected = "Kable Beltza Cat6 → Pareteko Hartunea → Rack Switch" }
+            },
+            Services = new object[]
+            {
+                new { Id = "swd_l2", Name = "Mahai Gaineko Switching (1 Gbps)", Port = 0, Protocol = "802.1Q", Endpoint = "switch0249ea", Online = deskSwitchOnline, LatencyMs = 0, Detail = deskSwitchOnline ? "Ethernet lotura aktibo mahaian" : "Ez dago laborategiko Ethernet loturarik" },
+                new { Id = "swd_mgmt", Name = "WebGUI Kudeaketa (VLAN 1)", Port = 80, Protocol = "HTTP", Endpoint = "http://192.168.1.254", Online = pingSwMgmt.Online, LatencyMs = pingSwMgmt.LatencyMs, Detail = pingSwMgmt.Online ? "VLAN 1 eskuragarri" : "GE19–GE24 (VLAN 1) atakatik sartu" }
+            }
+        },
+        ["admin_laptop"] = new
+        {
+            Id = "admin_laptop",
+            Name = "Admin Portatila (ANDER-SGB5PRO)",
+            Subtitle = "IT Kontrol Zentrala (:5000) · Kudeaketa",
+            Zone = "MAHAIA",
+            Vlan = hasDeskEthernetLan ? "VLAN 10 (LAN)" : (hasDeskEthernetDmz ? "VLAN 20 (DMZ)" : "Lokala"),
+            Ip = string.Join(" · ", localLabIps.Count > 0 ? localLabIps : new[] { "127.0.0.1" }),
+            Mac = "34-99-71-E4-43-ED / 40-ED-00-F8-6F-36",
+            Os = "Windows 11 · Realtek USB GbE #3 + TP-LINK USB GbE",
+            Online = true,
+            LatencyMs = 0,
+            Services = new object[]
+            {
+                new { Id = "adm_panel", Name = "IT Kontrol Zentrala (Web)", Port = 5000, Protocol = "HTTP", Endpoint = "http://localhost:5000", Online = true, LatencyMs = 0, Detail = "Kestrel .NET zerbitzaria martxan" }
+            }
+        },
+        ["win11_vm"] = new
+        {
+            Id = "win11_vm",
+            Name = "Windows 11 Pro Bezeroa (VM Bridged)",
+            Subtitle = "WINDOWS11PRO1T · Domeinuan (jatetxea.local)",
+            Zone = "MAHAIA",
+            Vlan = "VLAN 10 (LAN Bridged)",
+            Ip = win11Vm.Ip,
+            Mac = "08-00-27-61-8B-54",
+            Os = "Windows 11 Pro · VirtualBox Bridged (Realtek USB GbE #3)",
+            Online = win11Vm.Running,
+            LatencyMs = win11Vm.PingMs,
+            Services = new object[]
+            {
+                new { Id = "w11_vbox", Name = "VirtualBox Makina Egoera", Port = 0, Protocol = "VBox", Endpoint = "Erronka-Windows11-Pro", Online = win11Vm.Running, LatencyMs = 0, Detail = win11Vm.Running ? $"Running · IP Bridged: {win11Vm.Ip}" : "Itzalita (Stopped)" },
+                new { Id = "w11_ad", Name = "AD Domeinua + multiOTP 2FA", Port = 0, Protocol = "AD", Endpoint = "jatetxea.local", Online = win11Vm.Running && winOnline, LatencyMs = pingWinSrv.LatencyMs, Detail = (win11Vm.Running && winOnline) ? "WIN-U1CN1H8S33S domeinuarekin lotuta" : "Makina edo DC itzalita" }
+            }
+        },
+        ["cisco_ap"] = new
+        {
+            Id = "cisco_ap",
+            Name = "Cisco AP WiFi Emailea",
+            Subtitle = "Mahai gaineko Switch-ean konektatua (Access Point)",
+            Zone = "MAHAIA",
+            Vlan = detectedCiscoAp != null ? detectedCiscoAp.Vlan : "VLAN 10 / 20 (WiFi)",
+            Ip = detectedCiscoAp != null ? detectedCiscoAp.Ip : "L2 Bridge (Switch Mahaia)",
+            Mac = detectedCiscoAp != null ? detectedCiscoAp.Mac : "Cisco Wireless AP",
+            Os = "Cisco Access Point · WiFi 802.11",
+            Online = detectedCiscoAp != null || deskSwitchOnline,
+            LatencyMs = detectedCiscoAp != null ? detectedCiscoAp.LatencyMs : 0L,
+            Services = new object[]
+            {
+                new { Id = "ap_uplink", Name = "Ethernet Uplink (Mahaiko Switch)", Port = 0, Protocol = "ETH", Endpoint = "Cisco SG200-50 Mahaia", Online = deskSwitchOnline || detectedCiscoAp != null, LatencyMs = detectedCiscoAp?.LatencyMs ?? 0L, Detail = detectedCiscoAp != null ? $"Cisco AP detektatuta ({detectedCiscoAp.Ip})" : "Mahai gaineko switch-ean konektatuta" },
+                new { Id = "ap_wifi", Name = "WiFi Sarbide Puntua (Bezeroak / PCak)", Port = 0, Protocol = "WiFi", Endpoint = $"{dynamicClients.Count(d => d.LikelyWifi)} WiFi gailu", Online = deskSwitchOnline || dynamicClients.Any(d => d.LikelyWifi), LatencyMs = 0L, Detail = dynamicClients.Any(d => d.LikelyWifi) ? $"{dynamicClients.Count(d => d.LikelyWifi)} bezero aktibo detektatuta" : "Seinalea igortzen / bezeroen zain" }
+            }
+        }
+    };
+
+    // Gehitu automatikoki detektatutako PC / gailu guztiak nodo eta lotura bezala
+    var linksList = new List<object>
+    {
+        new { Id = "lnk_inet_gw",      From = "internet",     To = "goierri_gw",   Label = "ISP Core",             Cable = "Zuntz / Eskola Core",   Vlan = "WAN",     Online = pingInternet.Online && pingGoierri.Online, LatencyMs = pingInternet.LatencyMs },
+        new { Id = "lnk_gw_swrack",    From = "goierri_gw",   To = "sw_rack",      Label = "Uplink · GE13-18",     Cable = "Ethernet Uplink",       Vlan = "VLAN 30", Online = pingGoierri.Online && rackSwitchOnline,      LatencyMs = pingGoierri.LatencyMs },
+        new { Id = "lnk_swrack_wan",   From = "sw_rack",      To = "opnsense",     Label = "WAN re2 · .115.159",   Cable = "Ethernet (VLAN 30)",    Vlan = "VLAN 30", Online = pingOpnWan.Online,                           LatencyMs = pingOpnWan.LatencyMs },
+        new { Id = "lnk_swrack_lan",   From = "sw_rack",      To = "opnsense",     Label = "LAN re0 · .10.1",      Cable = "Ethernet (VLAN 10)",    Vlan = "VLAN 10", Online = pingOpnLan.Online,                           LatencyMs = pingOpnLan.LatencyMs },
+        new { Id = "lnk_swrack_dmz",   From = "sw_rack",      To = "opnsense",     Label = "OPT1 re1 · .20.1",     Cable = "Ethernet (VLAN 20)",    Vlan = "VLAN 20", Online = pingOpnDmz.Online,                           LatencyMs = pingOpnDmz.LatencyMs },
+        new { Id = "lnk_swrack_win",   From = "sw_rack",      To = "winserver",    Label = "LAN GE1-6 · .10.19",   Cable = "Ethernet Cat6 (LAN)",   Vlan = "VLAN 10", Online = winOnline,                                   LatencyMs = pingWinSrv.LatencyMs },
+        new { Id = "lnk_swrack_ubu",   From = "sw_rack",      To = "ubuntu_dmz",   Label = "DMZ GE7-12 · .20.10",  Cable = "Ethernet Cat6 (DMZ)",   Vlan = "VLAN 20", Online = ubuOnline,                                   LatencyMs = pingUbuntu.LatencyMs },
+        new { Id = "lnk_trunk",        From = "sw_rack",      To = "sw_desk",      Label = "802.1Q TRUNK (10T/20T/30T)", Cable = "Pareteko Hartunea + Kable Beltza Cat6", Vlan = "TRUNK", Online = trunkActive, LatencyMs = pingOpnLan.LatencyMs },
+        new { Id = "lnk_swdesk_admin", From = "sw_desk",      To = "admin_laptop", Label = $"LAN GE1 · {localLabIps.Count} kable", Cable = "Kable Urdina Cat6 (1 Gbps)", Vlan = "VLAN 10", Online = hasDeskEthernetLan || hasDeskEthernetDmz, LatencyMs = 0L },
+        new { Id = "lnk_admin_win11",  From = "admin_laptop", To = "win11_vm",     Label = "Bridged NIC2 · .10.33", Cable = "VirtualBox Bridged",   Vlan = "VLAN 10", Online = win11Vm.Running && hasDeskEthernetLan,       LatencyMs = win11Vm.PingMs },
+        new { Id = "lnk_swdesk_ap",    From = "sw_desk",      To = "cisco_ap",     Label = "Ethernet → Cisco AP",  Cable = "Ethernet (Mahaiko Switch → AP)", Vlan = "WIFI", Online = deskSwitchOnline || detectedCiscoAp != null, LatencyMs = detectedCiscoAp?.LatencyMs ?? 0L },
+        new { Id = "lnk_dmz_mysql",    From = "ubuntu_dmz",   To = "winserver",    Label = "API :5050 → MySQL :3306", Cable = "Fluxu Logikoa (OPNsense)", Vlan = "APP", Online = ubuApiHealth.DbConnected, LatencyMs = ubuApiHealth.LatencyMs }
+    };
+
+    int activeDynLinks = 0;
+    foreach (var dev in dynamicClients)
+    {
+        string parentId = dev.LikelyWifi ? "cisco_ap" : "sw_desk";
+        string linkLabel = dev.LikelyWifi ? $"WiFi · {dev.Ip}" : $"{dev.Vlan} · {dev.Ip}";
+        string cableDesc = dev.LikelyWifi ? "WiFi (Cisco AP bidez)" : $"Ethernet (Mahaiko Switch · {dev.Vlan})";
+        nodes[dev.Id] = new
+        {
+            Id = dev.Id,
+            Name = dev.Hostname,
+            Subtitle = $"{dev.Vendor} · Auto-detektatuta ({dev.Method})",
+            Zone = "MAHAIA",
+            Vlan = dev.Vlan == "VLAN 10" ? "VLAN 10 (LAN)" : "VLAN 20 (DMZ)",
+            Ip = dev.Ip,
+            Mac = dev.Mac,
+            Os = $"{dev.Vendor} ({(dev.LikelyWifi ? "WiFi / Cisco AP" : "Ethernet Switch")})",
+            Online = true,
+            LatencyMs = dev.LatencyMs,
+            IsDynamic = true,
+            LikelyWifi = dev.LikelyWifi,
+            Services = new object[]
+            {
+                new { Id = dev.Id + "_net", Name = dev.LikelyWifi ? "WiFi Konexioa (Cisco AP)" : "Ethernet Konexioa (Mahaiko Switch)", Port = 0, Protocol = dev.Method, Endpoint = dev.Ip, Online = true, LatencyMs = dev.LatencyMs, Detail = $"Automatikoki detektatuta · {dev.Vlan}" }
+            }
+        };
+        linksList.Add(new
+        {
+            Id = "lnk_" + dev.Id,
+            From = parentId,
+            To = dev.Id,
+            Label = linkLabel,
+            Cable = cableDesc,
+            Vlan = dev.LikelyWifi ? "WIFI" : dev.Vlan,
+            Online = true,
+            LatencyMs = dev.LatencyMs
+        });
+        activeDynLinks++;
+    }
+
+    totalSw.Stop();
+
+    int baseNodes = 10; // internet, goierri_gw, sw_rack, opnsense, winserver, ubuntu_dmz, sw_desk, admin_laptop, win11_vm, cisco_ap
+    int baseOnline = new[] { pingInternet.Online, pingGoierri.Online, rackSwitchOnline, opnOnline, winOnline, ubuOnline, deskSwitchOnline, true, win11Vm.Running, (deskSwitchOnline || detectedCiscoAp != null) }.Count(x => x);
+    int totalNodes = baseNodes + dynamicClients.Count;
+    int onlineNodes = baseOnline + dynamicClients.Count;
+
+    int baseActiveLinks = new[]
+    {
+        pingInternet.Online && pingGoierri.Online,
+        pingGoierri.Online && rackSwitchOnline,
+        pingOpnWan.Online,
+        pingOpnLan.Online,
+        pingOpnDmz.Online,
+        winOnline,
+        ubuOnline,
+        trunkActive,
+        hasDeskEthernetLan || hasDeskEthernetDmz,
+        win11Vm.Running && hasDeskEthernetLan,
+        deskSwitchOnline || detectedCiscoAp != null,
+        ubuApiHealth.DbConnected
+    }.Count(x => x);
+
+    return Results.Ok(new
+    {
+        Timestamp = DateTime.Now.ToString("HH:mm:ss"),
+        ScanMs = totalSw.ElapsedMilliseconds,
+        ConnectedToLab = connectedToLab,
+        Summary = new
+        {
+            OnlineNodes = onlineNodes,
+            TotalNodes = totalNodes,
+            ActiveLinks = baseActiveLinks + activeDynLinks,
+            TotalLinks = linksList.Count,
+            DmzToMysqlOk = ubuApiHealth.DbConnected,
+            InternetOk = pingInternet.Online,
+            DynamicCount = dynamicClients.Count
+        },
+        LocalNics = localNics,
+        Nodes = nodes,
+        Links = linksList,
+        DynamicDevices = dynamicClients,
+        ArpNeighbors = arpNeighbors
+    });
+});
+
+app.MapPost("/api/lab/connect/{target}/{protocol}", (string target, string protocol, HttpContext ctx) =>
+{
+    string user = ctx.Request.Headers["X-Admin-User"].FirstOrDefault() ?? "Admin";
+    string t = target.ToLowerInvariant();
+    string p = protocol.ToLowerInvariant();
+    LogAction(user, $"LAB_CONNECT_{p.ToUpperInvariant()}", $"Gailu fisikoa: {target}");
+
+    if (t == "opnsense" && p == "web")
+    {
+        LaunchInteractiveProcess("cmd.exe", "/c start \"\" \"https://192.168.10.1\"", projectRoot);
+        return Results.Ok(new { Success = true, Message = "OPNsense WebGUI (https://192.168.10.1) nabigatzailean irekita." });
+    }
+    if (t == "winserver" && p == "rdp")
+    {
+        string rdpFile = Path.Combine(Path.GetTempPath(), "jatetxea_fisikoa_winserver.rdp");
+        File.WriteAllText(rdpFile,
+            "full address:s:192.168.10.19\r\n" +
+            "username:s:WIN-U1CN1H8S33S\\Administrador\r\n" +
+            "prompt for credentials:i:1\r\n" +
+            "screen mode id:i:2\r\n" +
+            "smart sizing:i:1\r\n");
+        try { Process.Start(new ProcessStartInfo { FileName = "explorer.exe", Arguments = $"\"{rdpFile}\"", UseShellExecute = true }); }
+        catch { LaunchInteractiveProcess("mstsc.exe", $"\"{rdpFile}\"", projectRoot); }
+        return Results.Ok(new { Success = true, Message = "Windows Server 2025 RDP (192.168.10.19) irekita." });
+    }
+    if (t == "ubuntu_dmz" && p == "ssh")
+    {
+        string psScript = Path.Combine(Path.GetTempPath(), "jatetxea_fisikoa_ubuntu_ssh.ps1");
+        File.WriteAllText(psScript,
+            "$host.UI.RawUI.WindowTitle = '1T Jatetxea - Ubuntu DMZ Fisikoa (192.168.20.10)'\r\n" +
+            "Write-Host '======================================================' -ForegroundColor Cyan\r\n" +
+            "Write-Host '  1T JATETXEA - UBUNTU DMZ FISIKOA (192.168.20.10)' -ForegroundColor Cyan\r\n" +
+            "Write-Host '======================================================' -ForegroundColor Cyan\r\n" +
+            "ssh -o StrictHostKeyChecking=no taldea1@192.168.20.10\r\n");
+        Process.Start(new ProcessStartInfo
+        {
+            FileName = "conhost.exe",
+            Arguments = $"powershell.exe -NoExit -ExecutionPolicy Bypass -File \"{psScript}\"",
+            WorkingDirectory = projectRoot,
+            UseShellExecute = true
+        });
+        return Results.Ok(new { Success = true, Message = "Ubuntu DMZ SSH terminala (taldea1@192.168.20.10) irekita." });
+    }
+    if (t == "ubuntu_dmz" && p == "web")
+    {
+        LaunchInteractiveProcess("cmd.exe", "/c start \"\" \"http://192.168.20.10/\"", projectRoot);
+        return Results.Ok(new { Success = true, Message = "DMZ Web Publikoa (http://192.168.20.10/) irekita." });
+    }
+    if (t == "ubuntu_dmz" && p == "api")
+    {
+        LaunchInteractiveProcess("cmd.exe", "/c start \"\" \"http://192.168.20.10:5050/health\"", projectRoot);
+        return Results.Ok(new { Success = true, Message = "DMZ REST API Health (http://192.168.20.10:5050/health) irekita." });
+    }
+    if ((t == "sw_desk" || t == "sw_rack") && p == "web")
+    {
+        LaunchInteractiveProcess("cmd.exe", "/c start \"\" \"http://192.168.1.254\"", projectRoot);
+        return Results.Ok(new { Success = true, Message = "Cisco SG200-50 WebGUI (http://192.168.1.254) irekita." });
+    }
+
+    return Results.BadRequest(new { Success = false, Message = $"Konexio ezezaguna: {target}/{protocol}" });
 });
 
 app.MapPost("/api/lab/ping", async (HttpContext ctx) =>
@@ -2976,6 +3613,326 @@ static class HostMemoryHelper
             CommitPercent = commitPct,
             LogicalCores = Environment.ProcessorCount
         };
+    }
+}
+
+record DiscoveredLabDevice(
+    string Id,
+    string Ip,
+    string Mac,
+    string Hostname,
+    string Vendor,
+    string Vlan,
+    string Zone,
+    string Method,
+    long LatencyMs,
+    bool IsCiscoAp,
+    bool LikelyWifi
+);
+
+static class LabAutoDiscovery
+{
+    [DllImport("iphlpapi.dll", ExactSpelling = true)]
+    private static extern int SendARP(int destIp, int srcIp, byte[] macAddr, ref uint physicalAddrLen);
+
+    private static readonly object _lock = new();
+    private static DateTime _lastScanUtc = DateTime.MinValue;
+    private static List<DiscoveredLabDevice> _cached = new();
+    private static int _scanning = 0;
+
+    private static readonly HashSet<string> KnownStaticIps = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "192.168.10.1", "192.168.10.19", "192.168.10.33",
+        "192.168.20.1", "192.168.20.10",
+        "192.168.115.159", "192.168.115.254"
+    };
+
+    private static readonly string[] CiscoOuis =
+    {
+        "00-00-0C", "00-23-69", "00-40-96", "BC-F1-F2", "EC-1D-8B",
+        "00-1B-D4", "00-1E-13", "00-22-55", "00-26-0B", "00-62-EC",
+        "58-97-BD", "70-10-5C", "84-78-AC", "A0-EC-F9", "C4-71-FE", "F0-25-72"
+    };
+
+    private static string LookupVendor(string mac)
+    {
+        if (string.IsNullOrWhiteSpace(mac) || mac.Length < 8) return "Sareko gailua";
+        string oui = mac.Replace(':', '-').Substring(0, 8).ToUpperInvariant();
+        if (CiscoOuis.Contains(oui)) return "Cisco Systems";
+        if (oui is "D4-5D-64" or "BC-EE-7B" or "04-92-26" or "1C-87-2C") return "ASUSTek COMPUTER INC.";
+        if (oui is "34-99-71" or "00-E0-4C" or "52-54-00") return "Realtek";
+        if (oui is "40-ED-00" or "50-C7-BF" or "B0-BE-76" or "C0-06-C3") return "TP-Link";
+        if (oui is "08-00-27" or "0A-00-27") return "Oracle VirtualBox";
+        if (oui is "D0-57-7E" or "D2-57-7E" or "3C-97-0E" or "A4-BB-6D") return "Intel";
+        if (oui is "00-15-5D") return "Microsoft Hyper-V";
+        return "Ethernet / WiFi gailua";
+    }
+
+    private static bool IsRandomizedMac(string mac)
+    {
+        if (string.IsNullOrWhiteSpace(mac) || mac.Length < 2) return false;
+        char c = char.ToUpperInvariant(mac[1]);
+        return c is '2' or '6' or 'A' or 'E';
+    }
+
+    private static bool LooksLikeWifiClient(string mac, string hostname, string manufacturer)
+    {
+        if (IsRandomizedMac(mac)) return true;
+        string h = (hostname ?? "").ToLowerInvariant();
+        if (h.Contains("redmi") || h.Contains("pad") || h.Contains("iphone") || h.Contains("ipad") ||
+            h.Contains("android") || h.Contains("galaxy") || h.Contains("pixel") || h.Contains("xiaomi") ||
+            h.Contains("a37") || h.Contains("phone") || h.Contains("mobile"))
+            return true;
+        string m = (manufacturer ?? "").ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(m) && !h.StartsWith("desktop-") && !h.StartsWith("laptop-") && !h.StartsWith("pc-"))
+            return true;
+        return false;
+    }
+
+    private static bool LooksLikeCiscoAp(string mac, string manufacturer, string ip)
+    {
+        string m = (manufacturer ?? "").ToLowerInvariant();
+        if (m.Contains("cisco") || m.Contains("linksys")) return true;
+        if (ip == "192.168.20.2") return true;
+        if (string.IsNullOrWhiteSpace(mac) || mac.Length < 8) return false;
+        string oui = mac.Replace(':', '-').Substring(0, 8).ToUpperInvariant();
+        return CiscoOuis.Contains(oui) || oui == "00-23-69";
+    }
+
+    private static async Task<List<DiscoveredLabDevice>?> QueryOpnsenseArpAsync(HashSet<string> localIps)
+    {
+        try
+        {
+            var cookies = new System.Net.CookieContainer();
+            using var handler = new HttpClientHandler
+            {
+                UseProxy = false,
+                CookieContainer = cookies,
+                ServerCertificateCustomValidationCallback = (_, _, _, _) => true
+            };
+            using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(3) };
+
+            string loginHtml = await client.GetStringAsync("https://192.168.10.1/");
+            var csrfMatch = System.Text.RegularExpressions.Regex.Match(
+                loginHtml, @"name=""([a-zA-Z0-9_]+)""\s+value=""([a-zA-Z0-9_\-\+=]+)""");
+
+            var formFields = new List<KeyValuePair<string, string>>
+            {
+                new("usernamefld", "root"),
+                new("passwordfld", "opnsense"),
+                new("login", "1")
+            };
+            if (csrfMatch.Success)
+            {
+                formFields.Add(new(csrfMatch.Groups[1].Value, csrfMatch.Groups[2].Value));
+            }
+
+            using var loginResp = await client.PostAsync("https://192.168.10.1/", new FormUrlEncodedContent(formFields));
+            string arpJson = await client.GetStringAsync("https://192.168.10.1/api/diagnostics/interface/getArp");
+
+            using var doc = JsonDocument.Parse(arpJson);
+            if (doc.RootElement.ValueKind != JsonValueKind.Array) return null;
+
+            var results = new List<DiscoveredLabDevice>();
+            foreach (var el in doc.RootElement.EnumerateArray())
+            {
+                string ip = el.TryGetProperty("ip", out var ipEl) ? ipEl.GetString() ?? "" : "";
+                string mac = el.TryGetProperty("mac", out var macEl) ? macEl.GetString() ?? "" : "";
+                string intf = el.TryGetProperty("intf", out var ifEl) ? ifEl.GetString() ?? "" : "";
+                string intfDesc = el.TryGetProperty("intf_description", out var idEl) ? idEl.GetString() ?? "" : "";
+                string manufacturer = el.TryGetProperty("manufacturer", out var mEl) ? mEl.GetString() ?? "" : "";
+                string hostname = el.TryGetProperty("hostname", out var hEl) ? hEl.GetString() ?? "" : "";
+                bool expired = el.TryGetProperty("expired", out var exEl) && exEl.GetBoolean();
+                bool permanent = el.TryGetProperty("permanent", out var pEl) && pEl.GetBoolean();
+
+                if (string.IsNullOrWhiteSpace(ip) || expired || permanent) continue;
+                if (intf == "re2" || intfDesc.Equals("WAN", StringComparison.OrdinalIgnoreCase)) continue;
+                if (KnownStaticIps.Contains(ip) || localIps.Contains(ip)) continue;
+
+                string vlan = (intf == "re0" || ip.StartsWith("192.168.10.")) ? "VLAN 10" : "VLAN 20";
+                bool isCiscoAp = LooksLikeCiscoAp(mac, manufacturer, ip);
+                bool likelyWifi = !isCiscoAp && LooksLikeWifiClient(mac, hostname, manufacturer);
+                string cleanVendor = !string.IsNullOrWhiteSpace(manufacturer)
+                    ? manufacturer
+                    : (likelyWifi ? "WiFi Gailua (MAC Pribatua)" : LookupVendor(mac.Replace(':', '-')));
+                string displayName = !string.IsNullOrWhiteSpace(hostname)
+                    ? hostname
+                    : (isCiscoAp ? "Cisco AP WiFi Emailea" : $"{cleanVendor.Split(' ')[0]} ({ip})");
+
+                results.Add(new DiscoveredLabDevice(
+                    Id: "dyn_" + ip.Replace('.', '_'),
+                    Ip: ip,
+                    Mac: mac.ToUpperInvariant(),
+                    Hostname: displayName,
+                    Vendor: cleanVendor,
+                    Vlan: vlan,
+                    Zone: "MAHAIA",
+                    Method: "OPNsense ARP",
+                    LatencyMs: -1,
+                    IsCiscoAp: isCiscoAp,
+                    LikelyWifi: likelyWifi
+                ));
+            }
+
+            return results
+                .OrderBy(d => d.IsCiscoAp ? 0 : 1)
+                .ThenBy(d => d.LikelyWifi ? 1 : 0)
+                .ThenBy(d => d.Vlan)
+                .ThenBy(d => int.TryParse(d.Ip.Split('.').Last(), out int n) ? n : 999)
+                .ToList();
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public static async Task<List<DiscoveredLabDevice>> GetDiscoveredDevicesAsync(HashSet<string> localIps, bool force = false)
+    {
+        // Lehenik OPNsense ARP API azkarra (~150ms): LAN eta DMZ VLAN guztietako gailuak (ASUS, Cisco AP, mugikorrak) zuzenean!
+        bool useCache;
+        lock (_lock)
+        {
+            useCache = !force && _lastScanUtc != DateTime.MinValue && (DateTime.UtcNow - _lastScanUtc).TotalSeconds < 4;
+            if (useCache)
+            {
+                return _cached.Where(d => !localIps.Contains(d.Ip) && !KnownStaticIps.Contains(d.Ip)).ToList();
+            }
+        }
+
+        var opnList = await QueryOpnsenseArpAsync(localIps);
+        if (opnList != null)
+        {
+            lock (_lock)
+            {
+                _cached = opnList;
+                _lastScanUtc = DateTime.UtcNow;
+            }
+            return opnList;
+        }
+
+        // Fallback: OPNsense ez badago eskuragarri, erabili aurreko SendARP atzeko planoko eskaneoa
+        List<DiscoveredLabDevice> snapshot;
+        lock (_lock)
+        {
+            snapshot = _cached.Where(d => !localIps.Contains(d.Ip) && !KnownStaticIps.Contains(d.Ip)).ToList();
+        }
+        if (Interlocked.CompareExchange(ref _scanning, 1, 0) == 0)
+        {
+            var copyLocal = new HashSet<string>(localIps, StringComparer.OrdinalIgnoreCase);
+            _ = Task.Run(async () =>
+            {
+                try { await RunFullScanInternalAsync(copyLocal); }
+                finally { Interlocked.Exchange(ref _scanning, 0); }
+            });
+        }
+        return snapshot;
+    }
+
+    private static async Task RunFullScanInternalAsync(HashSet<string> localIps)
+    {
+        var found = new ConcurrentDictionary<string, DiscoveredLabDevice>(StringComparer.OrdinalIgnoreCase);
+
+        // 1. Layer-2 SendARP sweep on VLAN 10 (192.168.10.2..130) — catches Windows PCs even with ICMP blocked!
+        var lanTask = Task.Run(() =>
+        {
+            Parallel.For(2, 131, new ParallelOptions { MaxDegreeOfParallelism = 128 }, i =>
+            {
+                string ip = $"192.168.10.{i}";
+                if (KnownStaticIps.Contains(ip) || localIps.Contains(ip)) return;
+                try
+                {
+                    byte[] mac = new byte[6];
+                    uint len = 6;
+                    int dest = BitConverter.ToInt32(System.Net.IPAddress.Parse(ip).GetAddressBytes(), 0);
+                    if (SendARP(dest, 0, mac, ref len) == 0 && len == 6)
+                    {
+                        string macStr = BitConverter.ToString(mac, 0, 6);
+                        if (macStr == "FF-FF-FF-FF-FF-FF" || macStr == "00-00-00-00-00-00") return;
+                        string vendor = LookupVendor(macStr);
+                        bool isCisco = vendor == "Cisco Systems";
+                        string host = "";
+                        try
+                        {
+                            var dnsTask = System.Net.Dns.GetHostEntryAsync(ip);
+                            if (dnsTask.Wait(250)) host = dnsTask.Result.HostName;
+                        }
+                        catch { }
+                        long lat = -1;
+                        try
+                        {
+                            using var p = new Ping();
+                            var r = p.Send(ip, 150);
+                            if (r.Status == IPStatus.Success) lat = r.RoundtripTime;
+                        }
+                        catch { }
+
+                        found[ip] = new DiscoveredLabDevice(
+                            Id: "dyn_" + ip.Replace('.', '_'),
+                            Ip: ip,
+                            Mac: macStr,
+                            Hostname: string.IsNullOrWhiteSpace(host) ? (isCisco ? "Cisco AP WiFi" : $"PC / Gailua ({ip})") : host,
+                            Vendor: vendor,
+                            Vlan: "VLAN 10",
+                            Zone: "MAHAIA",
+                            Method: "ARP L2",
+                            LatencyMs: lat,
+                            IsCiscoAp: isCisco,
+                            LikelyWifi: lat >= 15
+                        );
+                    }
+                }
+                catch { }
+            });
+        });
+
+        // 2. Parallel ICMP sweep on VLAN 20 DMZ (192.168.20.2..60 + 100..130) — catches DMZ PCs & Cisco AP WiFi clients!
+        var dmzTask = Task.Run(async () =>
+        {
+            var dmzRange = Enumerable.Range(2, 59).Concat(Enumerable.Range(100, 31));
+            var dmzProbes = dmzRange.Select(async i =>
+            {
+                string ip = $"192.168.20.{i}";
+                if (KnownStaticIps.Contains(ip) || localIps.Contains(ip)) return;
+                try
+                {
+                    using var ping = new Ping();
+                    var reply = await ping.SendPingAsync(ip, 220);
+                    if (reply.Status == IPStatus.Success)
+                    {
+                        bool likelyWifi = reply.RoundtripTime >= 15;
+                        found[ip] = new DiscoveredLabDevice(
+                            Id: "dyn_" + ip.Replace('.', '_'),
+                            Ip: ip,
+                            Mac: "Routed (DMZ VLAN 20)",
+                            Hostname: likelyWifi ? $"WiFi / DMZ Bezeroa ({ip})" : $"DMZ Ekipoa ({ip})",
+                            Vendor: likelyWifi ? "WiFi / DMZ Bezeroa" : "DMZ Ethernet",
+                            Vlan: "VLAN 20",
+                            Zone: "MAHAIA",
+                            Method: "ICMP DMZ",
+                            LatencyMs: reply.RoundtripTime,
+                            IsCiscoAp: false,
+                            LikelyWifi: likelyWifi
+                        );
+                    }
+                }
+                catch { }
+            });
+            await Task.WhenAll(dmzProbes);
+        });
+
+        await Task.WhenAll(lanTask, dmzTask);
+
+        var ordered = found.Values
+            .OrderBy(d => d.Vlan)
+            .ThenBy(d => int.TryParse(d.Ip.Split('.').Last(), out int n) ? n : 999)
+            .ToList();
+
+        lock (_lock)
+        {
+            _cached = ordered;
+            _lastScanUtc = DateTime.UtcNow;
+        }
     }
 }
 
