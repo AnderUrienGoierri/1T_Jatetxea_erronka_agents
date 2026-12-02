@@ -56,7 +56,8 @@ Proiektuan aktibo dauden paketeak (`01_aplikazioak/admin/backend_rest_api_csharp
   - `Hbm2ddlKeyWords = "none"` ezartzen du APIa abiarazi dadin MySQL behin-behinean itzalita badago ere (`DatuBaseaMonitorZerbitzua`-rekin bateragarri).
   - Ez du `SchemaExport` edo `SchemaUpdate` automatikorik exekutatzen abiaraztean, `jatetxea_db`-k jada `ENUM`, `CHECK`, `FOREIGN KEY` eta `VIEW` propioak dituelako.
 - **`Program.cs`**:
-  - `builder.Services.AddSingleton<ISessionFactory>(_ => NHibernateHelper.SortuSessionFactory(builder.Configuration));` bidez DI edukiontzian erregistratzen da.
+  - `builder.Services.AddSingleton<ISessionFactory>(_ => NHibernateHelper.SortuSessionFactory(builder.Configuration));` bidez DI edukiontzian erregistratzen da, eta `Repositories/` geruza (`OinarrizkoRepository<>`, `BezeroaRepository`, `IritziaRepository`, `FakturaRepository`, `LangileaRepository`) `AddScoped` bidez.
+  - `ConfigureApiBehaviorOptions` (`InvalidModelStateResponseFactory`) `[Required]`/`[Range]` balidazio-erroreak `400 VALIDATION_ERROR` `ApiError` formatuan itzultzen ditu; `UseExceptionHandler` (`500 SERVER_ERROR`) eta `UseStatusCodePages` (`404`/`405`) ere `ApiError` JSON estandarrean.
   - Middleware globalak `GenericADOException` (NHibernate) eta `MySqlException` harrapatzen ditu, DBa erorita badago `503 Service Unavailable` JSON garbia itzuliz.
 
 ---
@@ -80,9 +81,11 @@ Proiektuan aktibo dauden paketeak (`01_aplikazioak/admin/backend_rest_api_csharp
 
 ### 3.2. Fitxategi berriak eta aldatuak
 
-**Fitxategi berriak (20 fitxategi):**
+**Fitxategi berriak (26 fitxategi):**
 - `Data/MySqlConnectorDriver.cs` — NHibernate driverra `MySqlConnector`-erako.
 - `Data/NHibernateHelper.cs` — `ISessionFactory` Singleton eta konfigurazio zentrala.
+- `Repositories/OinarrizkoRepository.cs`, `BezeroaRepository.cs`, `IritziaRepository.cs`, `FakturaRepository.cs`, `LangileaRepository.cs` — `Controller -> Repository -> NHibernate` datu-atzipen geruza.
+- `Frogak.http` — Visual Studio / VS Code REST Client proba-bilduma.
 - `Helpers/JwtHelper.cs` — HS256 JWT token sorkuntza eta balidazioa (`sub`, `name`, `role`, `saila`).
 - `DTO/TxostenaDto.cs` — Analitika agregatua, paginazioa eta auditoria seguruaren DTOak.
 - `Controllers/TxostenakController.cs` — Analitika (`laburpena`), bilaketa paginatua (`platerak-bilatu`) eta RBAC auditoria (`auditoria-segurua`).
