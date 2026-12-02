@@ -1,7 +1,7 @@
 name: 1T_Jatetxea_DMZ_Fisikoa
 
 services:
-  # 1. C# ASP.NET Core REST API Nagusia (.NET 10) -> Windows Server MySQL (192.168.10.19:3306)
+  # 1. C# ASP.NET Core REST API Nagusia (.NET 10) -> Windows Server MySQL (192.168.10.5:3306)
   jatetxea-api:
     build:
       context: ./01_aplikazioak
@@ -11,9 +11,9 @@ services:
     environment:
       - ASPNETCORE_URLS=http://0.0.0.0:5000
       - ASPNETCORE_ENVIRONMENT=Production
-      - DB_CONNECTION_STRING=Server=192.168.10.19;Port=3306;Database=jatetxea_db;Uid=jatetxea_user;Pwd=Jatetxea2026!;AllowUserVariables=True;
-      - ConnectionStrings__Jatetxea=Server=192.168.10.19;Port=3306;Database=jatetxea_db;Uid=jatetxea_user;Pwd=Jatetxea2026!;AllowUserVariables=True;
-      - ConnectionStrings__JatetxeaRoot=Server=192.168.10.19;Port=3306;Database=jatetxea_db;Uid=jatetxea_user;Pwd=Jatetxea2026!;AllowUserVariables=True;
+      - DB_CONNECTION_STRING=Server=192.168.10.5;Port=3306;Database=jatetxea_db;Uid=jatetxea_user;Pwd=Jatetxea2026!;AllowUserVariables=True;
+      - ConnectionStrings__Jatetxea=Server=192.168.10.5;Port=3306;Database=jatetxea_db;Uid=jatetxea_user;Pwd=Jatetxea2026!;AllowUserVariables=True;
+      - ConnectionStrings__JatetxeaRoot=Server=192.168.10.5;Port=3306;Database=jatetxea_db;Uid=jatetxea_user;Pwd=Jatetxea2026!;AllowUserVariables=True;
     ports:
       - "5050:5000"
     networks:
