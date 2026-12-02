@@ -20,6 +20,14 @@ object NetworkProfiles {
     // Konexio-aukera hauek erabiltzaileak Ezarpenetan hauta ditzake, edo aplikazioak automatikoki iradoki.
     val PROFILAK = listOf(
         NetworkProfile(
+            id = "taldea1_dmz",
+            izena = "Taldea1 Wi-Fi (DMZ Laborategia)",
+            wifiSsid = "Taldea1",
+            baseUrl = "http://192.168.20.10:5050/api/v1/",
+            kokapena = "Goierri Eskola (DMZ 192.168.20.x)",
+            deskribapena = "192.168.20.10:5050 (Taldea1)"
+        ),
+        NetworkProfile(
             id = "etxean",
             izena = "Ikaztegieta Etxea",
             wifiSsid = "euskaltel_urite",
@@ -103,10 +111,12 @@ object NetworkProfiles {
                 }
             }
 
-            // Fallback: Sareko IP lokalaren arabera identifikatu (adibidez 192.168.1.x -> Ikaztegieta Etxea / euskaltel_urite)
+            // Fallback: Sareko IP lokalaren arabera identifikatu (adibidez 192.168.20.x -> Taldea1 DMZ)
             val ipLokala = lortuIpLokala()
             if (ipLokala != null) {
-                if (ipLokala.startsWith("192.168.1.")) {
+                if (ipLokala.startsWith("192.168.20.")) {
+                    return "Taldea1 (IP: $ipLokala)"
+                } else if (ipLokala.startsWith("192.168.1.")) {
                     return "euskaltel_urite (IP: $ipLokala)"
                 } else if (ipLokala.startsWith("172.16.")) {
                     return "GOI_Ikasleak (IP: $ipLokala)"
@@ -148,11 +158,20 @@ object NetworkProfiles {
             Build.HARDWARE.contains("goldfish")
 
     fun lortuGomendatutakoProfila(context: Context): NetworkProfile {
-        // Emuladorearen hosta berezia da; gailu fisikoetan mDNS erabiltzen da ordenagailuaren IPa automatikoki ebazteko.
+        // Emuladorearen hosta berezia da.
         if (daEmuladorea()) {
             return PROFILAK.firstOrNull { it.id == "emuladorea" } ?: PROFILAK.last()
         }
-        // Gailu fisikoetan: mDNS (ANDER-SGB5PRO.local) beti ebazten du IPa automatikoki edozein Wi-Fitan!
+        // Laborategiko Taldea1 Wi-Fi (192.168.20.x DMZ) edo LAN (192.168.10.x) sarean -> Ubuntu DMZ API (192.168.20.10:5050)
+        val ipLokala = lortuIpLokala()
+        val wifiIzena = lortuUnekoWifiIzena(context)
+        if (ipLokala?.startsWith("192.168.20.") == true ||
+            ipLokala?.startsWith("192.168.10.") == true ||
+            wifiIzena?.contains("Taldea1", ignoreCase = true) == true
+        ) {
+            return PROFILAK.firstOrNull { it.id == "taldea1_dmz" } ?: PROFILAK.first()
+        }
+        // Bestelako Wi-Fi sareetan: mDNS (ANDER-SGB5PRO.local)
         val mdnsProfila = PROFILAK.firstOrNull { it.id == "pc_mdns" }
         if (mdnsProfila != null) return mdnsProfila
         return PROFILAK.first()

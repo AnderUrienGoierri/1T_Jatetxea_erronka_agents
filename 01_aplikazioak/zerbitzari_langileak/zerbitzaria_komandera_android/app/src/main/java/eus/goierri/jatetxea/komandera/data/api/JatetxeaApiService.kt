@@ -110,7 +110,8 @@ object ApiClient {
             "http://192.168.1.134:5050/api/v1"
         )
         val daZaharkitua = savedUrl in zaharkitutakoUrlak ||
-            (savedUrl == "http://10.0.2.2:5050/api/v1" && recommendedProfile.id != "emuladorea")
+            (savedUrl == "http://10.0.2.2:5050/api/v1" && recommendedProfile.id != "emuladorea") ||
+            (recommendedProfile.id == "taldea1_dmz" && savedUrl != recommendedProfile.baseUrl.trimEnd('/'))
 
         if (gordetakoUrl.isNullOrBlank() || daZaharkitua) {
             baseUrl = recommendedProfile.baseUrl
