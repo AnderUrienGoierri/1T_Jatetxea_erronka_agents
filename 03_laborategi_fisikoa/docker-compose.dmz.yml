@@ -37,6 +37,20 @@ services:
     networks:
       - dmz_net
 
+  # 3. phpMyAdmin (Web DB kudeaketa -> WinServer MySQL 192.168.10.5:3306) -> Port 8081
+  jatetxea-phpmyadmin:
+    image: phpmyadmin/phpmyadmin:latest
+    container_name: jatetxea_phpmyadmin_dmz
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    environment:
+      - PMA_HOST=192.168.10.5
+      - PMA_PORT=3306
+      - PMA_ARBITRARY=0
+    networks:
+      - dmz_net
+
 networks:
   dmz_net:
     driver: bridge
