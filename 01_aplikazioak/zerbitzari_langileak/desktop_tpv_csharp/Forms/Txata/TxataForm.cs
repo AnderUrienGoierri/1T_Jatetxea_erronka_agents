@@ -20,6 +20,7 @@ public sealed class TxataForm : BaseTpvForm
     private readonly ComboBox _cmbGela;
     private readonly Button _btnItxi;
 
+    private readonly Panel _pnlCenter;
     private readonly RichTextBox _rtbMessages;
     private readonly Panel _pnlBottom;
     private readonly TextBox _txtMessage;
@@ -37,18 +38,14 @@ public sealed class TxataForm : BaseTpvForm
 
         Text = $"T1 Jatetxea · Barne Txata ({_langilea.Izena})";
         FormBorderStyle = FormBorderStyle.Sizable;
-        MinimumSize = new Size(560, 440);
-        ClientSize = new Size(760, 580);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = Theme.WarmLinen;
 
-        // Goiko barra
+        // Goiko barra (Theme.S bidez DPI eta leiho-tamaina guztietara egokitua)
         _pnlTop = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 68,
-            BackColor = Theme.MarbleWhite,
-            Padding = new Padding(16, 12, 16, 12)
+            BackColor = Theme.MarbleWhite
         };
         _pnlTop.Paint += (_, e) =>
         {
@@ -59,10 +56,9 @@ public sealed class TxataForm : BaseTpvForm
         _lblTitle = new Label
         {
             Text = "BARNE TXATA",
-            Font = Theme.DisplayFont(13.5f),
+            Font = Theme.DisplayFont(14f),
             ForeColor = Theme.ChiantiPrimary,
-            AutoSize = true,
-            Location = new Point(16, 18)
+            AutoSize = true
         };
 
         _lblStatusBadge = new Label
@@ -72,16 +68,13 @@ public sealed class TxataForm : BaseTpvForm
             ForeColor = Theme.Warning,
             BackColor = Theme.WarningBg,
             TextAlign = ContentAlignment.MiddleCenter,
-            Size = new Size(175, 32),
-            Location = new Point(210, 18)
+            AutoSize = true
         };
 
         _cmbGela = new ComboBox
         {
             DropDownStyle = ComboBoxStyle.DropDownList,
-            Font = Theme.BodyFont(10f, bold: true),
-            Size = new Size(140, 34),
-            Anchor = AnchorStyles.Top | AnchorStyles.Right
+            Font = Theme.BodyFont(9.5f, bold: true)
         };
         _cmbGela.Items.AddRange(new object[] { "Orokorra", "Jangela", "Sukaldea", "Barra" });
         _cmbGela.SelectedIndex = 0;
@@ -94,8 +87,7 @@ public sealed class TxataForm : BaseTpvForm
         _btnItxi = new Button
         {
             Text = "Itxi",
-            Size = new Size(88, 36),
-            Anchor = AnchorStyles.Top | AnchorStyles.Right
+            AutoSize = false
         };
         Theme.StyleButton(_btnItxi, Theme.StoneMist, Theme.EspressoInk, Theme.WarmTaupe, radius: 10, fontSize: 9.5f);
         _btnItxi.Click += (_, _) => Close();
@@ -104,13 +96,11 @@ public sealed class TxataForm : BaseTpvForm
         _pnlTop.Controls.Add(_lblStatusBadge);
         _pnlTop.Controls.Add(_cmbGela);
         _pnlTop.Controls.Add(_btnItxi);
-        _pnlTop.Resize += (_, _) => EgokituGoikoBarra();
 
         // Mezuen gunea
-        var pnlCenter = new Panel
+        _pnlCenter = new Panel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(16, 12, 16, 10),
             BackColor = Theme.WarmLinen
         };
 
@@ -124,15 +114,13 @@ public sealed class TxataForm : BaseTpvForm
             Font = Theme.BodyFont(10.5f, bold: false),
             DetectUrls = false
         };
-        pnlCenter.Controls.Add(_rtbMessages);
+        _pnlCenter.Controls.Add(_rtbMessages);
 
         // Beheko idazketa-barra
         _pnlBottom = new Panel
         {
             Dock = DockStyle.Bottom,
-            Height = 96,
-            BackColor = Theme.MarbleWhite,
-            Padding = new Padding(16, 10, 16, 10)
+            BackColor = Theme.MarbleWhite
         };
         _pnlBottom.Paint += (_, e) =>
         {
@@ -143,10 +131,7 @@ public sealed class TxataForm : BaseTpvForm
         _txtMessage = new TextBox
         {
             Font = Theme.BodyFont(10.5f, bold: false),
-            PlaceholderText = "Idatzi mezua eta sakatu Enter edo Bidali...",
-            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
-            Location = new Point(16, 12),
-            Height = 36
+            PlaceholderText = "Idatzi mezua eta sakatu Enter edo Bidali..."
         };
         _txtMessage.KeyDown += async (_, e) =>
         {
@@ -160,41 +145,39 @@ public sealed class TxataForm : BaseTpvForm
         _btnBidali = new Button
         {
             Text = "Bidali",
-            Size = new Size(118, 38),
-            Anchor = AnchorStyles.Top | AnchorStyles.Right
+            AutoSize = false
         };
-        Theme.StyleButton(_btnBidali, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 10, fontSize: 10f);
+        Theme.StyleButton(_btnBidali, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 10, fontSize: 9.5f);
         _btnBidali.Click += async (_, _) => await BidaliMezuaAsync();
 
         _lblInfo = new Label
         {
             Text = "Mezuak kargatzen...",
-            Font = Theme.BodyFont(9f, bold: false),
+            Font = Theme.BodyFont(8.5f, bold: false),
             ForeColor = Theme.WarmSlate,
             AutoSize = false,
-            Location = new Point(16, 58),
-            Size = new Size(680, 24),
-            Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right
+            TextAlign = ContentAlignment.MiddleLeft
         };
 
         _pnlBottom.Controls.Add(_txtMessage);
         _pnlBottom.Controls.Add(_btnBidali);
         _pnlBottom.Controls.Add(_lblInfo);
-        _pnlBottom.Resize += (_, _) => EgokituBehekoBarra();
 
-        Controls.Add(pnlCenter);
+        Controls.Add(_pnlCenter);
         Controls.Add(_pnlBottom);
         Controls.Add(_pnlTop);
 
         AplikatuGaiKomuna();
+        ClientSize = new Size(Theme.S(this, 960), Theme.S(this, 660));
+        AktibatuDpiEgokitzapena(640, 480);
 
         _refreshTimer = new System.Windows.Forms.Timer { Interval = 2000 };
         _refreshTimer.Tick += async (_, _) => await KargatuMezuakAsync(isSilent: true);
 
+        Resize += (_, _) => EgokituResponsiveDiseinua();
         Load += async (_, _) =>
         {
-            EgokituGoikoBarra();
-            EgokituBehekoBarra();
+            EgokituResponsiveDiseinua();
             await KargatuMezuakAsync(isSilent: false);
             _refreshTimer.Start();
         };
@@ -208,21 +191,64 @@ public sealed class TxataForm : BaseTpvForm
 
     public override void EgokituDpiAldaketan()
     {
-        EgokituGoikoBarra();
-        EgokituBehekoBarra();
+        EgokituResponsiveDiseinua();
     }
 
-    private void EgokituGoikoBarra()
+    private void EgokituResponsiveDiseinua()
     {
-        _btnItxi.Location = new Point(_pnlTop.ClientSize.Width - _btnItxi.Width - 16, 16);
-        _cmbGela.Location = new Point(_btnItxi.Left - _cmbGela.Width - 12, 18);
-    }
+        int S(int px) => Theme.S(this, px);
+        int padX = S(18);
+        int gap = S(12);
 
-    private void EgokituBehekoBarra()
-    {
-        _btnBidali.Location = new Point(_pnlBottom.ClientSize.Width - _btnBidali.Width - 16, 11);
-        _txtMessage.Width = Math.Max(180, _btnBidali.Left - 28);
-        _lblInfo.Width = Math.Max(200, _pnlBottom.ClientSize.Width - 32);
+        // 1. Goiko barra: DPI-rekin eskalatutako botoiak eta gainjarpenik gabeko itzulbiratzea
+        _lblStatusBadge.Padding = new Padding(S(10), S(5), S(10), S(5));
+        _btnItxi.Size = new Size(S(92), S(40));
+        _cmbGela.Width = S(155);
+
+        int wTop = Math.Max(S(400), _pnlTop.ClientSize.Width);
+        int itxiX = wTop - padX - _btnItxi.Width;
+        int cmbX = itxiX - gap - _cmbGela.Width;
+        int badgeRightNeeded = padX + _lblTitle.PreferredWidth + S(14) + _lblStatusBadge.PreferredWidth + S(16);
+        bool biLerro = badgeRightNeeded > cmbX;
+
+        if (!biLerro)
+        {
+            _pnlTop.Height = S(74);
+            int yMid = _pnlTop.Height / 2;
+            _lblTitle.Location = new Point(padX, yMid - (_lblTitle.Height / 2));
+            _lblStatusBadge.Location = new Point(_lblTitle.Right + S(14), yMid - (_lblStatusBadge.Height / 2));
+            _btnItxi.Location = new Point(itxiX, yMid - (_btnItxi.Height / 2));
+            _cmbGela.Location = new Point(cmbX, yMid - (_cmbGela.Height / 2));
+        }
+        else
+        {
+            _pnlTop.Height = S(116);
+            int yRow1 = S(14);
+            _lblTitle.Location = new Point(padX, yRow1);
+            _lblStatusBadge.Location = new Point(_lblTitle.Right + S(12), yRow1 + ((_lblTitle.Height - _lblStatusBadge.Height) / 2));
+            int yRow2 = S(62);
+            _btnItxi.Location = new Point(itxiX, yRow2);
+            _cmbGela.Location = new Point(cmbX, yRow2 + ((_btnItxi.Height - _cmbGela.Height) / 2));
+        }
+
+        // 2. Erdiko mezu-gunea
+        _pnlCenter.Padding = new Padding(padX, S(14), padX, S(14));
+
+        // 3. Beheko barra
+        int btnW = S(116);
+        int btnH = S(40);
+        _btnBidali.Size = new Size(btnW, btnH);
+        _pnlBottom.Height = S(104);
+
+        int wBot = Math.Max(S(400), _pnlBottom.ClientSize.Width);
+        int bidaliX = wBot - padX - btnW;
+        int yInputRow = S(14);
+        _btnBidali.Location = new Point(bidaliX, yInputRow);
+        _txtMessage.Location = new Point(padX, yInputRow + ((btnH - _txtMessage.Height) / 2));
+        _txtMessage.Width = Math.Max(S(180), bidaliX - padX - gap);
+
+        _lblInfo.Location = new Point(padX, yInputRow + btnH + S(8));
+        _lblInfo.Size = new Size(Math.Max(S(200), wBot - (padX * 2)), S(26));
     }
 
     private async Task KargatuMezuakAsync(bool isSilent)
