@@ -12,6 +12,7 @@ Ingurune birtualeko arkitektura (OPNsense, Windows Server 2025 LAN eta Ubuntu DM
 - **Windows Server 2025 (`WIN-U1CN1H8S33S`):** VLAN 10 (`192.168.10.19/24`) barne-sarean konektatuta, **Active Directory (`jatetxea.local` — 6 OU, 7 talde, 15 erabiltzaile, 3 GPO, SMB ABE)**, DNS (forwarder `192.168.10.1`), LAN sareko **DHCP zerbitzaria** (`003 Enrutador: 192.168.10.1`, `006 DNS: 192.168.10.19`, `015: jatetxea.local`), MySQL 8.4, Interneterako irteera eta RDP/SSH bidez kudeagarri.
 - **Ubuntu Server 26.04.1 LTS (`1taldea-dmz`):** VLAN 20 (`192.168.20.10/24`) DMZ sarean isolatuta (LAN MySQL `3306` salbuespenarekin, Internet baimenduta), sistema eguneratuta, `clamav-daemon` + `clamav-freshclam` aktibo, Docker Web/API (`:80`, `:5050`) martxan eta SSH bidez kudeagarri (`taldea1@192.168.20.10`).
 - **Windows 11 Pro VM (`Erronka-Windows11-Pro` / `WINDOWS11PRO1T`):** `Bridged` (`Realtek USB GbE Family Controller #4`, `192.168.10.33/24`) bidez sare fisikoko `WIN-U1CN1H8S33S.jatetxea.local` domeinura batuta (`Virtual_intlan_AD_2FA_Apps` snapshot-a gordeta).
+- **Wi-Fi Sarbide Puntua (`LINKSYS 1` — Cisco Linksys WRT160N V2):** Mahai gaineko switch-eko DMZ (`VLAN 20`) atakan konektatuta (`LAN 1`), AP/Bridge moduan (`192.168.20.2/24`, DHCP desgaituta), `Taldea1` (`WPA2-Personal / AES`) Wi-Fi sarea eskaintzen portatil, mugikor eta tabletentzat (`192.168.20.10` Web `:80`, API `:5050`, Odoo `:8070`).
 - **Bi Switch Fisiko:** Gelako Rack-eko Switch nagusia (`SW`) eta mahai gaineko **Cisco SG200-50** Smart Switch-a (`LAN`, `DMZ`, `WAN` ataka-taldeekin).
 
 ---
@@ -23,6 +24,7 @@ Ingurune birtualeko arkitektura (OPNsense, Windows Server 2025 LAN eta Ubuntu DM
 ├── README.md                                        # Gida nagusia eta laburpena (fitxategi hau)
 ├── sare_fisikoaren_azterketa.md                     # Sare osoaren azterketa, Mermaid diagrama eta diagnostikoa
 ├── dhcp_eta_konexio_egiaztapena_2026-12-01.md       # 2026-12-01 DHCP, interfaze-trukea eta sarbide proben txostena
+├── wifi_ap_dmz_dokumentazioa.md                     # Linksys WRT160N V2 Wi-Fi AP (DMZ) eta Odoo sarbide dokumentazioa
 ├── 01_hardware_inbentarioa/                         # Ekipo fisikoen fitxa teknikoak, MACak eta OSak
 │   └── inbentario_orokorra.md
 ├── 02_cisco_packet_tracer/                          # Simulazioa eta Cisco IOS erreferentzia-scriptak
@@ -45,6 +47,7 @@ Ingurune birtualeko arkitektura (OPNsense, Windows Server 2025 LAN eta Ubuntu DM
 | **Goierri Eskola Gateway** | WAN (`VLAN 30`) | `192.168.115.254/24` | `192.168.3.1` | Fortinet DHCP / Internet irteera |
 | **OPNsense 25.7 (`OPNsense.internal`)** | WAN (`VLAN 30`) / LAN (`VLAN 10`) / DMZ (`VLAN 20`) | `192.168.115.159` (WAN)<br>`192.168.10.1` (LAN)<br>`192.168.20.1` (OPT1) | `192.168.115.254` | WebGUI: `https://192.168.10.1` (`root` / `opnsense`) |
 | **Windows Server 2025 (`WIN-U1CN1H8S33S`)** | LAN (`VLAN 10`) | `192.168.10.19/24` | `192.168.10.1` | RDP (`3389`): `WIN-U1CN1H8S33S\Administrador` / `2MG31taldea` |
-| **Ubuntu Server 26.04.1 (`1taldea-dmz`)** | DMZ (`VLAN 20`) | `192.168.20.10/24` | `192.168.20.1` | SSH (`22`): `ssh taldea1@192.168.20.10` (`taldea1` / `1Taldea1`) |
+| **Ubuntu Server 26.04.1 (`1taldea-dmz`)** | DMZ (`VLAN 20`) | `192.168.20.10/24` | `192.168.20.1` | SSH (`22`): `ssh taldea1@192.168.20.10` (`taldea1` / `1Taldea1`); Web `:80`, API `:5050`, Odoo `:8070` |
+| **Linksys WRT160N V2 (`LINKSYS 1` Wi-Fi AP)** | DMZ (`VLAN 20`) | `192.168.20.2/24` | — *(AP/Bridge)* | Wi-Fi: `Taldea1` / `1Taldea1` (WPA2-AES); WebGUI: `http://192.168.20.2` (`admin` / `admin`) |
 | **Cisco SG200-50 (Mahai Gaineko Switch)** | Kudeaketa (`VLAN 1`) + `VLAN 10/20/30` | `192.168.1.254` *(lehenetsia)* | — | WebGUI (`http://192.168.1.254`, `cisco` / `cisco`) |
 | **Admin Portatila (`ANDER-SGB5PRO`)** | LAN (`VLAN 10`) / DMZ (`VLAN 20`) | `192.168.10.30/24` (LAN DHCP)<br>`192.168.20.27/24` (DMZ DHCP) | `192.168.10.1` (LAN)<br>`192.168.20.1` (DMZ) | LANetik: OPNsense + RDP; DMZtik: SSH (`1taldea-dmz`) + OPNsense |
