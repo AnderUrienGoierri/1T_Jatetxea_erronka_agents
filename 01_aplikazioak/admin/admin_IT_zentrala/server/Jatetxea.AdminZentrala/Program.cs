@@ -2687,51 +2687,42 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
         }
     });
 
-    // VirtualBox Win11 Pro Bridged VM egoera
-    var tWin11Vm = Task.Run(async () =>
+    // VirtualBox VM guztien egoera (martxan daudenak bakarrik erakusteko diagraman)
+    var tVboxVms = Task.Run(async () =>
     {
-        bool running = false;
-        string vmIp = "192.168.10.33";
+        bool w11Run = false, wsRun = false, opnRun = false, ubuRun = false;
+        string w11Ip = "192.168.10.10", wsIp = "192.168.10.5", opnIp = "192.168.10.1", ubuIp = "192.168.20.10";
         try
         {
             if (File.Exists(vboxPath))
             {
                 var runOut = await RunCommandAsync(vboxPath, "list runningvms", vmDir);
-                running = runOut.Contains("\"Erronka-Windows11-Pro\"");
-                if (running)
-                {
-                    var propOut = await RunCommandAsync(vboxPath, "guestproperty get \"Erronka-Windows11-Pro\" \"/VirtualBox/GuestInfo/Net/1/V4/IP\"", vmDir);
-                    var m = System.Text.RegularExpressions.Regex.Match(propOut, @"Value:\s*([0-9\.]+)");
-                    if (m.Success) vmIp = m.Groups[1].Value;
-                }
-            }
-        }
-        catch { }
-        var (pingOk, pingMs) = await PingHostAsync(vmIp, 400);
-        return (Running: running, Ip: vmIp, PingOk: pingOk, PingMs: pingMs);
-    });
+                w11Run = runOut.Contains("\"Erronka-Windows11-Pro\"");
+                wsRun = runOut.Contains("\"Erronka-WinServer2025\"");
+                opnRun = runOut.Contains("\"Erronka-OPNsense\"");
+                ubuRun = runOut.Contains("\"Erronka-Ubuntu\"");
 
-    var tWinSrvVm = Task.Run(async () =>
-    {
-        bool running = false;
-        string vmIp = "192.168.10.5";
-        try
-        {
-            if (File.Exists(vboxPath))
-            {
-                var runOut = await RunCommandAsync(vboxPath, "list runningvms", vmDir);
-                running = runOut.Contains("\"Erronka-WinServer2025\"");
-                if (running)
+                async Task<string> GetGuestIp(string vmName, string fallback)
                 {
-                    var propOut = await RunCommandAsync(vboxPath, "guestproperty get \"Erronka-WinServer2025\" \"/VirtualBox/GuestInfo/Net/1/V4/IP\"", vmDir);
+                    var propOut = await RunCommandAsync(vboxPath, $"guestproperty get \"{vmName}\" \"/VirtualBox/GuestInfo/Net/1/V4/IP\"", vmDir);
                     var m = System.Text.RegularExpressions.Regex.Match(propOut, @"Value:\s*([0-9\.]+)");
-                    if (m.Success) vmIp = m.Groups[1].Value;
+                    return m.Success ? m.Groups[1].Value : fallback;
                 }
+
+                if (w11Run) w11Ip = await GetGuestIp("Erronka-Windows11-Pro", w11Ip);
+                if (wsRun) wsIp = await GetGuestIp("Erronka-WinServer2025", wsIp);
             }
         }
         catch { }
-        var (pingOk, pingMs) = await PingHostAsync(vmIp, 400);
-        return (Running: running, Ip: vmIp, PingOk: pingOk, PingMs: pingMs);
+
+        var pW11 = w11Run ? await PingHostAsync(w11Ip, 300) : (Online: false, LatencyMs: 0L);
+        var pWs = wsRun ? await PingHostAsync(wsIp, 300) : (Online: false, LatencyMs: 0L);
+        return (
+            W11: (Running: w11Run, Ip: w11Ip, PingOk: pW11.Online, PingMs: pW11.LatencyMs),
+            WinSrv: (Running: wsRun, Ip: wsIp, PingOk: pWs.Online, PingMs: pWs.LatencyMs),
+            Opn: (Running: opnRun, Ip: opnIp, PingOk: opnRun, PingMs: 0L),
+            Ubu: (Running: ubuRun, Ip: ubuIp, PingOk: ubuRun, PingMs: 0L)
+        );
     });
 
     // Auto-detekzioa: SendARP (VLAN 10 LAN) + ICMP (VLAN 20 DMZ / WiFi) — edozein PC edo Cisco AP automatikoki detektatzeko
@@ -2741,7 +2732,7 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
         tPingInternet, tPingGoierri, tPingOpnWan, tPingOpnLan, tPingOpnDmz, tPingWinSrv, tPingUbuntu, tPingSwMgmt,
         tOpnHttps, tOpnHttp, tOpnDns, tOpnDmzGui,
         tWinDns, tWinKerb, tWinLdap, tWinSmb, tWinMysql, tWinRdp, tWinRm, tWinIis,
-        tUbuSsh, tUbuOdoo, tUbuWebHttp, tUbuApiHealth, tWin11Vm, tWinSrvVm, tDiscovered
+        tUbuSsh, tUbuOdoo, tUbuWebHttp, tUbuApiHealth, tVboxVms, tDiscovered
     );
 
     var pingInternet = await tPingInternet;
@@ -2754,8 +2745,11 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
     var pingSwMgmt = await tPingSwMgmt;
     var ubuWebHttp = await tUbuWebHttp;
     var ubuApiHealth = await tUbuApiHealth;
-    var win11Vm = await tWin11Vm;
-    var winSrvVm = await tWinSrvVm;
+    var vboxVms = await tVboxVms;
+    var win11Vm = vboxVms.W11;
+    var winSrvVm = vboxVms.WinSrv;
+    var opnVm = vboxVms.Opn;
+    var ubuVm = vboxVms.Ubu;
     var discoveredDevices = await tDiscovered;
     var detectedCiscoAp = discoveredDevices.FirstOrDefault(d => d.IsCiscoAp);
     var dynamicClients = discoveredDevices.Where(d => !d.IsCiscoAp).ToList();
@@ -3008,6 +3002,40 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
                 new { Id = "wsvm_dhcp", Name = "LAN DHCP + AD/DNS (jatetxea.local)", Port = 53, Protocol = "DHCP", Endpoint = $"{winSrvVm.Ip} (10–254)", Online = winSrvVm.Running, LatencyMs = 0, Detail = winSrvVm.Running ? "Scope 192.168.10.10–254 aktibo" : "Makina itzalita" }
             }
         },
+        ["opnsense_vm"] = new
+        {
+            Id = "opnsense_vm",
+            Name = "OPNsense Firewall (VM)",
+            Subtitle = "Erronka-OPNsense · VirtualBox Router/FW",
+            Zone = "MAHAIA",
+            Vlan = "intlan + intdmz",
+            Ip = opnVm.Ip,
+            Mac = "VirtualBox NAT + intlan + intdmz",
+            Os = "OPNsense 26.7 · WebGUI :8443 / SSH :2231",
+            Online = opnVm.Running,
+            LatencyMs = 0L,
+            Services = new object[]
+            {
+                new { Id = "opnvm_vbox", Name = "VirtualBox Makina Egoera", Port = 0, Protocol = "VBox", Endpoint = "Erronka-OPNsense", Online = opnVm.Running, LatencyMs = 0, Detail = opnVm.Running ? "Running · LAN 10.1 / DMZ 20.1" : "Itzalita (Stopped)" }
+            }
+        },
+        ["ubuntu_vm"] = new
+        {
+            Id = "ubuntu_vm",
+            Name = "Ubuntu Server DMZ (VM)",
+            Subtitle = "Erronka-Ubuntu · Docker Web/API/Odoo",
+            Zone = "MAHAIA",
+            Vlan = "VLAN 20 (intdmz)",
+            Ip = ubuVm.Ip,
+            Mac = "08-00-27-F1-7E-AB",
+            Os = "Ubuntu LTS · SSH :2230 / Web :8088 / API :5051",
+            Online = ubuVm.Running,
+            LatencyMs = 0L,
+            Services = new object[]
+            {
+                new { Id = "ubuvm_vbox", Name = "VirtualBox Makina Egoera", Port = 0, Protocol = "VBox", Endpoint = "Erronka-Ubuntu", Online = ubuVm.Running, LatencyMs = 0, Detail = ubuVm.Running ? "Running · DMZ 192.168.20.10" : "Itzalita (Stopped)" }
+            }
+        },
         ["cisco_ap"] = new
         {
             Id = "cisco_ap",
@@ -3040,8 +3068,10 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
         new { Id = "lnk_swrack_ubu",   From = "sw_rack",      To = "ubuntu_dmz",   Label = "DMZ GE7-12 · .20.10",  Cable = "Ethernet Cat6 (DMZ)",   Vlan = "VLAN 20", Online = ubuOnline,                                   LatencyMs = pingUbuntu.LatencyMs },
         new { Id = "lnk_trunk",        From = "sw_rack",      To = "sw_desk",      Label = "802.1Q TRUNK (10T/20T/30T)", Cable = "Pareteko Hartunea + Kable Beltza Cat6", Vlan = "TRUNK", Online = trunkActive, LatencyMs = pingOpnLan.LatencyMs },
         new { Id = "lnk_swdesk_admin", From = "sw_desk",      To = "admin_laptop", Label = viaTailscale ? $"Tailscale VPN · {tailscaleIp}" : $"LAN GE1 · {localLabIps.Count} kable", Cable = viaTailscale ? "Tailscale Mesh VPN (Etxetik → Laborategia)" : "Kable Urdina Cat6 (1 Gbps)", Vlan = viaTailscale ? "VPN" : "VLAN 10", Online = hasDeskEthernetLan || hasDeskEthernetDmz || viaTailscale, LatencyMs = 0L },
-        new { Id = "lnk_admin_win11",  From = "admin_laptop", To = "win11_vm",     Label = $"intlan NIC2 · {win11Vm.Ip}", Cable = "VirtualBox intlan", Vlan = "VLAN 10", Online = win11Vm.Running, LatencyMs = win11Vm.PingMs },
-        new { Id = "lnk_admin_winsrv", From = "admin_laptop", To = "winserver_vm", Label = $"intlan NIC2 · {winSrvVm.Ip}", Cable = "VirtualBox intlan", Vlan = "VLAN 10", Online = winSrvVm.Running, LatencyMs = winSrvVm.PingMs },
+        new { Id = "lnk_admin_win11",  From = "admin_laptop", To = "win11_vm",     Label = $"intlan · {win11Vm.Ip}",  Cable = "VirtualBox intlan", Vlan = "VLAN 10", Online = win11Vm.Running, LatencyMs = win11Vm.PingMs },
+        new { Id = "lnk_admin_winsrv", From = "admin_laptop", To = "winserver_vm", Label = $"intlan · {winSrvVm.Ip}", Cable = "VirtualBox intlan", Vlan = "VLAN 10", Online = winSrvVm.Running, LatencyMs = winSrvVm.PingMs },
+        new { Id = "lnk_admin_opn",    From = "admin_laptop", To = "opnsense_vm",  Label = $"VBox · {opnVm.Ip}",      Cable = "VirtualBox intlan/dmz", Vlan = "VLAN 10", Online = opnVm.Running, LatencyMs = 0L },
+        new { Id = "lnk_admin_ubu",    From = "admin_laptop", To = "ubuntu_vm",    Label = $"intdmz · {ubuVm.Ip}",    Cable = "VirtualBox intdmz", Vlan = "VLAN 20", Online = ubuVm.Running, LatencyMs = 0L },
         new { Id = "lnk_swdesk_ap",    From = "sw_desk",      To = "cisco_ap",     Label = "Ethernet → Cisco AP",  Cable = "Ethernet (Mahaiko Switch → AP)", Vlan = "WIFI", Online = deskSwitchOnline || detectedCiscoAp != null, LatencyMs = detectedCiscoAp?.LatencyMs ?? 0L },
         new { Id = "lnk_dmz_mysql",    From = "ubuntu_dmz",   To = "winserver",    Label = "API :5050 → MySQL :3306", Cable = "Fluxu Logikoa (OPNsense)", Vlan = "APP", Online = ubuApiHealth.DbConnected, LatencyMs = ubuApiHealth.LatencyMs }
     };
@@ -3087,8 +3117,9 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
 
     totalSw.Stop();
 
-    int baseNodes = 11; // internet, goierri_gw, sw_rack, opnsense, winserver, ubuntu_dmz, sw_desk, admin_laptop, win11_vm, winserver_vm, cisco_ap
-    int baseOnline = new[] { pingInternet.Online, gwOnline, rackSwitchOnline, opnOnline, winOnline, ubuOnline, deskSwitchOnline, true, win11Vm.Running, winSrvVm.Running, (deskSwitchOnline || detectedCiscoAp != null) }.Count(x => x);
+    int runningVmCount = new[] { win11Vm.Running, winSrvVm.Running, opnVm.Running, ubuVm.Running }.Count(x => x);
+    int baseNodes = 9 + runningVmCount;
+    int baseOnline = new[] { pingInternet.Online, gwOnline, rackSwitchOnline, opnOnline, winOnline, ubuOnline, deskSwitchOnline, true, (deskSwitchOnline || detectedCiscoAp != null) }.Count(x => x) + runningVmCount;
     int totalNodes = baseNodes + dynamicClients.Count;
     int onlineNodes = baseOnline + dynamicClients.Count;
 
@@ -3103,8 +3134,7 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
         ubuOnline,
         trunkActive,
         hasDeskEthernetLan || hasDeskEthernetDmz || viaTailscale,
-        win11Vm.Running,
-        winSrvVm.Running,
+        runningVmCount > 0,
         deskSwitchOnline || detectedCiscoAp != null,
         ubuApiHealth.DbConnected
     }.Count(x => x);
