@@ -38,8 +38,8 @@ flowchart TB
         subgraph OPN["OPNsense 25.7 (amd64) - OPNsense.internal"]
             direction LR
             OPN_WAN["WAN (re2)\n192.168.115.159/24\nMAC: 00-18-e7-16-65-0c"]
-            OPN_LAN["LAN (re1)\n192.168.10.1/24\nMAC: bc-ee-7b-77-22-ec"]
-            OPN_OPT1["OPT1 / DMZ (re0)\n192.168.20.1/24\nMAC: 00-e0-ff-68-0f-ff"]
+            OPN_LAN["LAN (re0)\n192.168.10.1/24\nMAC: 00-e0-ff-68-0f-ff"]
+            OPN_OPT1["OPT1 / DMZ (re1)\n192.168.20.1/24\nMAC: bc-ee-7b-77-22-ec"]
         end
 
         WIN["Windows Server 2025 (WIN-U1CN1H8S33S)\nIP: 192.168.10.19/24 | GW: 192.168.10.1\nMAC: 00-e0-4c-43-24-63 | RDP: TCP 3389"]
@@ -64,8 +64,8 @@ flowchart TB
 | Segmentua | VLAN ID | Azpisarea | Gateway | Gailu Aktiboak (IP eta MAC) |
 | :--- | :--- | :--- | :--- | :--- |
 | **WAN (Goierri Eskola)** | **VLAN 30** | `192.168.115.0/24` | `192.168.115.254` | • `192.168.115.254` — Fortinet Gateway/DHCP (`00-09-0f-09-00-0d`)<br>• `192.168.115.159` — OPNsense `WAN (re2)` (`00-18-e7-16-65-0c`) |
-| **LAN (Barne Sarea)** | **VLAN 10** | `192.168.10.0/24` | `192.168.10.1` | • `192.168.10.1` — OPNsense `LAN (re1)` (`bc-ee-7b-77-22-ec`)<br>• `192.168.10.19` — Windows Server 2025 `WIN-U1CN1H8S33S` (`00-e0-4c-43-24-63`)<br>• `192.168.10.99` — Admin Portatila `ANDER-SGB5PRO` (`34-99-71-E4-43-ED`) |
-| **DMZ (Zerbitzari Publikoa)** | **VLAN 20** | `192.168.20.0/24` | `192.168.20.1` | • `192.168.20.1` — OPNsense `OPT1 (re0)` (`00-e0-ff-68-0f-ff`)<br>• `192.168.20.10` — Ubuntu Server `1taldea-dmz` (`00-e0-4c-22-a0-9c`) |
+| **LAN (Barne Sarea)** | **VLAN 10** | `192.168.10.0/24` | `192.168.10.1` | • `192.168.10.1` — OPNsense `LAN (re0)` (`00-e0-ff-68-0f-ff`)<br>• `192.168.10.19` — Windows Server 2025 `WIN-U1CN1H8S33S` (`00-e0-4c-43-24-63`, DHCP zerbitzaria)<br>• `192.168.10.30` — Admin Portatila `ANDER-SGB5PRO` (`34-99-71-E4-43-ED`, DHCP bidez) |
+| **DMZ (Zerbitzari Publikoa)** | **VLAN 20** | `192.168.20.0/24` | `192.168.20.1` | • `192.168.20.1` — OPNsense `OPT1 (re1)` (`bc-ee-7b-77-22-ec`, DHCP zerbitzaria)<br>• `192.168.20.10` — Ubuntu Server `1taldea-dmz` (`00-e0-4c-22-a0-9c`)<br>• `192.168.20.27` — Admin Portatila `ANDER-SGB5PRO` (DMZ atakan konektatzean, DHCP bidez) |
 
 ---
 
@@ -96,6 +96,9 @@ flowchart TB
   netsh interface ip set address name="Ethernet" static 192.168.10.19 255.255.255.0 192.168.10.1
   netsh interface ip set dns name="Ethernet" static 192.168.10.1
   ```
+- DHCP zerbitzaria (`dhcpmgmt.msc` → `Ámbito [192.168.10.0] Lan` → `Opciones de ámbito`):
+  - `003 Enrutador`: `192.168.10.1`
+  - `006 Servidores DNS`: `192.168.10.1`
 - Pasahitza ezarrita: `net user Administrador 2MG31taldea`
 - Egiaztapena: `ping 8.8.8.8` -> `0% perdidos` (`15 ms`).
 
