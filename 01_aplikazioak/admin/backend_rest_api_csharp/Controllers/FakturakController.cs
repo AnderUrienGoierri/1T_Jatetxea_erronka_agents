@@ -1,9 +1,8 @@
-using System.Data;
 using Jatetxea.Api.DTO;
 using Jatetxea.Api.Models;
+using Jatetxea.Api.Repositories;
 using Microsoft.AspNetCore.Mvc;
 using NHibernate;
-using NHibernate.Linq;
 
 namespace Jatetxea.Api.Controllers;
 
@@ -11,44 +10,28 @@ namespace Jatetxea.Api.Controllers;
 [Route("api/v1/fakturak")]
 public class FakturakController : BaseApiKontroladorea
 {
-    public FakturakController(ISessionFactory sessionFactory) : base(sessionFactory) { }
+    private readonly FakturaRepository _repo;
 
-    /// <summary>
-    /// Faktura guztien zerrenda lortzen du (salmenta eta erosketa fakturak).
-    /// </summary>
+    public FakturakController(ISessionFactory sessionFactory, FakturaRepository repo) : base(sessionFactory)
+    {
+        _repo = repo;
+    }
+
     [HttpGet]
     public async Task<IActionResult> LortuGuztiak(
         [FromQuery] string? mota = null,
         [FromQuery] string? egoera = null,
         [FromQuery] bool barneEzabatuak = false)
     {
-        using var session = IrekiSaioa();
-        var query = session.Query<Faktura>();
-
-        if (!barneEzabatuak) query = query.Where(f => !f.Ezabatua);
-        if (!string.IsNullOrWhiteSpace(mota)) query = query.Where(f => f.Mota == mota);
-        if (!string.IsNullOrWhiteSpace(egoera)) query = query.Where(f => f.Egoera == egoera);
-
-        var fakturak = await query
-            .OrderByDescending(f => f.Data)
-            .ThenByDescending(f => f.Id)
-            .ToListAsync();
-
+        var fakturak = await _repo.LortuGuztiakAsync(mota, egoera, barneEzabatuak);
         var zerrenda = fakturak.Select(MapFakturaDto).ToList();
         return SuccessList(zerrenda, 200, "Fakturak ondo berreskuratu dira.");
     }
 
-    /// <summary>
-    /// Fakturen finantza-laburpena (Irabaziak, Gastuak, Mozkin garbia eta BEZa).
-    /// </summary>
     [HttpGet("laburpena")]
     public async Task<IActionResult> LortuFinantzaLaburpena()
     {
-        using var session = IrekiSaioa();
-        var aktiboak = await session.Query<Faktura>()
-            .Where(f => !f.Ezabatua && f.Egoera != "Ezeztatua")
-            .ToListAsync();
-
+        var aktiboak = await _repo.LortuAktiboakAsync();
         var salmentak = aktiboak.Where(f => f.Mota == "Salmenta").ToList();
         var erosketak = aktiboak.Where(f => f.Mota == "Erosketa").ToList();
 
@@ -65,23 +48,16 @@ public class FakturakController : BaseApiKontroladorea
         return Success(laburpena, 200, "Finantza laburpena ondo kalkulatu da.");
     }
 
-    /// <summary>
-    /// Faktura bakarra lortzen du ID bidez.
-    /// </summary>
     [HttpGet("{id:int}")]
     public async Task<IActionResult> LortuIdBidez(int id)
     {
-        using var session = IrekiSaioa();
-        var faktura = await session.GetAsync<Faktura>(id);
+        var faktura = await _repo.LortuIdBidezAsync(id);
         if (faktura == null)
             return NotFoundError($"Ez da aurkitu {id} ID-a duen fakturarik.");
 
         return Success(MapFakturaDto(faktura), 200, "Faktura aurkitu da.");
     }
 
-    /// <summary>
-    /// Faktura berria erregistratzen du (Salmenta edo Hornitzailearen Erosketa/Gastua).
-    /// </summary>
     [HttpPost]
     public async Task<IActionResult> Sortu([FromBody] FakturaSortuDto dto)
     {
@@ -99,28 +75,16 @@ public class FakturakController : BaseApiKontroladorea
             ? dto.FakturaZenbakia.Trim()
             : $"F{DateTime.Now.Year}-{(dto.Mota == "Erosketa" ? "G" : "S")}{DateTimeOffset.UtcNow.ToUnixTimeSeconds() % 1000000:D6}";
 
-        using var session = IrekiSaioa();
-        using var tx = session.BeginTransaction(IsolationLevel.ReadCommitted);
-
         try
         {
-            Eskaera? eskaera = dto.EskaeraId.HasValue
-                ? await session.GetAsync<Eskaera>(dto.EskaeraId.Value)
-                : null;
-            Hornitzailea? hornitzaileaEnt = dto.HornitzaileaId.HasValue
-                ? await session.GetAsync<Hornitzailea>(dto.HornitzaileaId.Value)
-                : null;
-
             var faktura = new Faktura
             {
-                Eskaera = eskaera,
-                HornitzaileaEntitatea = hornitzaileaEnt,
                 FakturaZenbakia = zenbakia,
                 Mota = dto.Mota,
                 Azpimota = dto.Azpimota,
                 Kontzeptua = dto.Kontzeptua.Trim(),
-                Hornitzailea = hornitzaileaEnt?.Izena ?? dto.Hornitzailea,
-                HornitzaileCif = hornitzaileaEnt?.Cif ?? dto.HornitzaileCif,
+                Hornitzailea = dto.Hornitzailea,
+                HornitzaileCif = dto.HornitzaileCif,
                 BezeroNif = dto.BezeroNif,
                 BezeroIzena = dto.BezeroIzena,
                 BezeroHelbidea = dto.BezeroHelbidea,
@@ -136,69 +100,32 @@ public class FakturakController : BaseApiKontroladorea
                 SortzeData = DateTime.Now
             };
 
-            await session.SaveAsync(faktura);
-            await tx.CommitAsync();
-
+            await _repo.SortuFakturaAsync(faktura, dto.EskaeraId);
             return CreatedResult(MapFakturaDto(faktura), 201, "Faktura arrakastaz sortu da.");
         }
         catch (Exception ex) when (LortuMySqlSalbuespena(ex)?.Number == 1062)
         {
-            await RollbackSeguruaAsync(tx);
             return ConflictError($"Dagoeneko existitzen da '{zenbakia}' zenbakia duen faktura bat.");
         }
     }
 
-    /// <summary>
-    /// Fakturaren egoera aldatzen du ('Ordaindua', 'Zain', 'Ezeztatua').
-    /// </summary>
     [HttpPut("{id:int}/egoera")]
     public async Task<IActionResult> EguneratuEgoera(int id, [FromBody] FakturaEgoeraEguneratuDto dto)
     {
-        using var session = IrekiSaioa();
-        using var tx = session.BeginTransaction(IsolationLevel.ReadCommitted);
-
-        var faktura = await session.GetAsync<Faktura>(id, LockMode.Upgrade);
-        if (faktura == null || faktura.Ezabatua)
-        {
-            await RollbackSeguruaAsync(tx);
+        bool eguneratua = await _repo.EguneratuEgoeraAsync(id, dto.Egoera);
+        if (!eguneratua)
             return NotFoundError($"Ez da aurkitu {id} ID-a duen faktura aktiborik.");
-        }
-
-        faktura.Egoera = dto.Egoera;
-        await session.UpdateAsync(faktura);
-        await tx.CommitAsync();
 
         return Success(new { id, egoera = dto.Egoera }, 200, "Fakturaren egoera eguneratu da.");
     }
 
-    /// <summary>
-    /// Faktura ezabatzen du (Soft delete lehenetsia, Hard delete hard=true bidez).
-    /// </summary>
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Ezabatu(int id, [FromQuery] bool hard = false)
     {
-        using var session = IrekiSaioa();
-        using var tx = session.BeginTransaction(IsolationLevel.ReadCommitted);
-
-        var faktura = await session.GetAsync<Faktura>(id, LockMode.Upgrade);
-        if (faktura == null)
-        {
-            await RollbackSeguruaAsync(tx);
+        bool ezabatua = await _repo.EzabatuAsync(id, hard);
+        if (!ezabatua)
             return NotFoundError($"Ez da aurkitu {id} ID-a duen fakturarik.");
-        }
 
-        if (hard)
-        {
-            await session.DeleteAsync(faktura);
-        }
-        else
-        {
-            faktura.Ezabatua = true;
-            faktura.EzabatzeData = DateTime.Now;
-            await session.UpdateAsync(faktura);
-        }
-
-        await tx.CommitAsync();
         return Success(new { id, ezabatua = true }, 200, "Faktura ezabatu da.");
     }
 
@@ -206,7 +133,6 @@ public class FakturakController : BaseApiKontroladorea
     {
         Id = f.Id,
         EskaeraId = f.Eskaera?.Id,
-        HornitzaileaId = f.HornitzaileaEntitatea?.Id,
         FakturaZenbakia = f.FakturaZenbakia,
         Mota = f.Mota,
         Azpimota = f.Azpimota,

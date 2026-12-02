@@ -1,9 +1,8 @@
-using System.Data;
 using Jatetxea.Api.DTO;
 using Jatetxea.Api.Models;
+using Jatetxea.Api.Repositories;
 using Microsoft.AspNetCore.Mvc;
 using NHibernate;
-using NHibernate.Linq;
 
 namespace Jatetxea.Api.Controllers;
 
@@ -11,72 +10,36 @@ namespace Jatetxea.Api.Controllers;
 [Route("api/v1/bezeroak")]
 public class BezeroakController : BaseApiKontroladorea
 {
-    public BezeroakController(ISessionFactory sessionFactory) : base(sessionFactory) { }
+    private readonly BezeroaRepository _repo;
 
-    /// <summary>
-    /// Bezero guztien zerrenda lortzen du (NHibernate LINQ).
-    /// </summary>
+    public BezeroakController(ISessionFactory sessionFactory, BezeroaRepository repo) : base(sessionFactory)
+    {
+        _repo = repo;
+    }
+
     [HttpGet]
     public async Task<IActionResult> LortuGuztiak([FromQuery] bool barneEzabatuak = false)
     {
-        using var session = IrekiSaioa();
-        var query = session.Query<Bezeroa>();
-        if (!barneEzabatuak)
-            query = query.Where(b => !b.Ezabatua);
-
-        var bezeroak = await query
-            .OrderBy(b => b.Abizena)
-            .ThenBy(b => b.Izena)
-            .ToListAsync();
-
-        var zerrenda = bezeroak.Select(b => new BezeroaDTO
-        {
-            Id = b.Id,
-            Izena = b.Izena,
-            Abizena = b.Abizena,
-            Telefonoa = b.Telefonoa,
-            Emaila = b.Emaila,
-            Ezabatua = b.Ezabatua
-        }).ToList();
-
+        var bezeroak = await _repo.LortuGuztiakAsync(barneEzabatuak);
+        var zerrenda = bezeroak.Select(DtoraBihurtu).ToList();
         return SuccessList(zerrenda, 200, "Bezeroak ondo berreskuratu dira.");
     }
 
-    /// <summary>
-    /// Bezero bakarra lortzen du ID bidez (session.GetAsync).
-    /// </summary>
     [HttpGet("{id:int}")]
     public async Task<IActionResult> LortuIdBidez(int id)
     {
-        using var session = IrekiSaioa();
-        var b = await session.GetAsync<Bezeroa>(id);
+        var b = await _repo.LortuIdBidezAsync(id);
         if (b == null)
             return NotFoundError($"Ez da aurkitu {id} ID-a duen bezerorik.");
 
-        var dto = new BezeroaDTO
-        {
-            Id = b.Id,
-            Izena = b.Izena,
-            Abizena = b.Abizena,
-            Telefonoa = b.Telefonoa,
-            Emaila = b.Emaila,
-            Ezabatua = b.Ezabatua
-        };
-
-        return Success(dto, 200, "Bezeroa ondo aurkitu da.");
+        return Success(DtoraBihurtu(b), 200, "Bezeroa ondo aurkitu da.");
     }
 
-    /// <summary>
-    /// Bezero berria sortzen du NHibernate transakzioan.
-    /// </summary>
     [HttpPost]
     public async Task<IActionResult> Sortu([FromBody] BezeroaSortuDto dto)
     {
         if (!ModelState.IsValid)
             return BadRequestError("Datu baliogabeak bidali dira.");
-
-        using var session = IrekiSaioa();
-        using var tx = session.BeginTransaction(IsolationLevel.ReadCommitted);
 
         try
         {
@@ -90,109 +53,61 @@ public class BezeroakController : BaseApiKontroladorea
                 SortzeData = DateTime.Now
             };
 
-            await session.SaveAsync(bezeroa);
-            await tx.CommitAsync();
-
-            var emaitza = new BezeroaDTO
-            {
-                Id = bezeroa.Id,
-                Izena = bezeroa.Izena,
-                Abizena = bezeroa.Abizena,
-                Telefonoa = bezeroa.Telefonoa,
-                Emaila = bezeroa.Emaila,
-                Ezabatua = false
-            };
-
-            return CreatedResult(emaitza, 201, "Bezeroa arrakastaz sortu da.");
+            await _repo.SortuAsync(bezeroa);
+            return CreatedResult(DtoraBihurtu(bezeroa), 201, "Bezeroa arrakastaz sortu da.");
         }
         catch (Exception ex) when (LortuMySqlSalbuespena(ex)?.Number == 1062)
         {
-            await RollbackSeguruaAsync(tx);
             return ConflictError($"Dagoeneko existitzen da '{dto.Emaila}' emaila duen bezerorik.");
         }
     }
 
-    /// <summary>
-    /// Bezeroaren datuak eguneratzen ditu (NHibernate dirty checking).
-    /// </summary>
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Eguneratu(int id, [FromBody] BezeroaSortuDto dto)
     {
-        using var session = IrekiSaioa();
-        using var tx = session.BeginTransaction(IsolationLevel.ReadCommitted);
-
         try
         {
-            var bezeroa = await session.GetAsync<Bezeroa>(id, LockMode.Upgrade);
-            if (bezeroa == null || bezeroa.Ezabatua)
-            {
-                await RollbackSeguruaAsync(tx);
+            bool eguneratua = await _repo.EguneratuAsync(id, dto);
+            if (!eguneratua)
                 return NotFoundError($"Ez da aurkitu {id} ID-a duen bezerorik.");
-            }
-
-            bezeroa.Izena = dto.Izena.Trim();
-            bezeroa.Abizena = dto.Abizena.Trim();
-            bezeroa.Telefonoa = dto.Telefonoa.Trim();
-            bezeroa.Emaila = dto.Emaila.Trim().ToLower();
-
-            await session.UpdateAsync(bezeroa);
-            await tx.CommitAsync();
 
             return Success(new { id, izena = dto.Izena, emaila = dto.Emaila }, 200, "Bezeroaren datuak ondo eguneratu dira.");
         }
         catch (Exception ex) when (LortuMySqlSalbuespena(ex)?.Number == 1062)
         {
-            await RollbackSeguruaAsync(tx);
             return ConflictError($"Dagoeneko existitzen da beste bezero bat '{dto.Emaila}' emailarekin.");
         }
     }
 
-    /// <summary>
-    /// Bezeroa ezabatzen du (Soft Delete lehenetsia, Hard Delete hard=true bidez).
-    /// </summary>
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Ezabatu(int id, [FromQuery] bool hard = false)
     {
-        using var session = IrekiSaioa();
-        using var tx = session.BeginTransaction(IsolationLevel.ReadCommitted);
-
-        if (hard)
+        try
         {
-            try
-            {
-                var bezeroa = await session.GetAsync<Bezeroa>(id, LockMode.Upgrade);
-                if (bezeroa == null)
-                {
-                    await RollbackSeguruaAsync(tx);
-                    return NotFoundError($"Ez da aurkitu {id} ID-a duen bezerorik.");
-                }
+            bool ezabatua = await _repo.EzabatuAsync(id, hard);
+            if (!ezabatua)
+                return NotFoundError(hard
+                    ? $"Ez da aurkitu {id} ID-a duen bezerorik."
+                    : $"Ez da aurkitu {id} ID-a duen bezero aktiborik.");
 
-                await session.DeleteAsync(bezeroa);
-                await tx.CommitAsync();
-
-                return Success(new { id, ezabatua = true, mota = "hard" }, 200, "Bezeroa behin betiko ezabatu da.");
-            }
-            catch (Exception ex) when (LortuMySqlSalbuespena(ex)?.Number == 1451)
-            {
-                await RollbackSeguruaAsync(tx);
-                return ConflictError("Bezeroa ezin da behin betiko ezabatu, erlazionatutako erreserbak edo iritziak dituelako.");
-            }
+            return Success(
+                new { id, ezabatua = true, mota = hard ? "hard" : "soft" },
+                200,
+                hard ? "Bezeroa behin betiko ezabatu da." : "Bezeroa desgaitu da (soft delete).");
         }
-        else
+        catch (Exception ex) when (LortuMySqlSalbuespena(ex)?.Number == 1451)
         {
-            var bezeroa = await session.GetAsync<Bezeroa>(id, LockMode.Upgrade);
-            if (bezeroa == null || bezeroa.Ezabatua)
-            {
-                await RollbackSeguruaAsync(tx);
-                return NotFoundError($"Ez da aurkitu {id} ID-a duen bezero aktiborik.");
-            }
-
-            bezeroa.Ezabatua = true;
-            bezeroa.EzabatzeData = DateTime.Now;
-            await session.UpdateAsync(bezeroa);
-            await tx.CommitAsync();
-
-            return Success(new { id, ezabatua = true, mota = "soft" }, 200, "Bezeroa desgaitu da (soft delete).");
+            return ConflictError("Bezeroa ezin da behin betiko ezabatu, erlazionatutako erreserbak edo iritziak dituelako.");
         }
     }
+
+    private static BezeroaDTO DtoraBihurtu(Bezeroa b) => new()
+    {
+        Id = b.Id,
+        Izena = b.Izena,
+        Abizena = b.Abizena,
+        Telefonoa = b.Telefonoa,
+        Emaila = b.Emaila,
+        Ezabatua = b.Ezabatua
+    };
 }
