@@ -190,4 +190,15 @@ TOTP aktibatuta zegoen Admin IT eta sukaldari kontu banatan. Kontuak anonimizatu
 
 - **Windows System Protection:** aktibatuta `C:\` unitatean (`Enable-ComputerRestore -Drive "C:\"`).
 - **Windows Berreskuratze-puntua:** `#1 — 1T_Jatetxea_AD_Apps_2FA` (`Get-ComputerRestorePoint` bidez egiaztatua, `2026-12-01`).
-- **VirtualBox Snapshot oharra:** makina piztuta zegoela `--live` snapshot-ak `VERR_VM_UNEXPECTED_UNSTABLE_STATE` errorea eman du (ohikoa Windows 11 + TPM VM-etan); VirtualBox-eko snapshot bat ere gehitu nahi izanez gero, VM-a itzali ondoren atera daiteke segundotan (`VBoxManage snapshot "Erronka-Windows11-Pro" take "1T_Jatetxea_AD_Apps_2FA"`).
+- **VirtualBox Snapshot oharra:** makina itzalita zegoela **`Virtual_intlan_AD_2FA_Apps`** snapshot-a atera da (`UUID: 827dfe5a-e9a0-45e5-b6b8-dac17d4f2173`), ingurune birtualeko egoera edozein unetan leheneratu ahal izateko.
+
+---
+
+## 9. Eskolako Sare Fisikoarekin Integrazioa (`Bridged` → `WIN-U1CN1H8S33S`, `192.168.10.19`)
+
+2026-12-01ean `Erronka-Windows11-Pro` makina birtuala zuzenean **2104 gelako LAN sare fisikora** lotu da erabiltzaile bakoitzak bere kontu eta pasahitzarekin saioa has dezan:
+
+1. **Zerbitzari fisikoa (`WIN-U1CN1H8S33S`, `192.168.10.19`):** `jatetxea.local` domeinu-kontrolatzaile (AD DS + DNS, `192.168.10.1` forwarder-arekin) gisa sustatu da; 6 OU, 7 talde, 15 langile, 3 GPO pertsonalizatu, `C:\Jatetxea` + SMB `AccessBased` partekatzeak eta `NETLOGON\jatetxea_logon.bat/.ps1` sortu dira, eta DHCP `006 Servidores DNS` → `192.168.10.19` + `015` → `jatetxea.local` ezarri dira.
+2. **VirtualBox sare eta CPU ezarpenak:** `cpus=4` ezarri da (UEFI `DXE_AP` trabatzea saihesteko) eta `NIC 2` `Bridged` modura aldatu da `Realtek USB GbE Family Controller #4` (`Ethernet 6`, LAN fisikoa) txartelean (`192.168.10.33/24` DHCP bidez). `OpenSSH-Server-In-TCP` suebaki-araua `Domain,Private` profiletara zabaldu da.
+3. **Domeinu-lotura eta proba egiaztatuak:** `WINDOWS11PRO1T` domeinu fisikora batu da (`Test-ComputerSecureChannel = True`, `gpupdate /force` ondo). `anderu`, `ainhoa_chef`, `mikel_zerb` eta `kepa_biltegi` kontuekin autentifikazioa eta `\\WIN-U1CN1H8S33S\Jatetxea`-ko SMB ABE iragazketa zuzenean egiaztatu dira, baita DMZ (`192.168.20.10:80/5050`) eta Interneterako irteera (`8.8.8.8:53`) ere.
+4. **Saio-hasiera oharra (`multiOTP`):** `ainhoa_chef` eta `anderu` kontuek TOTP tokena aktibatuta dute (`multiOTP`); gainerako 13 langileek (`julen`, `iker`, `aratz`, `eneko_suk`, `mikel_zerb`, `maite_zerb`, `unai_zerb`, `gorka_barra`, `uxue_barra`, `kepa_biltegi`, `ander_m_zuz`, `joseba_r_zuz`, `estebe_o_zuz`) `JATETXEA\<erabiltzailea>` + pasahitzarekin bakarrik has dezakete saioa (`multiOTPWithout2FA = 1`), eta `1T-JATETXEA` salbuetsita dago.

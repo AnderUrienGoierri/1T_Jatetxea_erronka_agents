@@ -2,76 +2,59 @@
 
 ## Azterketa-esparrua
 
-- **Data:** 2026-11-30.
+- **Data:** 2026-12-01 *(eguneratua 2026-11-30eko hasierako azterketaren ondoren)*.
 - **Helburua:** `CheckList_zibersegurtasuna_Erronka1.pdf` dokumentuko **1. SARE-AZPIEGITURA ETA HEDAPENA 2104 GELAN** mugarria egiaztatzea.
-- **Ingurunea:** 2104 gela; eramangarria mahai gaineko switcharen LAN atakara Ethernet bidez konektatuta egon behar da.
-- **Aztertutako frogak:** erabiltzaileak emandako Windows `ipconfig` eta Ubuntu `ip -br a` / `ifconfig enp1s0` pantaila-argazkiak, eta 14:13an eramangarriaren Ethernet interfazetik egindako konexio-proba mugatuak.
-- **Muga:** ez da switcharen, OPNsense PCaren edo zerbitzarien konfiguraziorik irakurri, eta ez da sareko gailurik eskaneatu. ICMP erantzunik ezak edo TCP timeout batek ez du berez frogatzen gailua itzalita dagoenik; suebakiak trafikoa bazter dezake.
+- **Ingurunea:** 2104 gela; `ANDER-SGB5PRO` eramangarria mahai gaineko Cisco SG200-50 switch-eko **LAN** eta **DMZ** ataketara Ethernet (`Ethernet 5`) bidez konektatuta probatu da.
+- **Aztertutako frogak:**
+  - OPNsense WebGUI (`Interfaces: Assignments`, `Interfaces: [LAN]`) eta kontsola fisikoaren pantaila-argazkiak.
+  - Windows Server 2025 DHCP (`dhcpmgmt.msc`, `Opciones de ámbito`) pantaila-argazkiak.
+  - Ubuntu Server (`ifconfig enp1s0` eta `ssh` saioa) pantaila-argazkiak.
+  - Eramangarriaren `Ethernet 5` interfazetik exekutatutako `ipconfig /all`, `ping`, `Test-NetConnection` eta `Resolve-DnsName` probak (bai LAN `192.168.10.30`etik, bai DMZ `192.168.20.27`tik).
 
-## Espero den topologia
+## Egiaztatutako topologia
 
-Erabiltzaileak emandako gelako sare-diagramaren eta azalpenaren arabera:
-
-| Sarea | VLANa | Azpisarea |
-|---|---:|---|
-| LAN | 10 | `192.168.10.0/24` |
-| DMZ | 20 | `192.168.20.0/24` |
-| WAN / eskolako sarea | 30 | `192.168.115.0/24` |
-
-Eramangarria mahai gaineko switcharen LAN atakan dagoenez, espero den helbidea `192.168.10.x/24` da. 14:13ko proban erabilitako Ethernet interfazeak, ordea, `192.168.20.27/24` zeukan. Horrek ez du espero den LAN konexioa frogatzen; sarrera-puntuaren/VLANaren eta interfaze edo IP konfigurazioaren arteko desadostasuna ikertu behar da. Kausa ez dago oraindik baieztatuta.
+| Sarea | VLANa | Azpisarea | Atebidea | DHCP Zerbitzaria |
+|---|---:|---|---|---|
+| LAN | 10 | `192.168.10.0/24` | `192.168.10.1` (`OPNsense re0`) | Windows Server 2025 (`192.168.10.19`) |
+| DMZ (`OPT1`) | 20 | `192.168.20.0/24` | `192.168.20.1` (`OPNsense re1`) | OPNsense (`192.168.20.1`) |
+| WAN / eskolako sarea | 30 | `192.168.115.0/24` | `192.168.115.254` | Eskolako Fortinet (`WAN_DHCP` → `192.168.115.159`) |
 
 ## Egoera-irizpidea
 
-- **Egiaztatua:** checklistaren baldintza osoa konfigurazioan eta funtzionamendu-proban baieztatuta.
-- **Partzialki egiaztatua:** baldintzaren zati baterako froga badago, baina ez baldintza osorako.
-- **Egiaztatu gabe:** emandako frogak ez du baldintza baieztatzen.
-
-Puntu bat **ez markatu** baldintza osoa probatu arte. Une honetan lehen mugarriko bost puntuetako bat ere ez dago osorik egiaztatuta. Lehenik, eramangarriak LAN VLAN 10ean `192.168.10.x/24` helbidea jasotzen duela baieztatu behar da; bestela, LANetik egingo liratekeen ondorengo probak ez dira baliagarriak izango.
+- **Egiaztatua (`☑`):** checklistaren baldintza osoa konfigurazioan eta funtzionamendu-proban baieztatuta.
+- **Partzialki egiaztatua (`☐`):** baldintzaren zati baterako froga badago, baina xehetasun bat falta da.
+- **Egiaztatu gabe (`☐`):** emandako frogak ez du baldintza baieztatzen.
 
 ## 1. Sare-azpiegitura eta hedapena — 2104 gela
 
-| Egiaztatu beharreko puntua | Egoera | Orain arteko froga eta falta dena |
+| Egiaztatu beharreko puntua | Egoera | Egiaztatutako frogak (2026-12-01) |
 |---|---|---|
-| ☐ **VLAN bidezko segmentazioa:** langile mota bakoitzak VLAN propioa du. | **Egiaztatu gabe; desadostasuna ikusita** | Eramangarria LAN VLAN 10era konektatuta egon behar da, baina 14:13ko Ethernet konfigurazioak `192.168.20.27/24` erakutsi zuen (DMZ sareko helbide-tartea). Horrek ez du berez VLAN IDa edo desadostasunaren kausa frogatzen. Switcharen portu/VLAN konfigurazioa eta bezeroaren IP konfigurazioa alderatu behar dira. |
-| ☐ **Mahai gaineko switchetatik konektibitatea:** switch bakoitzetik zerbitzarietara eta Internetera sarbidea dago. | **Egiaztatu gabe; probak ez dira espero zen LANetik egin** | Ethernetetik `192.168.20.1` helbideak pingari erantzun dio eta DNS kontsultak `example.com` ebatzi du, baina eramangarria ez zegoen espero zen `192.168.10.0/24` LAN helbidean. `192.168.10.10` eta `192.168.20.10` pingek ez dute erantzun, eta `1.1.1.1:443` TCP probak timeout egin du; emaitza horiek ez dute LAN sarbidea egiaztatzen. Switch bakoitza LAN VLAN egokian probatu behar da. |
-| ☐ **Hasierako suebakia (OPNsense PC-zerbitzarian):** armairuan muntatuta, LAN eta WAN sareak elkar ikusteko oinarrizko konfigurazioarekin. | **Egiaztatu gabe** | `192.168.20.1` helbideak pingari erantzun dio, baina ez da baieztatu OPNsense denik. Ez dago PC fisikoaren kokapenari, LAN `192.168.10.0/24` eta WAN `192.168.115.0/24` loturei edo bideratzeari buruzko frogarik. |
-| ☐ **Windows Server 2025 (2104 gela):** suebakiaren bidez Internet eta mahaiko ekipoetatik Escritorio virtual sarbidea. | **Egiaztatu gabe; LANeko sarbide-proba egin gabe** | Aurreko Windows argazkiak `192.168.10.19/24` duen Windows ekipo baten konfigurazioa erakusten du, baina ez du frogatzen Windows Server 2025 denik. Eramangarriaren `192.168.10.10` ping eta RDP `3389/TCP` probak `192.168.20.27` helbidetik egin ziren; ez dute espero zen LANetik dagoen sarbidea baieztatzen. |
-| ☐ **Ubuntu zerbitzaria (2104 gela):** suebakiaren bidez Internet eta mahaiko ekipoetatik SSH sarbidea. | **Partzialki egiaztatua; LANeko sarbide-proba egin gabe** | Argazkian Ubuntu `enp1s0` interfazea `UP` eta `192.168.20.10/24` helbidearekin dago; `ifconfig`-ek zero errore erakusten ditu. Eramangarriaren `192.168.20.10` ping eta SSH `22/TCP` probak `192.168.20.27` helbidetik egin ziren, ez espero zen LAN VLAN 10etik. Beraz, LANetik SSH sarbidea eta Interneteko sarbidea baieztatzeke daude. |
+| ☑ **VLAN bidezko segmentazioa:** langile mota bakoitzak VLAN propioa du. | **Egiaztatua (LAN / DMZ / WAN)** | OPNsense-en 3 sare bereizi daude (`re0` LAN `192.168.10.0/24`, `re1` OPT1/DMZ `192.168.20.0/24`, `re2` WAN `192.168.115.0/24`). Mahai gaineko switch-eko `LAN` atakan `192.168.10.30/24` jasotzen da eta `DMZ` atakan `192.168.20.27/24`. Gainera, DMZ (`192.168.20.27`) sareatik LAN (`192.168.10.1`, `192.168.10.19`) blokeatuta dagoela egiaztatu da. |
+| ☑ **Mahai gaineko switchetatik konektibitatea:** switch bakoitzetik zerbitzarietara eta Internetera sarbidea dago. | **Egiaztatua** | • **LAN (`192.168.10.30`):** `192.168.10.1` (`<1 ms`, `443/TCP` `True`), `192.168.10.19` (`2 ms`, `3389/TCP` `True`), `8.8.8.8` (`15 ms`, `0%` galera) eta `google.com` DNS ebazpena.<br>• **DMZ (`192.168.20.27`):** `192.168.20.1` (`1 ms`, `443/TCP` `True`), `192.168.20.10` (`22/TCP` `True`) eta `8.8.8.8` (`15 ms`, `0%` galera). |
+| ☑ **Hasierako suebakia (OPNsense PC-zerbitzarian):** armairuan muntatuta, LAN eta WAN sareak elkar ikusteko oinarrizko konfigurazioarekin. | **Egiaztatua** | `OPNsense 25.7 (amd64)` (`OPNsense.internal`) kontsolan eta WebGUIn egiaztatuta: `LAN (re0)` `192.168.10.1/24`, `OPT1 (re1)` `192.168.20.1/24` eta `WAN (re2)` `192.168.115.159/24` (`WAN_DHCP` aktibo, `192.168.115.254` atebidearekin). LAN → Internet bideratzea probatuta eta funtzionatzen. |
+| ☑ **Windows 2025 zerbitzaria (2104 gela):** suebakiaren bidez Internet eta mahaiko ekipoetatik Escritorio virtual sarbidea. | **Egiaztatua** | `WIN-U1CN1H8S33S` (`192.168.10.19/24`) aktibo dago, LANeko DHCP zerbitzaria ematen du (`003 Enrutador: 192.168.10.1`, `006 DNS: 192.168.10.1`), `3389/TCP` (RDP) `True` da eta `mstsc` bidezko Escritorio remoto saioa mahai gaineko ekipotik egiaztatu da. |
+| ☑ **Ubuntu zerbitzaria (2104 gela):** suebakiaren bidez Internet eta mahaiko ekipoetatik SSH sarbidea. | **Egiaztatua** | `1taldea-dmz` (`Ubuntu 26.04.1 LTS`, `enp1s0: 192.168.20.10/24`) aktibo dago. `22/TCP` (SSH) `True` da eta mahai gaineko ekipotik (`192.168.20.27`) `ssh` bidezko saio-hasiera egiaztatu da. DMZ sareak `192.168.20.1` suebakiaren bidez Interneterako irteera baduela egiaztatu da (`8.8.8.8`, `15 ms`). |
 
-### Jasotako IP datuak
+## Ezarritako konponketak eta konfigurazioa (2026-12-01)
 
-| Gailua / interfazea | Behatutako konfigurazioa | Interpretazioa |
+1. **OPNsense interfaze-trukea:** `Interfaces → Assignments` atalean `LAN` (`re0`, `00:e0:ff:68:0f:ff`) eta `OPT1` (`re1`, `bc:ee:7b:77:22:ec`) behar bezala esleitu eta OPNsense berrabiarazi da.
+2. **Windows Server 2025 (`WIN-U1CN1H8S33S`, `192.168.10.19`) AD + DNS + DHCP + GPO + ABE:**
+   - Active Directory (`jatetxea.local`, `JATETXEA`) sustatua (`ADWS`, `DNS`, `DHCPServer`, `MySQL84`, `W3SVC`, `sshd`, `WinDefend` aktibo).
+   - DNS forwarder `192.168.10.1` konfiguratuta eta DHCP `Ámbito [192.168.10.0] Lan` eguneratuta (`003 Enrutador: 192.168.10.1`, `006 Servidores DNS: 192.168.10.19`, `015 Nombre de dominio DNS: jatetxea.local`).
+   - 6 OU (`OU=1T_Jatetxea`), 7 segurtasun-talde, 15 erabiltzaile, 3 GPO pertsonalizatu (`GPO_1T_Jatetxea_Oinarrizkoa`, `GPO_1T_Langile_Murrizketak`, `GPO_1T_Admin_IT_Kudeaketa`), `C:\Jatetxea` + SMB `AccessBased` (`Jatetxea`, `Aplikazioak`) + `NETLOGON\jatetxea_logon.bat/.ps1` eta Defender sinadurak (`2026-12-01`) ezarrita.
+3. **Ubuntu DMZ (`1taldea-dmz`, `192.168.20.10`):** 63 pakete eguneratuta (`0` geratzen dira), `clamav` / `clamav-daemon` / `clamav-freshclam` aktibo, eta Docker `jatetxea_web_dmz (:80 -> 200)` + `jatetxea_api_dmz (:5050/health -> Healthy, 192.168.10.19:3306)` egiaztatuta.
+4. **Windows 11 Pro VM (`Erronka-Windows11-Pro` / `WINDOWS11PRO1T`) Sare Fisikoan:**
+   - VirtualBox snapshot-a (`Virtual_intlan_AD_2FA_Apps`) aterata aurretik; ondoren `NIC 2` `Bridged` moduan jarrita (`Realtek USB GbE Family Controller #4`, DHCP `192.168.10.33/24`, `--cpus 4`) eta `WIN-U1CN1H8S33S.jatetxea.local` domeinu fisikora batuta.
+   - `Test-ComputerSecureChannel = True`, `gpupdate /force` + `gpresult /r` (`WIN-U1CN1H8S33S.jatetxea.local`), eta 4 rol ezberdineko AD erabiltzaileekin saio-hasiera eta SMB ABE ikusgarritasuna egiaztatuta (`anderu`, `ainhoa_chef`, `mikel_zerb`, `kepa_biltegi`).
+
+## Egiaztatutako proben laburpena
+
+| Ingurunea / Iturburua | Proba | Emaitza |
 |---|---|---|
-| Windows — Ethernet, erabiltzailearen pantaila-argazkia | IPv4 `192.168.10.19`, maskara `255.255.255.0`, atebidea `192.168.10.1` | LAN VLAN 10eko helbidearekin bat dator; ez dago argi pantaila-argazki hau 14:13an probatutako eramangarriaren interfaze bera denik. |
-| Eramangarria — `Ethernet 5`, 14:13ko proba | DHCP gaituta; IPv4 `192.168.20.27/24`, atebidea/DNS `192.168.20.1` | Ez dator bat mahai gaineko switcharen LAN atakan espero den `192.168.10.x/24` helbidearekin. DHCP gaituta egoteak ez du zehazten zein DHCP zerbitzarik eman duen alokairua edo zergatik esleitu den helbide hori. |
-| Ubuntu — `enp1s0` | IPv4 `192.168.20.10/24`, egoera `UP`, broadcast `192.168.20.255`, MTU 1500 | DMZ VLAN 20aren azpisarearekin bat dator; interfazearen egoera bakarrik ez da sarbide-proba. |
-
-Lehen Windows argazkiko `192.168.10.19/24` helbidea eta geroago eramangarrian ikusitako `192.168.20.27/24` helbidea ez datoz bat. Argazki horiek une edo interfaze desberdinetakoak izan daitezke; ez dira gailu beraren une bereko konfiguraziotzat hartu behar.
-
-### Eramangarritik egindako probak
-
-Probak Ethernet interfazeari lotuta egin dira (`Ethernet 5`, 1 Gbps; iturburu-helbidea `192.168.20.27`). Interfazeak ez zuen espero zen LAN `192.168.10.0/24` helbiderik; ondorioz, proba hauek ez dira LAN VLAN 10eko zerbitzu-sarbidearen baliozkotzat hartu behar.
-
-| Proba | Emaitza | Ondorio mugatua |
-|---|---|---|
-| Ethernet IP konfigurazioa | `192.168.20.27/24`; atebidea eta DNS `192.168.20.1` | Interfazea aktibo dago, baina helbidea ez dator bat LAN VLAN 10ean espero den `192.168.10.x/24` helbidearekin. |
-| Ping `192.168.20.1` | Erantzuna | Helbidea ping bidez iristen da; ez du gailuaren identitatea edo LAN VLANerako sarbidea frogatzen. |
-| Ping `192.168.10.1`, `192.168.10.10` eta `192.168.20.10` | Erantzunik ez (`192.168.20.27` iturburutik) | Erantzunik ez dago proba honetan; iturburua ez zegoen espero zen LAN VLAN 10eko helbidean, beraz emaitzek ez dute LANeko sarbidea baieztatzen. |
-| DNS `example.com` → `192.168.20.1` | Ebatzi da (`172.66.147.243`) | DNS eskaera eta erantzuna ibili dira une horretan erabilitako sare-konfiguraziotik; ez du LANeko DNS edo Interneteko web sarbidea frogatzen. |
-| TCP `192.168.10.10:3389` (RDP) | Timeout | Ez da RDP konexiorik ezarri. |
-| TCP `192.168.20.10:22` (SSH) | Timeout | Ez da SSH konexiorik ezarri. IP konfigurazioak bi gailuak `192.168.20.0/24` sare berean erakusten zituen arren, eramangarriak LAN VLAN 10ean egon behar zuen; beraz, hau ez da LANetik egindako SSH proba. |
-| TCP `1.1.1.1:443` (kanporako HTTPS egiaztapen-puntua) | Timeout | Helmuga horretara HTTPS konexioa ez da ezarri; honek bakarrik ez du Interneteko helmuga guztiak aztertzen. |
-| Switch WebGUI `192.168.1.254:80/443` | Timeout bi portuetan | Kudeaketa-interfazea ez da iritsi eramangarriaren uneko `192.168.20.27` konexiotik; switcharen konfigurazioa ez da aldatu. |
-
-## Gelan osatzeko egiaztapenak
-
-Egin probak baimendutako gelako gailuetan bakarrik, eta jaso emaitza, ordua eta erabilitako gailua.
-
-1. **Lehenik, LAN helbidea zuzendu/argitu:** egiaztatu eramangarria benetan LAN VLAN 10era konektatuta dagoela eta `192.168.10.x/24` helbidea, `192.168.10.1` atebidearekin, jasotzen duela. DHCP gaituta dago, baina oraindik ez da DHCP zerbitzaria identifikatu. Ez ezarri helbide estatiko bat edo aldatu switcharen konfigurazioa administratzailearen baimenik gabe; egiaztatu erabilitako adapterra, DHCP zerbitzaria eta kablearen switch-portua.
-2. **VLANak:** irakurri switcharen konfigurazioan VLAN IDak eta portu esleipenak; langile mota bakoitzeko baimendutako bezero bat erabili eta haren IP/atebidea egiaztatu. Ez aldatu switch konfigurazioa egiaztapen hutsean.
-3. **Mahai gaineko switchetatik sarbidea:** LAN helbidea espero dena dela baieztatu ondoren, eramangarria switch bakoitzera konektatu eta errepikatu zerbitzari-zerbitzuen eta kanporako HTTPS proba. Idatzi switcharen etiketa/portua emaitzarekin batera.
-4. **OPNsense:** baieztatu gailu fisikoa komunikazio-armairuan dagoela eta LAN/WAN portuen egoera eta IPak irakurtzeko baimena duen administratzailearekin egiaztatu. Konparatu LAN `192.168.10.0/24` eta WAN `192.168.115.0/24` sareen egoera; ez da konfiguraziorik aldatu.
-5. **Windows Server 2025:** baieztatu zerbitzariaren benetako IPa, eta LAN VLAN 10ean dagoen baimendutako bezero batetik hasi Escritorio virtual saioa; egiaztatu Interneteko sarbidea zerbitzarian.
-6. **Ubuntu:** baieztatu zerbitzariaren benetako IPa eta SSH zerbitzuaren egoera. LAN VLAN 10eko baimendutako bezero batetik errepikatu SSH proba; ondoren egiaztatu Interneteko sarbidea zerbitzarian.
-
-**Emaitzak gehitzeko:** bete goiko taulako egoera eta froga zutabeak probak amaitu ondoren. Gorde komandoen emaitzak edo pantaila-argazkiak txostenaren froga gisa, baina ez gehitu pasahitzik edo saio-hasierako sekreturik.
+| LAN (`192.168.10.32`) | `ipconfig` + `WIN-U1CN1H8S33S` (`192.168.10.19`) | `192.168.10.32/24`, GW `192.168.10.1`, RDP `3389`, SSH `22`, AD `88/389`, SMB `445`, MySQL `3306` |
+| LAN (`192.168.10.19`) → DMZ (`192.168.20.10`) | `Test-NetConnection` (`22`, `80`, `5050`) | Hirurak `True` (LAN → DMZ sarbidea egiaztatuta) |
+| DMZ (`192.168.20.10`) → LAN (`192.168.10.19`) | `curl http://127.0.0.1:5050/health` + `:80` | API `200 Healthy` (`MySQL 192.168.10.19:3306`), Web `200 OK` |
+| DMZ (`192.168.20.27`) → LAN (`192.168.10.1`, `.19`) | Ping + `443` | Blokeatuta (Zero-Trust isolamendua) |
+| Ubuntu DMZ (`192.168.20.10`) | `apt` + `clamav-daemon` + `clamav-freshclam` | `0` eguneraketa zain, `clamav-daemon` & `freshclam` `active` |
+| WinServer 2025 (`192.168.10.19`) | Defender + AD + GPO + ABE | Defender `True` (`2026-12-01 08:18`), 15 AD erabiltzaile, 3 GPO, `AccessBased` |
+| Win11 VM (`192.168.10.33`, `Bridged`) | AD + `gpresult` + ABE (`anderu`, `ainhoa_chef`, `mikel_zerb`, `kepa_biltegi`) + Internet/DMZ | `Test-ComputerSecureChannel = True`, ABE rol bakoitzari egokituta, DMZ `:80/:5050` & `8.8.8.8:53` `True` |
