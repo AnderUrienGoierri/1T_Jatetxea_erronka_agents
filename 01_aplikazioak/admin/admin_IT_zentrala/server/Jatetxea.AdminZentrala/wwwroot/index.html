@@ -5413,7 +5413,7 @@
             return (nd.vlan || "").startsWith(labVlanFilter);
           }
           const map = {
-            "VLAN 10": ["sw_rack", "opnsense", "winserver", "sw_desk", "admin_laptop", "win11_vm", "winserver_vm", "cisco_ap"],
+            "VLAN 10": ["sw_rack", "opnsense", "winserver", "sw_desk", "admin_laptop", "win11_vm", "winserver_vm", "opnsense_vm", "cisco_ap"],
             "VLAN 20": ["sw_rack", "opnsense", "ubuntu_dmz", "sw_desk", "cisco_ap"],
             "VLAN 30": ["internet", "goierri_gw", "sw_rack", "opnsense"],
             "TRUNK": ["sw_rack", "sw_desk"],
@@ -5516,14 +5516,38 @@
           <text x="954" y="348" class="lab-svg-sub" fill="#a1a1aa" font-size="9" font-family="JetBrains Mono, monospace">Apache/PHP :80 · .NET API :5050 · SSH :22</text>
         `;
         const apBadgesHtml = `
-          <text x="954" y="566" class="lab-svg-sub" fill="#2dd4bf" font-size="8.8" font-family="JetBrains Mono, monospace">WiFi 802.11 · Mahaiko Switch Uplink</text>
+          <text x="977" y="566" class="lab-svg-sub" fill="#2dd4bf" font-size="8.8" font-family="JetBrains Mono, monospace">WiFi 802.11 · Mahaiko Switch Uplink</text>
         `;
 
+        // Martxan dauden VirtualBox VMak soilik marraztu (elkar zapaldu gabe)
+        const activeVms = [
+          { id: "winserver_vm", linkId: "lnk_admin_winsrv", accent: "#38bdf8", ico: icoWin },
+          { id: "win11_vm",     linkId: "lnk_admin_win11",  accent: "#38bdf8", ico: icoWin },
+          { id: "opnsense_vm",  linkId: "lnk_admin_opn",    accent: "#f97316", ico: icoFirewall },
+          { id: "ubuntu_vm",    linkId: "lnk_admin_ubu",    accent: "#f59e0b", ico: icoUbuntu }
+        ].filter(v => data.nodes[v.id] && data.nodes[v.id].online);
+
+        const vmRowY = 642;
+        let vmCablesSvg = "";
+        let vmNodesSvg = "";
+        activeVms.forEach((vm, idx) => {
+          const vmW = 248;
+          const vmH = 66;
+          const vmGap = 24;
+          const vx = 24 + idx * (vmW + vmGap);
+          const vCenterX = vx + vmW / 2;
+          const lx = Math.max(90, Math.min(1140, vCenterX));
+          vmCablesSvg += drawCable(vm.linkId, 141, 596, vCenterX, vmRowY, lx, 620, 2.2);
+          vmNodesSvg += drawNode(vm.id, vx, vmRowY, vmW, vmH, vm.accent, vm.ico);
+        });
+
         // Dinamikoki detektatutako PC / WiFi bezero guztiak beheko eremuan marraztu (automatikoki!)
-        const dynRowY = 730;
+        const dynRowY = activeVms.length > 0 ? 746 : 655;
         const dynCardsPerRow = 4;
         const dynRows = dynDevices.length > 0 ? Math.ceil(dynDevices.length / dynCardsPerRow) : 0;
-        const bottomZoneHeight = dynRows > 0 ? 256 + dynRows * 102 : 294;
+        const bottomZoneHeight = dynRows > 0
+          ? (dynRowY - 476) + dynRows * 102 + 12
+          : (activeVms.length > 0 ? 326 : 244);
         const svgHeight = 476 + bottomZoneHeight + 16;
 
         let dynCablesSvg = "";
@@ -5542,7 +5566,7 @@
             const cy = dynRowY + row * 98;
 
             const isWifi = !!dev.likelyWifi;
-            const srcX = isWifi ? 1072 : 620;
+            const srcX = isWifi ? 1085 : 642;
             const srcY = isWifi ? 604 : 616;
             const dstX = cx + cardW / 2;
             const dstY = cy;
@@ -5571,8 +5595,8 @@
           });
         } else {
           dynNodesSvg = `
-            <rect x="290" y="714" width="660" height="36" rx="8" fill="#09090b" stroke="#27272a" stroke-dasharray="4 4" />
-            <text x="620" y="736" text-anchor="middle" fill="#71717a" font-size="10" font-family="JetBrains Mono, monospace">
+            <rect x="290" y="${dynRowY - 6}" width="660" height="36" rx="8" fill="#09090b" stroke="#27272a" stroke-dasharray="4 4" />
+            <text x="620" y="${dynRowY + 16}" text-anchor="middle" fill="#71717a" font-size="10" font-family="JetBrains Mono, monospace">
               Auto-detekzioa aktibo (SendARP + DMZ): konektatutako PC/gailu berriak automatikoki agertuko dira hemen
             </text>
           `;
@@ -5604,11 +5628,10 @@
             ${drawCable("lnk_swrack_win", 765, 252, 942, 206, 854, 214, 2.8)}
             ${drawCable("lnk_swrack_ubu", 765, 298, 942, 336, 854, 326, 2.8)}
             ${drawCable("lnk_dmz_mysql", 1072, 288, 1072, 256, 1072, 272, 2.4)}
-            ${drawCable("lnk_trunk", 620, 334, 620, 506, 620, 441, 4.2)}
-            ${drawCable("lnk_swdesk_admin", 475, 550, 297, 550, 386, 550, 3.0)}
-            ${drawCable("lnk_admin_win11", 120, 592, 139, 630, 105, 611, 2.2)}
-            ${drawCable("lnk_admin_winsrv", 210, 592, 391, 630, 335, 611, 2.2)}
-            ${drawCable("lnk_swdesk_ap", 765, 558, 942, 558, 854, 558, 2.8)}
+            ${drawCable("lnk_trunk", 620, 334, 642, 506, 631, 441, 4.2)}
+            ${drawCable("lnk_swdesk_admin", 505, 552, 259, 552, 382, 552, 3.0)}
+            ${vmCablesSvg}
+            ${drawCable("lnk_swdesk_ap", 780, 558, 965, 558, 872, 558, 2.8)}
             ${dynCablesSvg}
 
             <!-- EKIPO NODOAK -->
@@ -5618,11 +5641,10 @@
             ${drawNode("sw_rack", 475, 224, 290, 110, "#a855f7", icoSwitch, switchPortsBar(475, 224))}
             ${drawNode("winserver", 942, 162, 260, 94, "#38bdf8", icoWin, winBadgesHtml)}
             ${drawNode("ubuntu_dmz", 942, 288, 260, 94, "#f59e0b", icoUbuntu, ubuBadgesHtml)}
-            ${drawNode("sw_desk", 475, 506, 290, 110, "#a855f7", icoSwitch, switchPortsBar(475, 506))}
-            ${drawNode("admin_laptop", 32, 508, 265, 84, "#38bdf8", icoLaptop)}
-            ${drawNode("win11_vm", 24, 630, 230, 66, "#38bdf8", icoWin)}
-            ${drawNode("winserver_vm", 276, 630, 230, 66, "#38bdf8", icoWin)}
-            ${drawNode("cisco_ap", 942, 510, 260, 94, "#2dd4bf", icoWifiAp, apBadgesHtml)}
+            ${drawNode("sw_desk", 505, 506, 275, 110, "#a855f7", icoSwitch, switchPortsBar(505, 506))}
+            ${drawNode("admin_laptop", 24, 512, 235, 84, "#38bdf8", icoLaptop)}
+            ${vmNodesSvg}
+            ${drawNode("cisco_ap", 965, 510, 240, 94, "#2dd4bf", icoWifiAp, apBadgesHtml)}
             ${dynNodesSvg}
           </svg>
         `;
