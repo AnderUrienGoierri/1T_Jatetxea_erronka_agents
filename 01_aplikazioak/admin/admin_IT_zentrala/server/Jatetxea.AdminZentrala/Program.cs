@@ -2636,6 +2636,8 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
     // Ubuntu DMZ zerbitzuak
     var tUbuSsh = ProbeTcpSvc("ubu_ssh", "OpenSSH Zerbitzaria", "192.168.20.10", 22, "SSH", "ssh taldea1@192.168.20.10");
     var tUbuOdoo = ProbeTcpSvc("ubu_odoo", "Odoo ERP (8069)", "192.168.20.10", 8069, "HTTP", "Odoo ERP webgunea");
+    var tUbuOdoo70 = ProbeTcpSvc("ubu_odoo70", "Odoo ERP (8070)", "192.168.20.10", 8070, "HTTP", "Odoo ERP webgunea (:8070)");
+    var tUbuTxat = ProbeTcpSvc("ubu_txat", "TCP Txat Zerbitzaria", "192.168.20.10", 5555, "TCP", "1T & Irekia · NDJSON Socket :5555");
 
     // HTTP sakonagoak Ubuntu DMZ Web (:80) eta API (:5050/health) (UseProxy = false zuzeneko DMZ sarbiderako)
     var tUbuWebHttp = Task.Run(async () =>
@@ -2732,7 +2734,7 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
         tPingInternet, tPingGoierri, tPingOpnWan, tPingOpnLan, tPingOpnDmz, tPingWinSrv, tPingUbuntu, tPingSwMgmt,
         tOpnHttps, tOpnHttp, tOpnDns, tOpnDmzGui,
         tWinDns, tWinKerb, tWinLdap, tWinSmb, tWinMysql, tWinRdp, tWinRm, tWinIis,
-        tUbuSsh, tUbuOdoo, tUbuWebHttp, tUbuApiHealth, tVboxVms, tDiscovered
+        tUbuSsh, tUbuOdoo, tUbuOdoo70, tUbuTxat, tUbuWebHttp, tUbuApiHealth, tVboxVms, tDiscovered
     );
 
     var pingInternet = await tPingInternet;
@@ -2779,8 +2781,10 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
     {
         new { Id = "ubu_web", Name = "Apache / PHP 8.4 Web Publikoa", Port = 80, Protocol = "HTTP", Endpoint = "http://192.168.20.10/", Online = ubuWebHttp.Online, LatencyMs = ubuWebHttp.LatencyMs, Detail = ubuWebHttp.Detail },
         new { Id = "ubu_api", Name = ".NET 10 REST API (/health)", Port = 5050, Protocol = "HTTP", Endpoint = "http://192.168.20.10:5050/health", Online = ubuApiHealth.Online, LatencyMs = ubuApiHealth.LatencyMs, Detail = ubuApiHealth.Detail },
+        await tUbuTxat,
         await tUbuSsh,
-        await tUbuOdoo
+        await tUbuOdoo,
+        await tUbuOdoo70
     };
 
     var winServices = new List<object>
@@ -3023,18 +3027,28 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
         {
             Id = "ubuntu_vm",
             Name = "Ubuntu Server DMZ (VM)",
-            Subtitle = "Erronka-Ubuntu · Docker Web/API/Odoo",
+            Subtitle = "Erronka-Ubuntu · Docker Web/API/Odoo + Txat",
             Zone = "MAHAIA",
             Vlan = "VLAN 20 (intdmz)",
             Ip = ubuVm.Ip,
             Mac = "08-00-27-F1-7E-AB",
-            Os = "Ubuntu LTS · SSH :2230 / Web :8088 / API :5051",
+            Os = "Ubuntu LTS · SSH :2230 / Txat :5555 / Web :8088 / API :5051",
             Online = ubuVm.Running,
             LatencyMs = 0L,
-            Services = new object[]
-            {
-                new { Id = "ubuvm_vbox", Name = "VirtualBox Makina Egoera", Port = 0, Protocol = "VBox", Endpoint = "Erronka-Ubuntu", Online = ubuVm.Running, LatencyMs = 0, Detail = ubuVm.Running ? "Running · DMZ 192.168.20.10" : "Itzalita (Stopped)" }
-            }
+            Services = ubuVm.Running
+                ? new object[]
+                {
+                    new { Id = "ubuvm_vbox", Name = "VirtualBox Makina Egoera", Port = 0, Protocol = "VBox", Endpoint = "Erronka-Ubuntu", Online = true, LatencyMs = 0L, Detail = "Running · DMZ 192.168.20.10" },
+                    await ProbeTcpSvc("ubuvm_txat", "TCP Txat Zerbitzaria", "127.0.0.1", 5555, "TCP", "1T & Irekia · NDJSON Socket :5555"),
+                    await ProbeTcpSvc("ubuvm_ssh", "OpenSSH Zerbitzaria", "127.0.0.1", 2230, "SSH", "ssh -p 2230 ander@127.0.0.1"),
+                    await ProbeTcpSvc("ubuvm_web", "Web Publikoa (PHP 8.4)", "127.0.0.1", 8088, "HTTP", "http://127.0.0.1:8088"),
+                    await ProbeTcpSvc("ubuvm_api", ".NET 10 REST API", "127.0.0.1", 5051, "HTTP", "http://127.0.0.1:5051/health"),
+                    await ProbeTcpSvc("ubuvm_odoo", "Odoo ERP (8069)", "127.0.0.1", 8069, "HTTP", "http://127.0.0.1:8069")
+                }
+                : new object[]
+                {
+                    new { Id = "ubuvm_vbox", Name = "VirtualBox Makina Egoera", Port = 0, Protocol = "VBox", Endpoint = "Erronka-Ubuntu", Online = false, LatencyMs = 0L, Detail = "Itzalita (Stopped)" }
+                }
         },
         ["cisco_ap"] = new
         {

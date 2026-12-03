@@ -5762,21 +5762,54 @@
         const host = document.getElementById("labServersMatrix");
         if (!host || !data || !data.nodes) return;
 
-        const cards = [
-          { id: "opnsense", accent: "border-orange-500/30", titleColor: "text-orange-400", quickBtn: `<button onclick="konektatuLabGailua('opnsense','web')" class="text-[11px] px-2 py-0.5 rounded bg-orange-500/15 text-orange-300 hover:bg-orange-500/25">WebGUI</button>` },
-          { id: "winserver", accent: "border-sky-500/30", titleColor: "text-sky-400", quickBtn: `<button onclick="konektatuLabGailua('winserver','rdp')" class="text-[11px] px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 hover:bg-sky-500/25">RDP</button>` },
-          { id: "ubuntu_dmz", accent: "border-amber-500/30", titleColor: "text-amber-400", quickBtn: `<button onclick="konektatuLabGailua('ubuntu_dmz','ssh')" class="text-[11px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 hover:bg-amber-500/25">SSH</button>` },
-        ];
+        const metaMap = {
+          opnsense: { accent: "border-orange-500/30", titleColor: "text-orange-400", quickBtn: `<button onclick="konektatuLabGailua('opnsense','web')" class="text-[11px] px-2 py-0.5 rounded bg-orange-500/15 text-orange-300 hover:bg-orange-500/25">WebGUI</button>` },
+          winserver: { accent: "border-sky-500/30", titleColor: "text-sky-400", quickBtn: `<button onclick="konektatuLabGailua('winserver','rdp')" class="text-[11px] px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 hover:bg-sky-500/25">RDP</button>` },
+          ubuntu_dmz: { accent: "border-amber-500/30", titleColor: "text-amber-400", quickBtn: `<button onclick="konektatuLabGailua('ubuntu_dmz','ssh')" class="text-[11px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 hover:bg-amber-500/25">SSH</button>` },
+          ubuntu_vm: { accent: "border-amber-500/30", titleColor: "text-amber-400", quickBtn: `<span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 font-mono">VM</span>` },
+          winserver_vm: { accent: "border-sky-500/30", titleColor: "text-sky-400", quickBtn: `<span class="text-[10px] px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 font-mono">VM</span>` },
+          opnsense_vm: { accent: "border-orange-500/30", titleColor: "text-orange-400", quickBtn: `<span class="text-[10px] px-2 py-0.5 rounded bg-orange-500/15 text-orange-300 font-mono">VM</span>` },
+          win11_vm: { accent: "border-cyan-500/30", titleColor: "text-cyan-400", quickBtn: `<span class="text-[10px] px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono">VM</span>` },
+          sw_rack: { accent: "border-violet-500/30", titleColor: "text-violet-400", quickBtn: `<button onclick="konektatuLabGailua('sw_rack','web')" class="text-[11px] px-2 py-0.5 rounded bg-violet-500/15 text-violet-300 hover:bg-violet-500/25">WebGUI</button>` },
+          sw_desk: { accent: "border-violet-500/30", titleColor: "text-violet-400", quickBtn: `<button onclick="konektatuLabGailua('sw_desk','web')" class="text-[11px] px-2 py-0.5 rounded bg-violet-500/15 text-violet-300 hover:bg-violet-500/25">WebGUI</button>` },
+          cisco_ap: { accent: "border-teal-500/30", titleColor: "text-teal-400", quickBtn: `<span class="text-[10px] px-2 py-0.5 rounded bg-teal-500/15 text-teal-300 font-mono">WiFi</span>` },
+          admin_laptop: { accent: "border-emerald-500/30", titleColor: "text-emerald-400", quickBtn: `<span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono">HOST</span>` },
+          goierri_gw: { accent: "border-emerald-500/30", titleColor: "text-emerald-400", quickBtn: `` },
+        };
 
-        host.innerHTML = cards.map((c) => {
-          const nd = data.nodes[c.id];
+        const coreOrder = ["opnsense", "winserver", "ubuntu_dmz", "ubuntu_vm", "winserver_vm", "opnsense_vm", "win11_vm", "sw_rack", "sw_desk", "cisco_ap", "admin_laptop", "goierri_gw"];
+        const alwaysShow = new Set(["opnsense", "winserver", "ubuntu_dmz"]);
+        const orderedIds = [];
+
+        coreOrder.forEach((id) => {
+          const nd = data.nodes[id];
+          if (nd && (alwaysShow.has(id) || nd.online)) {
+            orderedIds.push(id);
+          }
+        });
+
+        Object.keys(data.nodes).forEach((id) => {
+          if (id === "internet" || orderedIds.includes(id)) return;
+          const nd = data.nodes[id];
+          if (nd && nd.online) {
+            orderedIds.push(id);
+          }
+        });
+
+        host.innerHTML = orderedIds.map((id) => {
+          const nd = data.nodes[id];
           if (!nd) return "";
+          const c = metaMap[id] || {
+            accent: "border-teal-500/30",
+            titleColor: "text-teal-400",
+            quickBtn: `<span class="text-[10px] px-2 py-0.5 rounded bg-teal-500/15 text-teal-300 font-mono">AUTO</span>`,
+          };
           const svcs = nd.services || [];
           const upCount = svcs.filter((s) => s.online).length;
           return `
             <div class="bg-zinc-900 border ${c.accent} rounded-xl p-4 flex flex-col">
               <div class="flex items-start justify-between gap-2 mb-3">
-                <div class="cursor-pointer" onclick="hautatuLabEkipoa('${c.id}')">
+                <div class="cursor-pointer" onclick="hautatuLabEkipoa('${id}')">
                   <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full ${nd.online ? "bg-emerald-400" : "bg-rose-500"}"></span>
                     <h4 class="text-xs font-bold ${c.titleColor} uppercase tracking-wide">${nd.name}</h4>
@@ -5793,10 +5826,10 @@
                   <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800/80 text-xs">
                     <div class="flex items-center gap-2 min-w-0">
                       <span class="w-2 h-2 rounded-full flex-shrink-0 ${s.online ? "bg-emerald-400" : "bg-rose-500"}"></span>
-                      <span class="text-zinc-200 truncate" title="${s.detail}">${s.name}</span>
+                      <span class="text-zinc-200 truncate" title="${s.detail || ""}">${s.name}</span>
                     </div>
                     <span class="font-mono text-[10px] flex-shrink-0 ${s.online ? "text-emerald-400" : "text-rose-400"}">
-                      :${s.port} ${s.online && s.latencyMs >= 0 ? `(${s.latencyMs}ms)` : "OFF"}
+                      ${s.port > 0 ? `:${s.port}` : (s.protocol || "")} ${s.online ? (s.latencyMs >= 0 ? `(${s.latencyMs}ms)` : "ON") : "OFF"}
                     </span>
                   </div>
                 `).join("")}
