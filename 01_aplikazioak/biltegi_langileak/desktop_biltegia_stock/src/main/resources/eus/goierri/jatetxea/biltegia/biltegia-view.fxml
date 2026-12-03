@@ -31,6 +31,7 @@
             <Region prefWidth="16.0" />
             
             <Button mnemonicParsing="false" onAction="#onKargatuDatuakClick" styleClass="btn-primary" text="Freskatu Datuak" />
+            <Button mnemonicParsing="false" onAction="#onTxataClick" styleClass="btn-secondary" text="Txata" />
 
             <HBox alignment="CENTER" spacing="8.0" style="-fx-padding: 0 0 0 12; -fx-border-color: #e2e8f0; -fx-border-width: 0 0 0 1;">
                 <Label fx:id="lblErabiltzaileaInfo" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #1e293b;" text="Langilea" />
