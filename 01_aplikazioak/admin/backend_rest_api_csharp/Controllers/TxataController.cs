@@ -22,9 +22,19 @@ public class TxataController : BaseApiKontroladorea
         Timeout = TimeSpan.FromMilliseconds(800)
     };
 
-    private static readonly HashSet<string> GelaBaliozkoak = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, string> GelaBaliozkoak = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Orokorra", "Jangela", "Sukaldea", "Barra"
+        ["OROKORRA"] = "OROKORRA",
+        ["ADMIN_KUDEATZAILEAK"] = "ADMIN_KUDEATZAILEAK",
+        ["ZERBITZARIAK"] = "ZERBITZARIAK",
+        ["SUKALDARIAK"] = "SUKALDARIAK",
+        ["BILTEGIKOAK"] = "BILTEGIKOAK",
+        // Bateragarritasuna aurreko izenekin
+        ["Orokorra"] = "OROKORRA",
+        ["Jangela"] = "ZERBITZARIAK",
+        ["Barra"] = "ZERBITZARIAK",
+        ["Sukaldea"] = "SUKALDARIAK",
+        ["Biltegia"] = "BILTEGIKOAK"
     };
 
     public TxataController(ISessionFactory sessionFactory) : base(sessionFactory)
@@ -152,14 +162,8 @@ public class TxataController : BaseApiKontroladorea
 
     private static string NormalizatuGela(string? gela)
     {
-        if (string.IsNullOrWhiteSpace(gela)) return "Orokorra";
-        string trimmed = gela.Trim();
-        foreach (var balioa in GelaBaliozkoak)
-        {
-            if (balioa.Equals(trimmed, StringComparison.OrdinalIgnoreCase))
-                return balioa;
-        }
-        return "Orokorra";
+        if (string.IsNullOrWhiteSpace(gela)) return "OROKORRA";
+        return GelaBaliozkoak.TryGetValue(gela.Trim(), out var kodea) ? kodea : "OROKORRA";
     }
 
     private static async Task JakinaraziSocketIoZerbitzariariAsync(TxatMezuaDto mezua)

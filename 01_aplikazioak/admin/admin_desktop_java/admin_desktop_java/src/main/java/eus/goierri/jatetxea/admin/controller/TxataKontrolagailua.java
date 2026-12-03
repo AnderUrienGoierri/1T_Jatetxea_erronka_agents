@@ -6,6 +6,7 @@ import eus.goierri.jatetxea.admin.api.EkintzaAsinkronoak;
 import eus.goierri.jatetxea.admin.model.TxatEgoera;
 import eus.goierri.jatetxea.admin.model.TxatMezua;
 import java_fx.txataplikazioa.TxatEmbed;
+import java_fx.txataplikazioa.model.Department;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -19,6 +20,7 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.util.Duration;
+import javafx.util.StringConverter;
 
 import java.util.List;
 
@@ -32,7 +34,7 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
     private boolean loading;
     private boolean chatAllowed = true;
 
-    @FXML private ComboBox<String> roomCombo;
+    @FXML private ComboBox<Department> roomCombo;
     @FXML private ListView<TxatMezua> messagesList;
     @FXML private TextField messageField;
     @FXML private Button sendButton;
@@ -54,7 +56,18 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
 
     @FXML
     private void initialize() {
-        roomCombo.setItems(FXCollections.observableArrayList("Orokorra", "Jangela", "Sukaldea", "Barra"));
+        roomCombo.setItems(FXCollections.observableArrayList(Department.allowedFor1T("admin", "sistemak_it")));
+        roomCombo.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Department department) {
+                return department == null ? "" : department.getDisplayName();
+            }
+
+            @Override
+            public Department fromString(String s) {
+                return Department.fromCode(s);
+            }
+        });
         roomCombo.getSelectionModel().selectFirst();
         roomCombo.valueProperty().addListener((obs, oldVal, newVal) -> {
             if (apiPrestDago()) {
@@ -117,7 +130,9 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
             return;
         }
         loading = true;
-        String room = roomCombo.getValue() == null ? "Orokorra" : roomCombo.getValue();
+        Department selected = roomCombo.getValue() == null ? Department.OROKORRA : roomCombo.getValue();
+        String roomCode = selected.getCode();
+        String roomLabel = selected.getDisplayName();
         Integer userId = saioaAktiboDago() ? session.getUser().id : null;
 
         EkintzaAsinkronoak.run(() -> {
@@ -125,7 +140,7 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
                     if (egoera != null && !egoera.baimenduta) {
                         return new ChatLoadResult(false, List.of(), "Txata desaktibatuta daukazu.");
                     }
-                    List<TxatMezua> list = apiClient.getTxatMezuak(room, userId);
+                    List<TxatMezua> list = apiClient.getTxatMezuak(roomCode, userId);
                     return new ChatLoadResult(true, list, null);
                 },
                 result -> {
@@ -148,10 +163,10 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
                             messagesList.scrollTo(messages.size() - 1);
                         }
                     }
-                    chatStatusLabel.setText("Txata AKTIBATUTA · " + room);
+                    chatStatusLabel.setText("Txata AKTIBATUTA · " + roomLabel);
                     chatStatusLabel.getStyleClass().setAll("status-ok");
                     if (!silent) {
-                        ezarriMezua(chatMessage, result.messages().size() + " mezu '" + room + "' gelan.", "status-ok");
+                        ezarriMezua(chatMessage, result.messages().size() + " mezu '" + roomLabel + "' gelan.", "status-ok");
                     }
                 },
                 error -> {
@@ -177,7 +192,8 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
             return;
         }
 
-        String room = roomCombo.getValue() == null ? "Orokorra" : roomCombo.getValue();
+        Department selected = roomCombo.getValue() == null ? Department.OROKORRA : roomCombo.getValue();
+        String room = selected.getCode();
         int userId = session.getUser().id;
         sendButton.setDisable(true);
         ezarriMezua(chatMessage, "Mezua bidaltzen...", null);

@@ -24,7 +24,7 @@
                    styleClass="muted-text"/>
         </VBox>
         <Label fx:id="chatStatusLabel" text="Egiaztatzen..." styleClass="status-warning"/>
-        <ComboBox fx:id="roomCombo" prefWidth="150"/>
+        <ComboBox fx:id="roomCombo" prefWidth="230"/>
         <Button text="Berritu" onAction="#refresh" styleClass="secondary-button"/>
         <Button text="Ireki Txat Osoa (TCP :5555)" onAction="#openSocketChat" styleClass="primary-button"/>
     </HBox>

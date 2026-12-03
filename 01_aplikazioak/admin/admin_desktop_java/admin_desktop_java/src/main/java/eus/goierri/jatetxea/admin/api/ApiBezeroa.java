@@ -177,7 +177,7 @@ public final class ApiBezeroa implements ApiKontratua {
     @Override
     public List<TxatMezua> getTxatMezuak(String gela, Integer langileaId) throws IOException, InterruptedException {
         String encodedGela = java.net.URLEncoder.encode(
-                gela == null || gela.isBlank() ? "Orokorra" : gela,
+                gela == null || gela.isBlank() ? "OROKORRA" : gela,
                 java.nio.charset.StandardCharsets.UTF_8);
         String path = "/txata/mezuak?gela=" + encodedGela + "&limit=80";
         if (langileaId != null && langileaId > 0) {
@@ -190,7 +190,7 @@ public final class ApiBezeroa implements ApiKontratua {
     public void bidaliTxatMezua(int langileaId, String gela, String testua) throws IOException, InterruptedException {
         post("/txata/mezuak", Map.of(
                 "langileaId", langileaId,
-                "gela", gela == null || gela.isBlank() ? "Orokorra" : gela,
+                "gela", gela == null || gela.isBlank() ? "OROKORRA" : gela,
                 "testua", testua));
     }
 
