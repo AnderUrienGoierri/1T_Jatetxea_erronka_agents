@@ -11,6 +11,7 @@ public partial class EskaeraForm : BaseTpvForm
     private readonly LangileaDto _langilea;
     private readonly ApiService _api;
     private readonly int _pertsonaKopurua;
+    public bool EskaeraSortuta { get; private set; }
     private readonly int? _dagoenekoEskaeraId;
 
     private List<PlateraDto> _platerak = new();
@@ -137,6 +138,21 @@ public partial class EskaeraForm : BaseTpvForm
         lblBez.Font = Theme.MonoFont(10f, bold: false);
         Theme.StyleButton(btnAtzera, Theme.StoneMist, Theme.EspressoInk, Theme.WarmTaupe, radius: 10, fontSize: 10f);
         Theme.StyleButton(btnBidali, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 12, fontSize: 11f);
+        pnlTopBar.AutoSize = true;
+        pnlTopBar.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        pnlTopBar.MinimumSize = new Size(0, 88);
+        pnlTopBar.Padding = new Padding(16, 14, 16, 14);
+        tblTopBar.AutoSize = true;
+        tblTopBar.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        tblTopBar.RowStyles[0] = new RowStyle(SizeType.AutoSize);
+        btnAtzera.AutoSize = true;
+        btnAtzera.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnAtzera.MinimumSize = new Size(100, 40);
+        btnAtzera.Padding = new Padding(14, 6, 14, 6);
+        btnBidali.AutoSize = true;
+        btnBidali.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnBidali.MinimumSize = new Size(180, 44);
+        btnBidali.Padding = new Padding(16, 6, 16, 6);
 
         // Goiko barraren marra banatzailea
         pnlTopBar.Paint += (s, e) =>
@@ -175,66 +191,37 @@ public partial class EskaeraForm : BaseTpvForm
         });
     }
 
+    private void EgokituSplitMain()
+    {
+        int w = splitMain.Width;
+        if (w <= splitMain.SplitterWidth + 40) return;
+
+        int min1 = Math.Min(360, Math.Max(220, w / 3));
+        int min2 = Math.Min(280, Math.Max(200, w / 3));
+        if (w <= min1 + min2 + splitMain.SplitterWidth + 10) return;
+
+        splitMain.Panel1MinSize = 0;
+        splitMain.Panel2MinSize = 0;
+        int target = Math.Clamp(w - Theme.S(this, 390), min1, w - min2 - splitMain.SplitterWidth);
+        splitMain.SplitterDistance = target;
+        splitMain.Panel1MinSize = min1;
+        splitMain.Panel2MinSize = min2;
+    }
+
     private void EgokituResponsiveDiseinua()
     {
-        int S(int px) => Theme.S(this, px);
-        bool estua = ClientSize.Width < S(1040);
+        EgokituSplitMain();
+        lblZerbitzaria.Visible = ClientSize.Width >= 900;
+        _pnlEdariAzpikategoriak.MaximumSize = new Size(Math.Max(300, splitMain.Panel1.ClientSize.Width - 24), 0);
 
-        pnlTopBar.Height = ClientSize.Height < S(580) ? S(64) : S(80);
-        int yBtn = (pnlTopBar.Height - S(42)) / 2;
-        btnAtzera.SetBounds(S(16), yBtn, estua ? S(130) : S(156), S(42));
-
-        lblMahaiaTit.Font = Theme.DisplayFont(this, estua ? 12.5f : 15f);
-        lblMahaiaTit.SetBounds(btnAtzera.Right + S(14), yBtn, estua ? S(280) : S(480), S(42));
-
-        lblZerbitzaria.Visible = ClientSize.Width >= S(860);
-        if (lblZerbitzaria.Visible)
-        {
-            int zLeft = lblMahaiaTit.Right + S(10);
-            int zWidth = Math.Max(S(180), pnlTopBar.Width - zLeft - S(20));
-            lblZerbitzaria.SetBounds(zLeft, yBtn, zWidth, S(42));
-        }
-
-        // Goiko kategoria eta azpikategoria barrak DPI-rekin eskalatuta
-        pnlKategoriak.Height = S(54);
-        pnlKategoriak.Padding = new Padding(S(8), S(6), S(8), S(6));
-        _pnlEdariAzpikategoriak.Padding = new Padding(S(4), S(10), S(4), S(4));
-        _pnlEdariAzpikategoriak.MaximumSize = new Size(Math.Max(S(300), splitMain.Panel1.ClientSize.Width - S(24)), 0);
-        pnlKategoriaIzenburua.Height = S(46);
-        pnlKomandaGoiburua.Height = S(54);
-
-        // Kategoria botoiak testuaren zabalera zehatzarekin (ez mozteko!)
         Button[] katBtns = { btnKatEdariak, btnKatHastekoak, btnKatHaragiak, btnKatPostreak, btnKatGuztiak };
         foreach (var b in katBtns)
         {
-            var sz = TextRenderer.MeasureText(b.Text, b.Font);
-            b.AutoSize = false;
-            b.Size = new Size(sz.Width + S(32), S(38));
-            b.Margin = new Padding(0, 0, S(8), 0);
+            b.AutoSize = true;
+            b.MinimumSize = new Size(0, 38);
+            b.Padding = new Padding(14, 0, 14, 0);
+            b.Margin = new Padding(0, 0, 8, 0);
         }
-
-        // SplitContainer proportzionala (ezkerra 66% / eskuina 34%)
-        splitMain.Panel1MinSize = S(360);
-        splitMain.Panel2MinSize = S(290);
-        if (splitMain.Width > splitMain.Panel1MinSize + splitMain.Panel2MinSize + S(20))
-        {
-            int rightW = Math.Clamp((int)(splitMain.Width * 0.32), S(320), S(460));
-            int targetDist = Math.Clamp(splitMain.Width - rightW, splitMain.Panel1MinSize, splitMain.Width - splitMain.Panel2MinSize);
-            if (Math.Abs(splitMain.SplitterDistance - targetDist) > 12)
-            {
-                try { splitMain.SplitterDistance = targetDist; } catch { }
-            }
-        }
-
-        // Laburpena DPI-rekin eskalatuta
-        bool baxua = ClientSize.Height < S(600);
-        pnlLaburpena.Height = baxua ? S(170) : S(198);
-        int labW = Math.Max(S(240), pnlLaburpena.ClientSize.Width - S(8));
-        lblAzpitotala.SetBounds(S(4), S(8), labW, S(28));
-        lblBez.SetBounds(S(4), S(38), labW, S(28));
-        lblGuztira.SetBounds(S(4), S(70), labW, S(38));
-        int btnH = baxua ? S(46) : S(54);
-        btnBidali.SetBounds(S(4), pnlLaburpena.Height - btnH - S(10), labW, btnH);
 
         EgokituKarritoEtaPlaterak();
     }
@@ -1022,6 +1009,7 @@ public partial class EskaeraForm : BaseTpvForm
         if (!erroreak)
         {
             MessageBox.Show($"Komanda arrakastaz bidali da Mahaia {_mahaia.Zenbakia}-rentzat!", "Eskaera Bidalita", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            EskaeraSortuta = true;
             DialogResult = DialogResult.OK;
             Close();
         }

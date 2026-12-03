@@ -16,23 +16,27 @@ partial class MahaiaXehetasunakForm
     private void InitializeComponent()
     {
         pnlTopBar = new Panel();
+        tblTopBar = new TableLayoutPanel();
         btnAtzera = new Button();
         lblMahaiaTit = new Label();
         lblZerbitzaria = new Label();
-        pnlEgoeraChanger = new Panel();
+        pnlEgoeraChanger = new FlowLayoutPanel();
         lblEgoeraEtiketa = new Label();
         btnEgoeraLibre = new Button();
         btnEgoeraOkupatuta = new Button();
         btnEgoeraGarbitzen = new Button();
+        splitMain = new SplitContainer();
         pnlEskuina = new Panel();
         pnlSummaryCard = new Panel();
-        lblEgoeraOrokorra = new Label();
-        lblGuztira = new Label();
-        lblBez = new Label();
-        lblAzpitotala = new Label();
-        pnlDividerSummary = new Panel();
+        tblSummary = new TableLayoutPanel();
         lblSummaryTitle = new Label();
+        pnlDividerSummary = new Panel();
+        lblAzpitotala = new Label();
+        lblBez = new Label();
+        lblGuztira = new Label();
+        lblEgoeraOrokorra = new Label();
         pnlActions = new Panel();
+        tblActions = new TableLayoutPanel();
         btnSukalderaBidali = new Button();
         btnGehituEskaera = new Button();
         btnGehituKontua = new Button();
@@ -47,40 +51,63 @@ partial class MahaiaXehetasunakForm
         pnlKontuakGoiburua = new Panel();
         flowKontuFitxak = new FlowLayoutPanel();
         pnlTopBar.SuspendLayout();
+        tblTopBar.SuspendLayout();
         pnlEgoeraChanger.SuspendLayout();
+        ((System.ComponentModel.ISupportInitialize)splitMain).BeginInit();
+        splitMain.Panel1.SuspendLayout();
+        splitMain.Panel2.SuspendLayout();
+        splitMain.SuspendLayout();
         pnlEskuina.SuspendLayout();
         pnlSummaryCard.SuspendLayout();
+        tblSummary.SuspendLayout();
         pnlActions.SuspendLayout();
+        tblActions.SuspendLayout();
         pnlEzkerra.SuspendLayout();
         pnlTicketCard.SuspendLayout();
         pnlEskaeraInfoBar.SuspendLayout();
         pnlKontuakGoiburua.SuspendLayout();
         SuspendLayout();
         // 
-        // pnlTopBar (POS Tablet estiloko goiburu zabala - 88px)
+        // pnlTopBar (POS Tablet estiloko goiburu moldagarria)
         // 
         pnlTopBar.BackColor = Color.White;
-        pnlTopBar.Controls.Add(pnlEgoeraChanger);
-        pnlTopBar.Controls.Add(lblZerbitzaria);
-        pnlTopBar.Controls.Add(lblMahaiaTit);
-        pnlTopBar.Controls.Add(btnAtzera);
+        pnlTopBar.Controls.Add(tblTopBar);
         pnlTopBar.Dock = DockStyle.Top;
         pnlTopBar.Location = new Point(0, 0);
         pnlTopBar.Name = "pnlTopBar";
-        pnlTopBar.Size = new Size(1366, 88);
+        pnlTopBar.Padding = new Padding(16, 12, 16, 12);
+        pnlTopBar.Size = new Size(1280, 84);
         pnlTopBar.TabIndex = 0;
+        // 
+        // tblTopBar
+        // 
+        tblTopBar.ColumnCount = 4;
+        tblTopBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        tblTopBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        tblTopBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        tblTopBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        tblTopBar.Controls.Add(btnAtzera, 0, 0);
+        tblTopBar.Controls.Add(lblMahaiaTit, 1, 0);
+        tblTopBar.Controls.Add(lblZerbitzaria, 2, 0);
+        tblTopBar.Controls.Add(pnlEgoeraChanger, 3, 0);
+        tblTopBar.Dock = DockStyle.Fill;
+        tblTopBar.Name = "tblTopBar";
+        tblTopBar.RowCount = 1;
+        tblTopBar.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tblTopBar.TabIndex = 0;
         // 
         // btnAtzera ("< Mahaiak")
         // 
+        btnAtzera.Anchor = AnchorStyles.Left;
         btnAtzera.BackColor = Color.White;
         btnAtzera.Cursor = Cursors.Hand;
         btnAtzera.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
         btnAtzera.FlatStyle = FlatStyle.Flat;
         btnAtzera.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
         btnAtzera.ForeColor = Color.FromArgb(51, 65, 85);
-        btnAtzera.Location = new Point(20, 20);
+        btnAtzera.Margin = new Padding(0, 4, 12, 4);
         btnAtzera.Name = "btnAtzera";
-        btnAtzera.Size = new Size(145, 48);
+        btnAtzera.Size = new Size(138, 42);
         btnAtzera.TabIndex = 0;
         btnAtzera.Text = "< Mahaiak";
         btnAtzera.TextAlign = ContentAlignment.MiddleCenter;
@@ -88,47 +115,50 @@ partial class MahaiaXehetasunakForm
         // 
         // lblMahaiaTit ("T1 Jatetxea - Mahaia 4")
         // 
-        lblMahaiaTit.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
+        lblMahaiaTit.Anchor = AnchorStyles.Left;
+        lblMahaiaTit.AutoSize = true;
+        lblMahaiaTit.Font = new Font("Segoe UI", 14.5F, FontStyle.Bold);
         lblMahaiaTit.ForeColor = Color.FromArgb(136, 19, 55);
-        lblMahaiaTit.Location = new Point(175, 20);
+        lblMahaiaTit.Margin = new Padding(0, 0, 12, 0);
         lblMahaiaTit.Name = "lblMahaiaTit";
-        lblMahaiaTit.Size = new Size(345, 48);
         lblMahaiaTit.TabIndex = 1;
-        lblMahaiaTit.Text = "T1 Jatetxea - Mahaia 4";
+        lblMahaiaTit.Text = "T1 JATETXEA · MAHAIA 4";
         lblMahaiaTit.TextAlign = ContentAlignment.MiddleLeft;
         // 
         // lblZerbitzaria
         // 
-        lblZerbitzaria.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        lblZerbitzaria.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
+        lblZerbitzaria.Dock = DockStyle.Fill;
+        lblZerbitzaria.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
         lblZerbitzaria.ForeColor = Color.FromArgb(71, 85, 105);
-        lblZerbitzaria.Location = new Point(530, 20);
+        lblZerbitzaria.Margin = new Padding(4, 0, 12, 0);
         lblZerbitzaria.Name = "lblZerbitzaria";
-        lblZerbitzaria.Size = new Size(340, 48);
         lblZerbitzaria.TabIndex = 2;
         lblZerbitzaria.Text = "Zerbitzaria: Ane G. (4 pax)";
         lblZerbitzaria.TextAlign = ContentAlignment.MiddleRight;
         // 
-        // pnlEgoeraChanger
+        // pnlEgoeraChanger (FlowLayoutPanel moldagarria)
         // 
-        pnlEgoeraChanger.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        pnlEgoeraChanger.Anchor = AnchorStyles.Right;
+        pnlEgoeraChanger.AutoSize = true;
         pnlEgoeraChanger.BackColor = Color.White;
-        pnlEgoeraChanger.Controls.Add(btnEgoeraGarbitzen);
-        pnlEgoeraChanger.Controls.Add(btnEgoeraOkupatuta);
-        pnlEgoeraChanger.Controls.Add(btnEgoeraLibre);
         pnlEgoeraChanger.Controls.Add(lblEgoeraEtiketa);
-        pnlEgoeraChanger.Location = new Point(880, 18);
+        pnlEgoeraChanger.Controls.Add(btnEgoeraLibre);
+        pnlEgoeraChanger.Controls.Add(btnEgoeraOkupatuta);
+        pnlEgoeraChanger.Controls.Add(btnEgoeraGarbitzen);
+        pnlEgoeraChanger.FlowDirection = FlowDirection.LeftToRight;
+        pnlEgoeraChanger.Margin = new Padding(0);
         pnlEgoeraChanger.Name = "pnlEgoeraChanger";
-        pnlEgoeraChanger.Size = new Size(465, 52);
         pnlEgoeraChanger.TabIndex = 3;
+        pnlEgoeraChanger.WrapContents = false;
         // 
         // lblEgoeraEtiketa
         // 
+        lblEgoeraEtiketa.Anchor = AnchorStyles.Left;
+        lblEgoeraEtiketa.AutoSize = true;
         lblEgoeraEtiketa.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
         lblEgoeraEtiketa.ForeColor = Color.FromArgb(71, 85, 105);
-        lblEgoeraEtiketa.Location = new Point(0, 6);
+        lblEgoeraEtiketa.Margin = new Padding(0, 0, 8, 0);
         lblEgoeraEtiketa.Name = "lblEgoeraEtiketa";
-        lblEgoeraEtiketa.Size = new Size(62, 40);
         lblEgoeraEtiketa.TabIndex = 0;
         lblEgoeraEtiketa.Text = "Egoera:";
         lblEgoeraEtiketa.TextAlign = ContentAlignment.MiddleLeft;
@@ -137,10 +167,10 @@ partial class MahaiaXehetasunakForm
         // 
         btnEgoeraLibre.Cursor = Cursors.Hand;
         btnEgoeraLibre.FlatStyle = FlatStyle.Flat;
-        btnEgoeraLibre.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-        btnEgoeraLibre.Location = new Point(65, 4);
+        btnEgoeraLibre.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+        btnEgoeraLibre.Margin = new Padding(0, 4, 6, 4);
         btnEgoeraLibre.Name = "btnEgoeraLibre";
-        btnEgoeraLibre.Size = new Size(115, 44);
+        btnEgoeraLibre.Size = new Size(100, 40);
         btnEgoeraLibre.TabIndex = 1;
         btnEgoeraLibre.Text = "Libre";
         btnEgoeraLibre.UseVisualStyleBackColor = false;
@@ -149,10 +179,10 @@ partial class MahaiaXehetasunakForm
         // 
         btnEgoeraOkupatuta.Cursor = Cursors.Hand;
         btnEgoeraOkupatuta.FlatStyle = FlatStyle.Flat;
-        btnEgoeraOkupatuta.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-        btnEgoeraOkupatuta.Location = new Point(188, 4);
+        btnEgoeraOkupatuta.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+        btnEgoeraOkupatuta.Margin = new Padding(0, 4, 6, 4);
         btnEgoeraOkupatuta.Name = "btnEgoeraOkupatuta";
-        btnEgoeraOkupatuta.Size = new Size(125, 44);
+        btnEgoeraOkupatuta.Size = new Size(118, 40);
         btnEgoeraOkupatuta.TabIndex = 2;
         btnEgoeraOkupatuta.Text = "Okupatuta";
         btnEgoeraOkupatuta.UseVisualStyleBackColor = false;
@@ -161,203 +191,234 @@ partial class MahaiaXehetasunakForm
         // 
         btnEgoeraGarbitzen.Cursor = Cursors.Hand;
         btnEgoeraGarbitzen.FlatStyle = FlatStyle.Flat;
-        btnEgoeraGarbitzen.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-        btnEgoeraGarbitzen.Location = new Point(321, 4);
+        btnEgoeraGarbitzen.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+        btnEgoeraGarbitzen.Margin = new Padding(0, 4, 0, 4);
         btnEgoeraGarbitzen.Name = "btnEgoeraGarbitzen";
-        btnEgoeraGarbitzen.Size = new Size(130, 44);
+        btnEgoeraGarbitzen.Size = new Size(122, 40);
         btnEgoeraGarbitzen.TabIndex = 3;
         btnEgoeraGarbitzen.Text = "Garbitzeko";
         btnEgoeraGarbitzen.UseVisualStyleBackColor = false;
         // 
-        // pnlEskuina (Ekintza botoiak eta laburpena - Responsive)
+        // splitMain (SplitContainer: bereizle mugikorra ezkerra/eskuina)
+        // 
+        splitMain.Dock = DockStyle.Fill;
+        splitMain.FixedPanel = FixedPanel.Panel2;
+        splitMain.Name = "splitMain";
+        splitMain.SplitterWidth = 6;
+        splitMain.TabIndex = 1;
+        splitMain.Panel1.Controls.Add(pnlEzkerra);
+        splitMain.Panel2.Controls.Add(pnlEskuina);
+        // 
+        // pnlEskuina (Ekintza botoiak eta laburpena)
         // 
         pnlEskuina.AutoScroll = true;
         pnlEskuina.BackColor = Color.FromArgb(248, 250, 252);
         pnlEskuina.Controls.Add(pnlActions);
         pnlEskuina.Controls.Add(pnlSummaryCard);
-        pnlEskuina.Dock = DockStyle.Right;
-        pnlEskuina.Location = new Point(830, 88);
+        pnlEskuina.Dock = DockStyle.Fill;
         pnlEskuina.Name = "pnlEskuina";
-        pnlEskuina.Padding = new Padding(14, 14, 18, 14);
-        pnlEskuina.Size = new Size(420, 712);
-        pnlEskuina.TabIndex = 2;
+        pnlEskuina.Padding = new Padding(14, 16, 20, 16);
+        pnlEskuina.TabIndex = 0;
         // 
         // pnlSummaryCard
         // 
         pnlSummaryCard.BackColor = Color.White;
-        pnlSummaryCard.Controls.Add(lblEgoeraOrokorra);
-        pnlSummaryCard.Controls.Add(lblGuztira);
-        pnlSummaryCard.Controls.Add(lblBez);
-        pnlSummaryCard.Controls.Add(lblAzpitotala);
-        pnlSummaryCard.Controls.Add(pnlDividerSummary);
-        pnlSummaryCard.Controls.Add(lblSummaryTitle);
+        pnlSummaryCard.Controls.Add(tblSummary);
         pnlSummaryCard.Dock = DockStyle.Top;
-        pnlSummaryCard.Location = new Point(14, 14);
         pnlSummaryCard.Name = "pnlSummaryCard";
-        pnlSummaryCard.Padding = new Padding(16);
-        pnlSummaryCard.Size = new Size(388, 245);
+        pnlSummaryCard.Padding = new Padding(18, 14, 18, 14);
+        pnlSummaryCard.Size = new Size(388, 230);
         pnlSummaryCard.TabIndex = 0;
         // 
-        // lblEgoeraOrokorra
+        // tblSummary
         // 
-        lblEgoeraOrokorra.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        lblEgoeraOrokorra.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-        lblEgoeraOrokorra.ForeColor = Color.FromArgb(180, 83, 9);
-        lblEgoeraOrokorra.Location = new Point(16, 182);
-        lblEgoeraOrokorra.Name = "lblEgoeraOrokorra";
-        lblEgoeraOrokorra.Size = new Size(356, 48);
-        lblEgoeraOrokorra.TabIndex = 5;
-        lblEgoeraOrokorra.Text = "Platerak sukaldera bidaltzeke daude";
-        lblEgoeraOrokorra.TextAlign = ContentAlignment.MiddleCenter;
-        // 
-        // lblGuztira
-        // 
-        lblGuztira.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        lblGuztira.Font = new Font("Segoe UI", 16.5F, FontStyle.Bold);
-        lblGuztira.ForeColor = Color.FromArgb(30, 41, 59);
-        lblGuztira.Location = new Point(16, 128);
-        lblGuztira.Name = "lblGuztira";
-        lblGuztira.Size = new Size(356, 46);
-        lblGuztira.TabIndex = 4;
-        lblGuztira.Text = "GUZTIRA:  60,00 €";
-        lblGuztira.TextAlign = ContentAlignment.MiddleRight;
-        // 
-        // lblBez
-        // 
-        lblBez.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        lblBez.Font = new Font("Segoe UI", 10F);
-        lblBez.ForeColor = Color.FromArgb(100, 116, 139);
-        lblBez.Location = new Point(16, 92);
-        lblBez.Name = "lblBez";
-        lblBez.Size = new Size(356, 30);
-        lblBez.TabIndex = 3;
-        lblBez.Text = "BEZ (%10 barne):  5,45 €";
-        lblBez.TextAlign = ContentAlignment.MiddleRight;
-        // 
-        // lblAzpitotala
-        // 
-        lblAzpitotala.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        lblAzpitotala.Font = new Font("Segoe UI", 10.5F);
-        lblAzpitotala.ForeColor = Color.FromArgb(71, 85, 105);
-        lblAzpitotala.Location = new Point(16, 58);
-        lblAzpitotala.Name = "lblAzpitotala";
-        lblAzpitotala.Size = new Size(356, 30);
-        lblAzpitotala.TabIndex = 2;
-        lblAzpitotala.Text = "Azpitotala:  54,55 €";
-        lblAzpitotala.TextAlign = ContentAlignment.MiddleRight;
-        // 
-        // pnlDividerSummary
-        // 
-        pnlDividerSummary.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        pnlDividerSummary.BackColor = Color.FromArgb(226, 232, 240);
-        pnlDividerSummary.Location = new Point(16, 48);
-        pnlDividerSummary.Name = "pnlDividerSummary";
-        pnlDividerSummary.Size = new Size(356, 1);
-        pnlDividerSummary.TabIndex = 1;
+        tblSummary.ColumnCount = 1;
+        tblSummary.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        tblSummary.Controls.Add(lblSummaryTitle, 0, 0);
+        tblSummary.Controls.Add(pnlDividerSummary, 0, 1);
+        tblSummary.Controls.Add(lblAzpitotala, 0, 2);
+        tblSummary.Controls.Add(lblBez, 0, 3);
+        tblSummary.Controls.Add(lblGuztira, 0, 4);
+        tblSummary.Controls.Add(lblEgoeraOrokorra, 0, 5);
+        tblSummary.Dock = DockStyle.Fill;
+        tblSummary.Name = "tblSummary";
+        tblSummary.RowCount = 6;
+        tblSummary.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tblSummary.RowStyles.Add(new RowStyle(SizeType.Absolute, 10F));
+        tblSummary.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tblSummary.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tblSummary.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tblSummary.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tblSummary.TabIndex = 0;
         // 
         // lblSummaryTitle
         // 
-        lblSummaryTitle.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        lblSummaryTitle.Font = new Font("Segoe UI", 11.5F, FontStyle.Bold);
+        lblSummaryTitle.Dock = DockStyle.Fill;
+        lblSummaryTitle.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
         lblSummaryTitle.ForeColor = Color.FromArgb(30, 41, 59);
-        lblSummaryTitle.Location = new Point(16, 12);
+        lblSummaryTitle.Margin = new Padding(0, 0, 0, 4);
         lblSummaryTitle.Name = "lblSummaryTitle";
-        lblSummaryTitle.Size = new Size(356, 32);
+        lblSummaryTitle.Size = new Size(352, 26);
         lblSummaryTitle.TabIndex = 0;
         lblSummaryTitle.Text = "KONTUAREN LABURPENA";
         lblSummaryTitle.TextAlign = ContentAlignment.MiddleLeft;
         // 
+        // pnlDividerSummary
+        // 
+        pnlDividerSummary.BackColor = Color.FromArgb(226, 232, 240);
+        pnlDividerSummary.Dock = DockStyle.Top;
+        pnlDividerSummary.Height = 1;
+        pnlDividerSummary.Margin = new Padding(0, 4, 0, 5);
+        pnlDividerSummary.Name = "pnlDividerSummary";
+        pnlDividerSummary.TabIndex = 1;
+        // 
+        // lblAzpitotala
+        // 
+        lblAzpitotala.Dock = DockStyle.Fill;
+        lblAzpitotala.Font = new Font("Segoe UI", 10.5F);
+        lblAzpitotala.ForeColor = Color.FromArgb(71, 85, 105);
+        lblAzpitotala.Margin = new Padding(0, 2, 0, 2);
+        lblAzpitotala.Name = "lblAzpitotala";
+        lblAzpitotala.Size = new Size(352, 24);
+        lblAzpitotala.TabIndex = 2;
+        lblAzpitotala.Text = "Azpitotala:  54,55 €";
+        lblAzpitotala.TextAlign = ContentAlignment.MiddleRight;
+        // 
+        // lblBez
+        // 
+        lblBez.Dock = DockStyle.Fill;
+        lblBez.Font = new Font("Segoe UI", 10F);
+        lblBez.ForeColor = Color.FromArgb(100, 116, 139);
+        lblBez.Margin = new Padding(0, 2, 0, 4);
+        lblBez.Name = "lblBez";
+        lblBez.Size = new Size(352, 24);
+        lblBez.TabIndex = 3;
+        lblBez.Text = "BEZ (%10 barne):  5,45 €";
+        lblBez.TextAlign = ContentAlignment.MiddleRight;
+        // 
+        // lblGuztira
+        // 
+        lblGuztira.Dock = DockStyle.Fill;
+        lblGuztira.Font = new Font("Segoe UI", 16.5F, FontStyle.Bold);
+        lblGuztira.ForeColor = Color.FromArgb(30, 41, 59);
+        lblGuztira.Margin = new Padding(0, 4, 0, 6);
+        lblGuztira.Name = "lblGuztira";
+        lblGuztira.Size = new Size(352, 38);
+        lblGuztira.TabIndex = 4;
+        lblGuztira.Text = "GUZTIRA:  60,00 €";
+        lblGuztira.TextAlign = ContentAlignment.MiddleRight;
+        // 
+        // lblEgoeraOrokorra
+        // 
+        lblEgoeraOrokorra.Dock = DockStyle.Fill;
+        lblEgoeraOrokorra.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+        lblEgoeraOrokorra.ForeColor = Color.FromArgb(180, 83, 9);
+        lblEgoeraOrokorra.Margin = new Padding(0, 4, 0, 0);
+        lblEgoeraOrokorra.Name = "lblEgoeraOrokorra";
+        lblEgoeraOrokorra.TabIndex = 5;
+        lblEgoeraOrokorra.Text = "Platerak sukaldera bidaltzeke daude";
+        lblEgoeraOrokorra.TextAlign = ContentAlignment.MiddleCenter;
+        // 
         // pnlActions
         // 
         pnlActions.AutoScroll = true;
-        pnlActions.Controls.Add(btnSukalderaBidali);
-        pnlActions.Controls.Add(btnGehituEskaera);
-        pnlActions.Controls.Add(btnGehituKontua);
-        pnlActions.Controls.Add(btnKontuaEskatu);
-        pnlActions.Controls.Add(btnAldatuMahaiaz);
+        pnlActions.Controls.Add(tblActions);
         pnlActions.Dock = DockStyle.Fill;
-        pnlActions.Location = new Point(14, 259);
         pnlActions.Name = "pnlActions";
-        pnlActions.Padding = new Padding(0, 10, 0, 0);
-        pnlActions.Size = new Size(388, 439);
+        pnlActions.Padding = new Padding(0, 12, 0, 0);
         pnlActions.TabIndex = 1;
+        // 
+        // tblActions
+        // 
+        tblActions.AutoSize = true;
+        tblActions.ColumnCount = 1;
+        tblActions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        tblActions.Controls.Add(btnSukalderaBidali, 0, 0);
+        tblActions.Controls.Add(btnGehituEskaera, 0, 1);
+        tblActions.Controls.Add(btnGehituKontua, 0, 2);
+        tblActions.Controls.Add(btnKontuaEskatu, 0, 3);
+        tblActions.Controls.Add(btnAldatuMahaiaz, 0, 4);
+        tblActions.Dock = DockStyle.Top;
+        tblActions.Name = "tblActions";
+        tblActions.RowCount = 5;
+        tblActions.RowStyles.Add(new RowStyle(SizeType.Absolute, 58F));
+        tblActions.RowStyles.Add(new RowStyle(SizeType.Absolute, 54F));
+        tblActions.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));
+        tblActions.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));
+        tblActions.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F));
+        tblActions.TabIndex = 0;
         // 
         // btnSukalderaBidali ("SUKALDERA BIDALI")
         // 
-        btnSukalderaBidali.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         btnSukalderaBidali.BackColor = Color.FromArgb(22, 101, 52);
         btnSukalderaBidali.Cursor = Cursors.Hand;
+        btnSukalderaBidali.Dock = DockStyle.Fill;
         btnSukalderaBidali.FlatAppearance.BorderSize = 0;
         btnSukalderaBidali.FlatStyle = FlatStyle.Flat;
         btnSukalderaBidali.Font = new Font("Segoe UI", 11.5F, FontStyle.Bold);
         btnSukalderaBidali.ForeColor = Color.White;
-        btnSukalderaBidali.Location = new Point(0, 10);
+        btnSukalderaBidali.Margin = new Padding(0, 0, 0, 8);
         btnSukalderaBidali.Name = "btnSukalderaBidali";
-        btnSukalderaBidali.Size = new Size(388, 58);
         btnSukalderaBidali.TabIndex = 0;
         btnSukalderaBidali.Text = "SUKALDERA BIDALI";
         btnSukalderaBidali.UseVisualStyleBackColor = false;
         // 
         // btnGehituEskaera ("+ PRODUKTUAK GEHITU")
         // 
-        btnGehituEskaera.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         btnGehituEskaera.BackColor = Color.FromArgb(136, 19, 55);
         btnGehituEskaera.Cursor = Cursors.Hand;
+        btnGehituEskaera.Dock = DockStyle.Fill;
         btnGehituEskaera.FlatAppearance.BorderSize = 0;
         btnGehituEskaera.FlatStyle = FlatStyle.Flat;
         btnGehituEskaera.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
         btnGehituEskaera.ForeColor = Color.White;
-        btnGehituEskaera.Location = new Point(0, 76);
+        btnGehituEskaera.Margin = new Padding(0, 0, 0, 8);
         btnGehituEskaera.Name = "btnGehituEskaera";
-        btnGehituEskaera.Size = new Size(388, 50);
         btnGehituEskaera.TabIndex = 1;
         btnGehituEskaera.Text = "+ PRODUKTUAK GEHITU";
         btnGehituEskaera.UseVisualStyleBackColor = false;
         // 
         // btnGehituKontua ("+ KONTU BERRIA (Banatua)")
         // 
-        btnGehituKontua.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         btnGehituKontua.BackColor = Color.White;
         btnGehituKontua.Cursor = Cursors.Hand;
+        btnGehituKontua.Dock = DockStyle.Fill;
         btnGehituKontua.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
         btnGehituKontua.FlatStyle = FlatStyle.Flat;
         btnGehituKontua.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
         btnGehituKontua.ForeColor = Color.FromArgb(15, 118, 110);
-        btnGehituKontua.Location = new Point(0, 134);
+        btnGehituKontua.Margin = new Padding(0, 0, 0, 8);
         btnGehituKontua.Name = "btnGehituKontua";
-        btnGehituKontua.Size = new Size(388, 46);
         btnGehituKontua.TabIndex = 2;
         btnGehituKontua.Text = "+ KONTU BERRIA (Mahaikide Banatua)";
         btnGehituKontua.UseVisualStyleBackColor = false;
         // 
         // btnKontuaEskatu ("KONTUA ESKATU / KOBRATU")
         // 
-        btnKontuaEskatu.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         btnKontuaEskatu.BackColor = Color.FromArgb(241, 245, 249);
         btnKontuaEskatu.Cursor = Cursors.Hand;
+        btnKontuaEskatu.Dock = DockStyle.Fill;
         btnKontuaEskatu.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
         btnKontuaEskatu.FlatStyle = FlatStyle.Flat;
         btnKontuaEskatu.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
         btnKontuaEskatu.ForeColor = Color.FromArgb(30, 41, 59);
-        btnKontuaEskatu.Location = new Point(0, 188);
+        btnKontuaEskatu.Margin = new Padding(0, 0, 0, 8);
         btnKontuaEskatu.Name = "btnKontuaEskatu";
-        btnKontuaEskatu.Size = new Size(388, 46);
         btnKontuaEskatu.TabIndex = 3;
         btnKontuaEskatu.Text = "KONTUA ESKATU / KOBRATU";
         btnKontuaEskatu.UseVisualStyleBackColor = false;
         // 
         // btnAldatuMahaiaz ("Aldatu Mahaiaz")
         // 
-        btnAldatuMahaiaz.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         btnAldatuMahaiaz.BackColor = Color.FromArgb(248, 250, 252);
         btnAldatuMahaiaz.Cursor = Cursors.Hand;
+        btnAldatuMahaiaz.Dock = DockStyle.Fill;
         btnAldatuMahaiaz.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
         btnAldatuMahaiaz.FlatStyle = FlatStyle.Flat;
         btnAldatuMahaiaz.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
         btnAldatuMahaiaz.ForeColor = Color.FromArgb(100, 116, 139);
-        btnAldatuMahaiaz.Location = new Point(0, 242);
+        btnAldatuMahaiaz.Margin = new Padding(0);
         btnAldatuMahaiaz.Name = "btnAldatuMahaiaz";
-        btnAldatuMahaiaz.Size = new Size(388, 44);
         btnAldatuMahaiaz.TabIndex = 4;
         btnAldatuMahaiaz.Text = "Aldatu Mahaiaz";
         btnAldatuMahaiaz.UseVisualStyleBackColor = false;
@@ -368,31 +429,25 @@ partial class MahaiaXehetasunakForm
         pnlEzkerra.Controls.Add(pnlEskaeraInfoBar);
         pnlEzkerra.Controls.Add(pnlKontuakGoiburua);
         pnlEzkerra.Dock = DockStyle.Fill;
-        pnlEzkerra.Location = new Point(0, 88);
         pnlEzkerra.Name = "pnlEzkerra";
-        pnlEzkerra.Padding = new Padding(24, 16, 16, 20);
-        pnlEzkerra.Size = new Size(830, 712);
-        pnlEzkerra.TabIndex = 1;
+        pnlEzkerra.Padding = new Padding(20, 16, 12, 20);
+        pnlEzkerra.TabIndex = 0;
         // 
         // pnlTicketCard (Plateren zerrendaren kaxa)
         // 
         pnlTicketCard.BackColor = Color.White;
         pnlTicketCard.Controls.Add(pnlTicketLines);
         pnlTicketCard.Dock = DockStyle.Fill;
-        pnlTicketCard.Location = new Point(24, 116);
         pnlTicketCard.Name = "pnlTicketCard";
         pnlTicketCard.Padding = new Padding(12);
-        pnlTicketCard.Size = new Size(790, 576);
         pnlTicketCard.TabIndex = 2;
         // 
         // pnlTicketLines (Scrollable lerroen zerrenda)
         // 
         pnlTicketLines.AutoScroll = true;
         pnlTicketLines.Dock = DockStyle.Fill;
-        pnlTicketLines.Location = new Point(12, 12);
         pnlTicketLines.Name = "pnlTicketLines";
         pnlTicketLines.Padding = new Padding(4);
-        pnlTicketLines.Size = new Size(766, 552);
         pnlTicketLines.TabIndex = 0;
         // 
         // pnlEskaeraInfoBar (Egoera laburpen barra)
@@ -401,19 +456,17 @@ partial class MahaiaXehetasunakForm
         pnlEskaeraInfoBar.Controls.Add(lblLerroLaburpena);
         pnlEskaeraInfoBar.Controls.Add(lblEskaeraInfo);
         pnlEskaeraInfoBar.Dock = DockStyle.Top;
-        pnlEskaeraInfoBar.Location = new Point(24, 76);
         pnlEskaeraInfoBar.Name = "pnlEskaeraInfoBar";
-        pnlEskaeraInfoBar.Size = new Size(790, 52);
+        pnlEskaeraInfoBar.Size = new Size(790, 48);
         pnlEskaeraInfoBar.TabIndex = 1;
         // 
         // lblLerroLaburpena
         // 
+        lblLerroLaburpena.AutoSize = true;
         lblLerroLaburpena.Dock = DockStyle.Right;
         lblLerroLaburpena.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
         lblLerroLaburpena.ForeColor = Color.FromArgb(100, 116, 139);
-        lblLerroLaburpena.Location = new Point(430, 0);
         lblLerroLaburpena.Name = "lblLerroLaburpena";
-        lblLerroLaburpena.Size = new Size(360, 52);
         lblLerroLaburpena.TabIndex = 1;
         lblLerroLaburpena.Text = "3 plater (1 Zai · 2 Martxan · 0 Eginda)";
         lblLerroLaburpena.TextAlign = ContentAlignment.MiddleRight;
@@ -424,9 +477,7 @@ partial class MahaiaXehetasunakForm
         lblEskaeraInfo.Dock = DockStyle.Fill;
         lblEskaeraInfo.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
         lblEskaeraInfo.ForeColor = Color.FromArgb(30, 41, 59);
-        lblEskaeraInfo.Location = new Point(0, 0);
         lblEskaeraInfo.Name = "lblEskaeraInfo";
-        lblEskaeraInfo.Size = new Size(430, 52);
         lblEskaeraInfo.TabIndex = 0;
         lblEskaeraInfo.Text = "1. Kontua: Eskaera #1 · Egoera: Sukaldean";
         lblEskaeraInfo.TextAlign = ContentAlignment.MiddleLeft;
@@ -437,61 +488,73 @@ partial class MahaiaXehetasunakForm
         pnlKontuakGoiburua.BackColor = Color.White;
         pnlKontuakGoiburua.Controls.Add(flowKontuFitxak);
         pnlKontuakGoiburua.Dock = DockStyle.Top;
-        pnlKontuakGoiburua.Location = new Point(24, 16);
         pnlKontuakGoiburua.Name = "pnlKontuakGoiburua";
         pnlKontuakGoiburua.Padding = new Padding(6, 4, 6, 4);
-        pnlKontuakGoiburua.Size = new Size(790, 60);
+        pnlKontuakGoiburua.Size = new Size(790, 56);
         pnlKontuakGoiburua.TabIndex = 0;
         // 
         // flowKontuFitxak
         // 
         flowKontuFitxak.AutoScroll = true;
         flowKontuFitxak.Dock = DockStyle.Fill;
-        flowKontuFitxak.Location = new Point(6, 4);
         flowKontuFitxak.Name = "flowKontuFitxak";
-        flowKontuFitxak.Size = new Size(778, 52);
         flowKontuFitxak.TabIndex = 0;
         flowKontuFitxak.WrapContents = false;
         // 
-        // MahaiaXehetasunakForm (Responsive, Maximized, MinimumSize 800x500)
+        // MahaiaXehetasunakForm
         // 
-        AutoScaleMode = AutoScaleMode.None;
+        AutoScaleDimensions = new SizeF(96F, 96F);
+        AutoScaleMode = AutoScaleMode.Dpi;
         BackColor = Color.FromArgb(241, 245, 249);
         ClientSize = new Size(1280, 800);
-        Controls.Add(pnlEzkerra);
-        Controls.Add(pnlEskuina);
+        Controls.Add(splitMain);
         Controls.Add(pnlTopBar);
         FormBorderStyle = FormBorderStyle.Sizable;
         MaximizeBox = true;
         MinimizeBox = true;
-        MinimumSize = new Size(800, 500);
+        MinimumSize = new Size(920, 600);
         Name = "MahaiaXehetasunakForm";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "T1 Jatetxea - Mahaiaren Xehetasunak";
         WindowState = FormWindowState.Maximized;
         pnlTopBar.ResumeLayout(false);
+        tblTopBar.ResumeLayout(false);
+        tblTopBar.PerformLayout();
         pnlEgoeraChanger.ResumeLayout(false);
+        pnlEgoeraChanger.PerformLayout();
+        splitMain.Panel1.ResumeLayout(false);
+        splitMain.Panel2.ResumeLayout(false);
+        ((System.ComponentModel.ISupportInitialize)splitMain).EndInit();
+        splitMain.ResumeLayout(false);
         pnlEskuina.ResumeLayout(false);
         pnlSummaryCard.ResumeLayout(false);
+        tblSummary.ResumeLayout(false);
+        tblSummary.PerformLayout();
         pnlActions.ResumeLayout(false);
+        pnlActions.PerformLayout();
+        tblActions.ResumeLayout(false);
         pnlEzkerra.ResumeLayout(false);
         pnlTicketCard.ResumeLayout(false);
         pnlEskaeraInfoBar.ResumeLayout(false);
+        pnlEskaeraInfoBar.PerformLayout();
         pnlKontuakGoiburua.ResumeLayout(false);
         ResumeLayout(false);
     }
 
     private Panel pnlTopBar;
+    private TableLayoutPanel tblTopBar;
     private Button btnAtzera;
     private Label lblMahaiaTit;
     private Label lblZerbitzaria;
-    private Panel pnlEgoeraChanger;
+    private FlowLayoutPanel pnlEgoeraChanger;
     private Label lblEgoeraEtiketa;
     private Button btnEgoeraLibre;
     private Button btnEgoeraOkupatuta;
     private Button btnEgoeraGarbitzen;
+    private SplitContainer splitMain;
     private Panel pnlEskuina;
     private Panel pnlSummaryCard;
+    private TableLayoutPanel tblSummary;
     private Label lblSummaryTitle;
     private Panel pnlDividerSummary;
     private Label lblAzpitotala;
@@ -499,6 +562,7 @@ partial class MahaiaXehetasunakForm
     private Label lblGuztira;
     private Label lblEgoeraOrokorra;
     private Panel pnlActions;
+    private TableLayoutPanel tblActions;
     private Button btnSukalderaBidali;
     private Button btnGehituEskaera;
     private Button btnGehituKontua;

@@ -21,6 +21,15 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
     private bool _eragiketanAri = false; // Eragiketa bat (bidali, kobratu, etab.) martxan dagoenean true
     private readonly List<(Panel Card, Button BtnZerbitzatu, EskaeraLerroaDto Lerro)> _egindaControls = new();
 
+    private static readonly HashSet<string> EdariKategoriak = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Edariak", "Barra", "Urak", "Freskagarriak", "Garagardoak", "Sagardoak",
+        "Ardoak", "Kafeak", "Infusioak", "Likoreak", "Konbinatuak", "Koktailak"
+    };
+
+    private static bool IsEdaria(string? kategoria) =>
+        !string.IsNullOrWhiteSpace(kategoria) && EdariKategoriak.Contains(kategoria.Trim());
+
     /// <summary>
     /// Visual Studio WinForms Designer-erako eraikitzailea
     /// </summary>
@@ -73,6 +82,26 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
         Theme.StyleButton(btnGehituEskaera, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 10, fontSize: 10.5f);
         Theme.StyleButton(btnGehituKontua, Theme.MarbleWhite, Theme.Success, Theme.WarmTaupe, radius: 10, fontSize: 10f);
         Theme.StyleButton(btnAldatuMahaiaz, Theme.StoneMist, Theme.WarmSlate, Theme.WarmTaupe, radius: 10, fontSize: 10f);
+        pnlTopBar.AutoSize = true;
+        pnlTopBar.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        pnlTopBar.MinimumSize = new Size(0, 88);
+        pnlTopBar.Padding = new Padding(16, 14, 16, 14);
+        tblTopBar.AutoSize = true;
+        tblTopBar.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        tblTopBar.RowStyles[0] = new RowStyle(SizeType.AutoSize);
+        pnlEgoeraChanger.AutoSize = true;
+        pnlEgoeraChanger.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnAtzera.AutoSize = true;
+        btnAtzera.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnAtzera.MinimumSize = new Size(100, 40);
+        btnAtzera.Padding = new Padding(14, 6, 14, 6);
+        foreach (var b in new[] { btnEgoeraLibre, btnEgoeraOkupatuta, btnEgoeraGarbitzen })
+        {
+            b.AutoSize = true;
+            b.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            b.MinimumSize = new Size(92, 40);
+            b.Padding = new Padding(12, 6, 12, 6);
+        }
         Theme.ApplyRoundedRegion(btnSukalderaBidali, 10);
         Theme.ApplyRoundedRegion(btnKontuaEskatu, 10);
         Theme.ApplyRoundedRegion(btnEgoeraLibre, 10);
@@ -126,109 +155,43 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
 
         Load += async (s, e) =>
         {
-            EgokituResponsiveDiseinua();
+            EgokituSplitMain();
             await KargatuDatuakAsync();
             _autoRefreshTimer.Start();
             _pulseTimer.Start();
         };
 
-        Resize += (s, e) => EgokituResponsiveDiseinua();
+        Resize += (s, e) =>
+        {
+            EgokituSplitMain();
+            lblZerbitzaria.Visible = ClientSize.Width >= 1040;
+            lblEgoeraEtiketa.Visible = ClientSize.Width >= 980;
+            lblLerroLaburpena.Visible = ClientSize.Width >= 960;
+        };
         pnlTicketLines.Resize += (s, e) => EgokituLerroTxartelak();
 
         Theme.AttachMainFormDpiAdaptation(this, () =>
         {
-            EgokituResponsiveDiseinua();
+            EgokituSplitMain();
             EgokituLerroTxartelak();
         });
     }
 
-    private void EgokituResponsiveDiseinua()
+    private void EgokituSplitMain()
     {
-        int S(int px) => Theme.S(this, px);
-        bool estua = ClientSize.Width < S(1080);
-        bool osoEstua = ClientSize.Width < S(920);
+        int w = splitMain.Width;
+        if (w <= splitMain.SplitterWidth + 40) return;
 
-        // 1. Goiko barra: DPI-rekin eskalatuta, gainjarpenik gabe
-        pnlTopBar.Height = ClientSize.Height < S(580) ? S(68) : S(84);
-        int yCenter = (pnlTopBar.Height - S(42)) / 2;
+        int min1 = Math.Min(480, Math.Max(220, w / 3));
+        int min2 = Math.Min(320, Math.Max(200, w / 3));
+        if (w <= min1 + min2 + splitMain.SplitterWidth + 10) return;
 
-        btnAtzera.SetBounds(S(16), yCenter, osoEstua ? S(112) : S(142), S(42));
-
-        lblMahaiaTit.Text = osoEstua ? $"MAHAIA {_mahaia.Zenbakia}" : $"T1 JATETXEA · MAHAIA {_mahaia.Zenbakia}";
-        lblMahaiaTit.Font = Theme.DisplayFont(this, osoEstua ? 12.5f : 14.5f);
-        lblMahaiaTit.SetBounds(btnAtzera.Right + S(12), yCenter, osoEstua ? S(165) : S(360), S(42));
-
-        int btnH = S(40);
-        int gap = S(8);
-        if (estua)
-        {
-            lblEgoeraEtiketa.Visible = !osoEstua;
-            int lblW = osoEstua ? 0 : S(62);
-            int wLib = S(92);
-            int wOku = S(110);
-            int wGar = S(114);
-            int totalW = lblW + wLib + wOku + wGar + gap * 3;
-            pnlEgoeraChanger.Size = new Size(totalW, S(48));
-            if (lblEgoeraEtiketa.Visible) lblEgoeraEtiketa.SetBounds(0, S(4), lblW, btnH);
-            btnEgoeraLibre.SetBounds(lblW, S(4), wLib, btnH);
-            btnEgoeraOkupatuta.SetBounds(btnEgoeraLibre.Right + gap, S(4), wOku, btnH);
-            btnEgoeraGarbitzen.SetBounds(btnEgoeraOkupatuta.Right + gap, S(4), wGar, btnH);
-            pnlEgoeraChanger.Location = new Point(pnlTopBar.Width - pnlEgoeraChanger.Width - S(16), (pnlTopBar.Height - pnlEgoeraChanger.Height) / 2);
-
-            lblZerbitzaria.Visible = !osoEstua && (pnlEgoeraChanger.Left - lblMahaiaTit.Right > S(160));
-            if (lblZerbitzaria.Visible)
-            {
-                lblZerbitzaria.SetBounds(lblMahaiaTit.Right + S(8), yCenter, pnlEgoeraChanger.Left - lblMahaiaTit.Right - S(16), S(42));
-            }
-        }
-        else
-        {
-            lblEgoeraEtiketa.Visible = true;
-            int lblW = S(68);
-            int wLib = S(104);
-            int wOku = S(122);
-            int wGar = S(126);
-            int totalW = lblW + wLib + wOku + wGar + gap * 3;
-            pnlEgoeraChanger.Size = new Size(totalW, S(50));
-            lblEgoeraEtiketa.SetBounds(0, S(5), lblW, btnH);
-            btnEgoeraLibre.SetBounds(lblW, S(5), wLib, btnH);
-            btnEgoeraOkupatuta.SetBounds(btnEgoeraLibre.Right + gap, S(5), wOku, btnH);
-            btnEgoeraGarbitzen.SetBounds(btnEgoeraOkupatuta.Right + gap, S(5), wGar, btnH);
-            pnlEgoeraChanger.Location = new Point(pnlTopBar.Width - pnlEgoeraChanger.Width - S(18), (pnlTopBar.Height - pnlEgoeraChanger.Height) / 2);
-
-            lblZerbitzaria.Visible = true;
-            int zLeft = lblMahaiaTit.Right + S(10);
-            lblZerbitzaria.SetBounds(zLeft, yCenter, Math.Max(S(140), pnlEgoeraChanger.Left - zLeft - S(16)), S(42));
-        }
-
-        // 2. Eskuineko panelaren zabalera eta barruko txartel/botoien DPI geometria
-        pnlEskuina.Width = osoEstua ? S(310) : (estua ? S(360) : S(430));
-        pnlEskuina.Padding = new Padding(S(14), S(16), S(20), S(16));
-        pnlEzkerra.Padding = osoEstua ? new Padding(S(12), S(10), S(8), S(12)) : new Padding(S(24), S(16), S(16), S(20));
-        lblLerroLaburpena.Visible = ClientSize.Width >= S(900);
-
-        int sumW = Math.Max(S(260), pnlEskuina.ClientSize.Width - pnlEskuina.Padding.Horizontal);
-        pnlSummaryCard.Height = S(226);
-        int padS = S(18);
-        lblSummaryTitle.SetBounds(padS, S(14), sumW - padS * 2, S(28));
-        pnlDividerSummary.SetBounds(padS, S(44), sumW - padS * 2, 1);
-        lblAzpitotala.SetBounds(padS, S(54), sumW - padS * 2, S(26));
-        lblBez.SetBounds(padS, S(84), sumW - padS * 2, S(26));
-        lblGuztira.SetBounds(padS, S(118), sumW - padS * 2, S(42));
-        lblEgoeraOrokorra.SetBounds(padS, S(170), sumW - padS * 2, S(38));
-
-        int actY = S(12);
-        int actH = S(50);
-        int actGap = S(10);
-        Button[] actBtns = { btnSukalderaBidali, btnGehituEskaera, btnGehituKontua, btnKontuaEskatu, btnAldatuMahaiaz };
-        foreach (var b in actBtns)
-        {
-            b.SetBounds(0, actY, sumW, actH);
-            actY += actH + actGap;
-        }
-
-        // 3. Ezkerreko lerro-txartelen zabalera eguneratu
-        EgokituLerroTxartelak();
+        splitMain.Panel1MinSize = 0;
+        splitMain.Panel2MinSize = 0;
+        int target = Math.Clamp(w - Theme.S(this, 360), min1, w - min2 - splitMain.SplitterWidth);
+        splitMain.SplitterDistance = target;
+        splitMain.Panel1MinSize = min1;
+        splitMain.Panel2MinSize = min2;
     }
 
     private void EgokituLerroTxartelak()
@@ -527,15 +490,16 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
         var eskaera = _eskaerak[_hautatutakoEskaeraIndex];
         int targetWidth = pnlTicketLines.ClientSize.Width > 100 ? pnlTicketLines.ClientSize.Width - 16 : 740;
 
-        // 1. Egoera eta Laburpena
+        // 1. Egoera eta Laburpena (edariak ez dira sukaldera bidaltzeko kontatzen)
         int guztiraKop = eskaera.Lerroak.Sum(l => l.Kantitatea);
-        int zaiKop = eskaera.Lerroak.Where(l => NormalizatuEgoera(l.Egoera) == "Zai").Sum(l => l.Kantitatea);
+        int zaiKop = eskaera.Lerroak.Where(l => !IsEdaria(l.Kategoria) && NormalizatuEgoera(l.Egoera) == "Zai").Sum(l => l.Kantitatea);
+        int edariZaiKop = eskaera.Lerroak.Where(l => IsEdaria(l.Kategoria) && NormalizatuEgoera(l.Egoera) == "Zai").Sum(l => l.Kantitatea);
         int martxanKop = eskaera.Lerroak.Where(l => NormalizatuEgoera(l.Egoera) == "Martxan").Sum(l => l.Kantitatea);
         int egindaKop = eskaera.Lerroak.Where(l => NormalizatuEgoera(l.Egoera) == "Eginda").Sum(l => l.Kantitatea);
         int zerbitzatuaKop = eskaera.Lerroak.Where(l => NormalizatuEgoera(l.Egoera) == "Zerbitzatua").Sum(l => l.Kantitatea);
 
         lblEskaeraInfo.Text = $"{_hautatutakoEskaeraIndex + 1}. Kontua: Eskaera #{eskaera.Id} · Egoera: {eskaera.Egoera}";
-        lblLerroLaburpena.Text = $"{guztiraKop} plater ({zaiKop} Zai · {martxanKop} Martxan · {egindaKop} Eginda · {zerbitzatuaKop} Zerbitzatuta)";
+        lblLerroLaburpena.Text = $"{guztiraKop} produktu ({zaiKop} Sukaldera Zai · {martxanKop} Martxan · {egindaKop} Eginda · {zerbitzatuaKop} Zerbitzatuta)";
 
         // 2. Kaxa eta Botoiaren Egoera
         decimal subtotal = Math.Round(eskaera.Guztira / 1.10m, 2);
@@ -646,6 +610,14 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
             lblEgoeraOrokorra.Text = $"{martxanKop} plater sukaldean prestatzen ari dira";
             lblEgoeraOrokorra.ForeColor = Color.FromArgb(29, 78, 216);
             btnSukalderaBidali.Text = "SUKALDEAN MARTXAN...";
+            btnSukalderaBidali.BackColor = Color.FromArgb(71, 85, 105); // Grisa
+            btnSukalderaBidali.Enabled = false;
+        }
+        else if (edariZaiKop > 0)
+        {
+            lblEgoeraOrokorra.Text = $"Edariak barratik zerbitzatzen dira ({edariZaiKop} edari; sukaldera bidaltzeko platerik ez)";
+            lblEgoeraOrokorra.ForeColor = Color.FromArgb(100, 116, 139);
+            btnSukalderaBidali.Text = "SUKALDEKO PLATERIK EZ";
             btnSukalderaBidali.BackColor = Color.FromArgb(71, 85, 105); // Grisa
             btnSukalderaBidali.Enabled = false;
         }
@@ -1045,7 +1017,7 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
         try
         {
         var eskaera = _eskaerak[_hautatutakoEskaeraIndex];
-        var zaiLerroak = eskaera.Lerroak.Where(l => NormalizatuEgoera(l.Egoera) == "Zai").ToList();
+        var zaiLerroak = eskaera.Lerroak.Where(l => !IsEdaria(l.Kategoria) && NormalizatuEgoera(l.Egoera) == "Zai").ToList();
         var egindaLerroak = eskaera.Lerroak.Where(l => NormalizatuEgoera(l.Egoera) == "Eginda").ToList();
 
         if (zaiLerroak.Count > 0)
@@ -1059,13 +1031,7 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
             // 2. Tokiko memoriako lerroak 'Martxan' jarri feedback azkarra emateko (sukaldeko platerak soilik)
             foreach (var l in zaiLerroak)
             {
-                bool isEdaria = l.Kategoria.Equals("Edariak", StringComparison.OrdinalIgnoreCase) ||
-                                l.Kategoria.Equals("Kafeak", StringComparison.OrdinalIgnoreCase) ||
-                                l.Kategoria.Equals("Barra", StringComparison.OrdinalIgnoreCase);
-                if (!isEdaria)
-                {
-                    l.Egoera = "Sukaldean";
-                }
+                l.Egoera = "Sukaldean";
             }
             eskaera.Egoera = "Sukaldean";
             _mahaia.Egoera = "Okupatuta";
