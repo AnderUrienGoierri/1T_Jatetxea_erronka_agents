@@ -57,11 +57,14 @@ public sealed class TxataForm : BaseTpvForm
         _api = (api as ApiService) ?? new ApiService();
 
         Text = $"T1 Jatetxea · Barne Txata TCP ({_langilea.Izena})";
+        AutoScaleDimensions = new SizeF(96F, 96F);
+        AutoScaleMode = AutoScaleMode.Dpi;
         FormBorderStyle = FormBorderStyle.Sizable;
+        MinimumSize = new Size(640, 480);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = Theme.WarmLinen;
 
-        _pnlTop = new Panel { Dock = DockStyle.Top, BackColor = Theme.MarbleWhite };
+        _pnlTop = new Panel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, 74), Padding = new Padding(18, 12, 18, 12), BackColor = Theme.MarbleWhite };
         _pnlTop.Paint += (_, e) =>
         {
             using var pen = new Pen(Theme.WarmTaupe, 1.2f);
@@ -73,7 +76,9 @@ public sealed class TxataForm : BaseTpvForm
             Text = "BARNE TXATA (TCP)",
             Font = Theme.DisplayFont(14f),
             ForeColor = Theme.ChiantiPrimary,
-            AutoSize = true
+            Anchor = AnchorStyles.Left,
+            AutoSize = true,
+            Margin = new Padding(0, 0, 12, 0)
         };
 
         _lblStatusBadge = new Label
@@ -83,13 +88,18 @@ public sealed class TxataForm : BaseTpvForm
             ForeColor = Theme.Warning,
             BackColor = Theme.WarningBg,
             TextAlign = ContentAlignment.MiddleCenter,
+            Anchor = AnchorStyles.Left,
+            Padding = new Padding(10, 5, 10, 5),
             AutoSize = true
         };
 
         _cmbGela = new ComboBox
         {
             DropDownStyle = ComboBoxStyle.DropDownList,
-            Font = Theme.BodyFont(9.5f, bold: true)
+            Font = Theme.BodyFont(9.5f, bold: true),
+            Anchor = AnchorStyles.Right,
+            Width = 260,
+            Margin = new Padding(12, 0, 10, 0)
         };
         BerreraikiGelaKonboa();
         _cmbGela.SelectedIndexChanged += async (_, _) =>
@@ -106,20 +116,37 @@ public sealed class TxataForm : BaseTpvForm
         _btnItxi = new Button
         {
             Text = "Itxi",
-            AutoSize = false,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            MinimumSize = new Size(104, 42),
+            Anchor = AnchorStyles.Right,
+            Margin = new Padding(0),
             TextImageRelation = TextImageRelation.ImageBeforeText,
             ImageAlign = ContentAlignment.MiddleCenter,
             TextAlign = ContentAlignment.MiddleCenter
         };
         Theme.StyleButton(_btnItxi, Theme.StoneMist, Theme.EspressoInk, Theme.WarmTaupe, radius: 10, fontSize: 9.5f);
+        _btnItxi.Padding = new Padding(12, 6, 12, 6);
         _btnItxi.Click += (_, _) => Close();
 
-        _pnlTop.Controls.Add(_lblTitle);
-        _pnlTop.Controls.Add(_lblStatusBadge);
-        _pnlTop.Controls.Add(_cmbGela);
-        _pnlTop.Controls.Add(_btnItxi);
+        var tblTop = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 4,
+            RowCount = 1
+        };
+        tblTop.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        tblTop.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        tblTop.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        tblTop.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        tblTop.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tblTop.Controls.Add(_lblTitle, 0, 0);
+        tblTop.Controls.Add(_lblStatusBadge, 1, 0);
+        tblTop.Controls.Add(_cmbGela, 2, 0);
+        tblTop.Controls.Add(_btnItxi, 3, 0);
+        _pnlTop.Controls.Add(tblTop);
 
-        _pnlCenter = new Panel { Dock = DockStyle.Fill, BackColor = Theme.WarmLinen };
+        _pnlCenter = new Panel { Dock = DockStyle.Fill, Padding = new Padding(18, 14, 18, 14), BackColor = Theme.WarmLinen };
         _rtbMessages = new RichTextBox
         {
             Dock = DockStyle.Fill,
@@ -132,7 +159,7 @@ public sealed class TxataForm : BaseTpvForm
         };
         _pnlCenter.Controls.Add(_rtbMessages);
 
-        _pnlBottom = new Panel { Dock = DockStyle.Bottom, BackColor = Theme.MarbleWhite };
+        _pnlBottom = new Panel { Dock = DockStyle.Bottom, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, 104), Padding = new Padding(18, 12, 18, 10), BackColor = Theme.MarbleWhite };
         _pnlBottom.Paint += (_, e) =>
         {
             using var pen = new Pen(Theme.WarmTaupe, 1.2f);
@@ -141,7 +168,9 @@ public sealed class TxataForm : BaseTpvForm
 
         _txtMessage = new TextBox
         {
+            Dock = DockStyle.Fill,
             Font = Theme.BodyFont(10.5f, bold: false),
+            Margin = new Padding(0, 4, 12, 4),
             PlaceholderText = "Idatzi mezua eta sakatu Enter edo Bidali..."
         };
         _txtMessage.KeyDown += async (_, e) =>
@@ -156,12 +185,17 @@ public sealed class TxataForm : BaseTpvForm
         _btnBidali = new Button
         {
             Text = "Bidali",
-            AutoSize = false,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            MinimumSize = new Size(124, 42),
+            Anchor = AnchorStyles.Right,
+            Margin = new Padding(0),
             TextImageRelation = TextImageRelation.ImageBeforeText,
             ImageAlign = ContentAlignment.MiddleCenter,
             TextAlign = ContentAlignment.MiddleCenter
         };
         Theme.StyleButton(_btnBidali, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 10, fontSize: 9.5f);
+        _btnBidali.Padding = new Padding(14, 6, 14, 6);
         _btnBidali.Click += async (_, _) => await BidaliMezuaAsync();
 
         _lblInfo = new Label
@@ -169,90 +203,45 @@ public sealed class TxataForm : BaseTpvForm
             Text = "TCP Socket zerbitzarira konektatzen...",
             Font = Theme.BodyFont(8.5f, bold: false),
             ForeColor = Theme.WarmSlate,
-            AutoSize = false,
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 6, 0, 0),
             TextAlign = ContentAlignment.MiddleLeft
         };
 
-        _pnlBottom.Controls.Add(_txtMessage);
-        _pnlBottom.Controls.Add(_btnBidali);
-        _pnlBottom.Controls.Add(_lblInfo);
+        var tblBottom = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 2
+        };
+        tblBottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        tblBottom.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        tblBottom.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tblBottom.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tblBottom.Controls.Add(_txtMessage, 0, 0);
+        tblBottom.Controls.Add(_btnBidali, 1, 0);
+        tblBottom.SetColumnSpan(_lblInfo, 2);
+        tblBottom.Controls.Add(_lblInfo, 0, 1);
+        _pnlBottom.Controls.Add(tblBottom);
 
         Controls.Add(_pnlCenter);
         Controls.Add(_pnlBottom);
         Controls.Add(_pnlTop);
 
         AplikatuGaiKomuna();
-        ClientSize = new Size(Theme.S(this, 960), Theme.S(this, 660));
+        ClientSize = new Size(960, 660);
         AktibatuDpiEgokitzapena(640, 480);
 
-        Resize += (_, _) => EgokituResponsiveDiseinua();
         Load += async (_, _) =>
         {
-            EgokituResponsiveDiseinua();
+            EguneratuBotoiIkonoak();
             await KonektatuTcpAsync();
         };
 
         FormClosed += (_, _) => DeskonektatuTcp();
     }
 
-    public override void EgokituDpiAldaketan() => EgokituResponsiveDiseinua();
-
-    private void EgokituResponsiveDiseinua()
-    {
-        int S(int px) => Theme.S(this, px);
-        int padX = S(18);
-        int gap = S(12);
-
-        _lblStatusBadge.Padding = new Padding(S(10), S(5), S(10), S(5));
-        _btnItxi.Size = new Size(S(96), S(40));
-        _btnItxi.Padding = new Padding(S(6), 0, S(6), 0);
-        _cmbGela.Width = S(280);
-        EguneratuBotoiIkonoak();
-
-        int wTop = Math.Max(S(400), _pnlTop.ClientSize.Width);
-        int itxiX = wTop - padX - _btnItxi.Width;
-        int cmbX = itxiX - gap - _cmbGela.Width;
-        int badgeRightNeeded = padX + _lblTitle.PreferredWidth + S(14) + _lblStatusBadge.PreferredWidth + S(16);
-        bool biLerro = badgeRightNeeded > cmbX;
-
-        if (!biLerro)
-        {
-            _pnlTop.Height = S(74);
-            int yMid = _pnlTop.Height / 2;
-            _lblTitle.Location = new Point(padX, yMid - (_lblTitle.Height / 2));
-            _lblStatusBadge.Location = new Point(_lblTitle.Right + S(14), yMid - (_lblStatusBadge.Height / 2));
-            _btnItxi.Location = new Point(itxiX, yMid - (_btnItxi.Height / 2));
-            _cmbGela.Location = new Point(cmbX, yMid - (_cmbGela.Height / 2));
-        }
-        else
-        {
-            _pnlTop.Height = S(116);
-            int yRow1 = S(14);
-            _lblTitle.Location = new Point(padX, yRow1);
-            _lblStatusBadge.Location = new Point(_lblTitle.Right + S(12), yRow1 + ((_lblTitle.Height - _lblStatusBadge.Height) / 2));
-            int yRow2 = S(62);
-            _btnItxi.Location = new Point(itxiX, yRow2);
-            _cmbGela.Location = new Point(cmbX, yRow2 + ((_btnItxi.Height - _cmbGela.Height) / 2));
-        }
-
-        _pnlCenter.Padding = new Padding(padX, S(14), padX, S(14));
-
-        int btnW = S(118);
-        int btnH = S(40);
-        _btnBidali.Size = new Size(btnW, btnH);
-        _btnBidali.Padding = new Padding(S(6), 0, S(6), 0);
-        _pnlBottom.Height = S(104);
-
-        int wBot = Math.Max(S(400), _pnlBottom.ClientSize.Width);
-        int bidaliX = wBot - padX - btnW;
-        int yInputRow = S(14);
-        _btnBidali.Location = new Point(bidaliX, yInputRow);
-        _txtMessage.Location = new Point(padX, yInputRow + ((btnH - _txtMessage.Height) / 2));
-        _txtMessage.Width = Math.Max(S(180), bidaliX - padX - gap);
-
-        _lblInfo.Location = new Point(padX, yInputRow + btnH + S(8));
-        _lblInfo.Size = new Size(Math.Max(S(200), wBot - (padX * 2)), S(26));
-    }
+    public override void EgokituDpiAldaketan() => EguneratuBotoiIkonoak();
 
     private string EbatziTxatHosta()
     {
@@ -564,6 +553,15 @@ public sealed class TxataForm : BaseTpvForm
         }
         if (_cmbGela.Items.Count > 0)
         {
+            int maxDropW = _cmbGela.Width;
+            foreach (var obj in _cmbGela.Items)
+            {
+                string txt = obj?.ToString() ?? "";
+                int w = TextRenderer.MeasureText(txt, _cmbGela.Font).Width + SystemInformation.VerticalScrollBarWidth + 24;
+                if (w > maxDropW) maxDropW = w;
+            }
+            _cmbGela.DropDownWidth = maxDropW;
+
             _cmbGela.SelectedIndex = idx;
             if (_cmbGela.SelectedItem is RoomItem sel)
             {
