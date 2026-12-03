@@ -17,16 +17,16 @@
     <padding>
         <Insets top="2" right="2" bottom="2" left="2"/>
     </padding>
-    <HBox alignment="CENTER_LEFT" spacing="14">
+    <HBox alignment="CENTER_LEFT" spacing="10">
         <VBox spacing="4" HBox.hgrow="ALWAYS">
-            <Label text="Barne Txata (Gerentea ↔ TPV)" styleClass="page-title"/>
-            <Label text="Komunikatu denbora errealean jangelako, barrako eta sukaldeko langileekin."
+            <Label text="Barne Txata (Gerentea ↔ Langileak)" styleClass="page-title"/>
+            <Label text="Komunikatu denbora errealean talde guztiekin eta langile bakoitzarekin (TCP :5555)."
                    styleClass="muted-text"/>
         </VBox>
-        <Label fx:id="chatStatusLabel" text="Egiaztatzen..." styleClass="status-warning"/>
-        <ComboBox fx:id="roomCombo" prefWidth="230"/>
-        <Button text="Berritu" onAction="#refresh" styleClass="secondary-button"/>
-        <Button text="Ireki Txat Osoa (TCP :5555)" onAction="#openSocketChat" styleClass="primary-button"/>
+        <Label fx:id="chatStatusLabel" text="Egiaztatzen..." styleClass="status-warning" minWidth="130"/>
+        <ComboBox fx:id="roomCombo" prefWidth="250" minWidth="220"/>
+        <Button text="Berritu" onAction="#refresh" styleClass="secondary-button" minWidth="85"/>
+        <Button text="Txat Osoa (TCP :5555)" onAction="#openSocketChat" styleClass="primary-button" minWidth="165"/>
     </HBox>
     <VBox spacing="12" styleClass="card" VBox.vgrow="ALWAYS">
         <Label text="Mezuen elkarrizketa" styleClass="section-title"/>
