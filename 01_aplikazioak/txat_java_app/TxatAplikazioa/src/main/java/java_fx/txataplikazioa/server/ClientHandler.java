@@ -186,6 +186,10 @@ public class ClientHandler implements Runnable {
         if (roomId.startsWith("DM:")) {
             return true;
         }
+        if (mode == AppMode.JATETXEA_1T) {
+            Department dept = Department.fromCode(roomId);
+            return dept != null && dept != Department.PUBLIKOA;
+        }
         return allowedRooms.contains(roomId);
     }
 

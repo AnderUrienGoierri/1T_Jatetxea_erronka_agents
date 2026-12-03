@@ -1,3 +1,4 @@
+using System.Drawing.Drawing2D;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
@@ -37,15 +38,17 @@ public sealed class TxataForm : BaseTpvForm
 
     private bool _txataBaimenduta;
     private string _unekoGela = "OROKORRA";
+    private string? _unekoPeerUserId;
+    private readonly List<UserEntry> _langileZerrenda = new();
     private readonly Dictionary<string, List<(string SenderId, string SenderName, string Role, string Time, string Content, bool System)>> _roomMessages = new();
 
     private static readonly (string Code, string Label)[] DefaultRooms =
     {
-        ("OROKORRA", "Talde Orokorra"),
-        ("ZERBITZARIAK", "Zerbitzariak (Jantokia + Barra)"),
-        ("SUKALDARIAK", "Sukaldariak"),
-        ("BILTEGIKOAK", "Biltegikoak"),
-        ("ADMIN_KUDEATZAILEAK", "Admin / Kudeatzaileak")
+        ("OROKORRA", "# Talde Orokorra"),
+        ("ADMIN_KUDEATZAILEAK", "# Admin / Kudeatzaileak"),
+        ("ZERBITZARIAK", "# Zerbitzariak (Barra + Jantokia)"),
+        ("SUKALDARIAK", "# Sukaldariak"),
+        ("BILTEGIKOAK", "# Biltegikoak")
     };
 
     public TxataForm(LangileaDto langilea, IApiService api)
@@ -88,22 +91,26 @@ public sealed class TxataForm : BaseTpvForm
             DropDownStyle = ComboBoxStyle.DropDownList,
             Font = Theme.BodyFont(9.5f, bold: true)
         };
-        foreach (var r in DefaultRooms)
-        {
-            _cmbGela.Items.Add(new RoomItem(r.Code, r.Label));
-        }
-        _cmbGela.SelectedIndex = 0;
+        BerreraikiGelaKonboa();
         _cmbGela.SelectedIndexChanged += async (_, _) =>
         {
             if (_cmbGela.SelectedItem is RoomItem item)
             {
                 _unekoGela = item.Code;
+                _unekoPeerUserId = item.PeerUserId;
                 MarraztuUnekoGela();
                 await EskatuHistorialaAsync(_unekoGela);
             }
         };
 
-        _btnItxi = new Button { Text = "Itxi", AutoSize = false };
+        _btnItxi = new Button
+        {
+            Text = "Itxi",
+            AutoSize = false,
+            TextImageRelation = TextImageRelation.ImageBeforeText,
+            ImageAlign = ContentAlignment.MiddleCenter,
+            TextAlign = ContentAlignment.MiddleCenter
+        };
         Theme.StyleButton(_btnItxi, Theme.StoneMist, Theme.EspressoInk, Theme.WarmTaupe, radius: 10, fontSize: 9.5f);
         _btnItxi.Click += (_, _) => Close();
 
@@ -146,7 +153,14 @@ public sealed class TxataForm : BaseTpvForm
             }
         };
 
-        _btnBidali = new Button { Text = "Bidali", AutoSize = false };
+        _btnBidali = new Button
+        {
+            Text = "Bidali",
+            AutoSize = false,
+            TextImageRelation = TextImageRelation.ImageBeforeText,
+            ImageAlign = ContentAlignment.MiddleCenter,
+            TextAlign = ContentAlignment.MiddleCenter
+        };
         Theme.StyleButton(_btnBidali, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 10, fontSize: 9.5f);
         _btnBidali.Click += async (_, _) => await BidaliMezuaAsync();
 
@@ -190,8 +204,10 @@ public sealed class TxataForm : BaseTpvForm
         int gap = S(12);
 
         _lblStatusBadge.Padding = new Padding(S(10), S(5), S(10), S(5));
-        _btnItxi.Size = new Size(S(92), S(40));
-        _cmbGela.Width = S(220);
+        _btnItxi.Size = new Size(S(96), S(40));
+        _btnItxi.Padding = new Padding(S(6), 0, S(6), 0);
+        _cmbGela.Width = S(280);
+        EguneratuBotoiIkonoak();
 
         int wTop = Math.Max(S(400), _pnlTop.ClientSize.Width);
         int itxiX = wTop - padX - _btnItxi.Width;
@@ -221,9 +237,10 @@ public sealed class TxataForm : BaseTpvForm
 
         _pnlCenter.Padding = new Padding(padX, S(14), padX, S(14));
 
-        int btnW = S(116);
+        int btnW = S(118);
         int btnH = S(40);
         _btnBidali.Size = new Size(btnW, btnH);
+        _btnBidali.Padding = new Padding(S(6), 0, S(6), 0);
         _pnlBottom.Height = S(104);
 
         int wBot = Math.Max(S(400), _pnlBottom.ClientSize.Width);
@@ -329,19 +346,28 @@ public sealed class TxataForm : BaseTpvForm
         {
             case "AUTH_OK":
                 _txataBaimenduta = true;
-                if (root.TryGetProperty("allowedRooms", out var roomsEl) && roomsEl.ValueKind == JsonValueKind.Array)
-                {
-                    _cmbGela.Items.Clear();
-                    foreach (var r in roomsEl.EnumerateArray())
-                    {
-                        string code = r.GetString() ?? "OROKORRA";
-                        string label = DefaultRooms.FirstOrDefault(x => x.Code == code).Label ?? code;
-                        _cmbGela.Items.Add(new RoomItem(code, label));
-                    }
-                    if (_cmbGela.Items.Count > 0) _cmbGela.SelectedIndex = 0;
-                }
+                BerreraikiGelaKonboa();
                 EguneratuTxatEgoeraUi(true, $"Konektatuta TCP :5555 zerbitzarira ({_langilea.Izena})");
                 _ = EskatuHistorialaAsync(_unekoGela);
+                _ = KargatuLangileakFallbackAsync();
+                break;
+
+            case "USER_LIST":
+                if (root.TryGetProperty("users", out var usersEl) && usersEl.ValueKind == JsonValueKind.Array)
+                {
+                    _langileZerrenda.Clear();
+                    foreach (var u in usersEl.EnumerateArray())
+                    {
+                        string uid = u.TryGetProperty("id", out var idEl) ? idEl.GetString() ?? "" : "";
+                        if (string.IsNullOrWhiteSpace(uid)) continue;
+                        if (uid.Equals(_langilea.Erabiltzailea, StringComparison.OrdinalIgnoreCase)) continue;
+                        string name = u.TryGetProperty("displayName", out var dnEl) ? dnEl.GetString() ?? uid : uid;
+                        string role = u.TryGetProperty("role", out var rEl) ? rEl.GetString() ?? "" : "";
+                        bool online = u.TryGetProperty("online", out var onEl) && onEl.ValueKind == JsonValueKind.True;
+                        _langileZerrenda.Add(new UserEntry(uid, name, role, online));
+                    }
+                    BerreraikiGelaKonboa();
+                }
                 break;
 
             case "AUTH_ERROR":
@@ -365,6 +391,7 @@ public sealed class TxataForm : BaseTpvForm
                 break;
 
             case "MSG_GROUP":
+            case "MSG_PRIVATE":
                 string gRoom = root.TryGetProperty("roomId", out var grEl) ? grEl.GetString() ?? _unekoGela : _unekoGela;
                 if (!_roomMessages.TryGetValue(gRoom, out var gList))
                 {
@@ -473,12 +500,13 @@ public sealed class TxataForm : BaseTpvForm
         string testua = _txtMessage.Text.Trim();
         if (string.IsNullOrWhiteSpace(testua)) return;
 
+        bool daPribatua = _unekoGela.StartsWith("DM:", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(_unekoPeerUserId);
         await BidaliPaketeaAsync(new
         {
-            type = "MSG_GROUP",
+            type = daPribatua ? "MSG_PRIVATE" : "MSG_GROUP",
             mode = "JATETXEA_1T",
             roomId = _unekoGela,
-            targetId = _unekoGela,
+            targetId = daPribatua ? _unekoPeerUserId! : _unekoGela,
             content = testua
         });
         _txtMessage.Clear();
@@ -508,7 +536,128 @@ public sealed class TxataForm : BaseTpvForm
         try { _tcp?.Close(); } catch { }
     }
 
-    private sealed record RoomItem(string Code, string Label)
+    private void BerreraikiGelaKonboa()
+    {
+        string prev = _unekoGela;
+        _cmbGela.Items.Clear();
+        foreach (var r in DefaultRooms)
+        {
+            _cmbGela.Items.Add(new RoomItem(r.Code, r.Label, false, null));
+        }
+
+        foreach (var u in _langileZerrenda.OrderByDescending(x => x.Online).ThenBy(x => x.DisplayName))
+        {
+            string dmRoom = BuildPrivateRoomId(_langilea.Erabiltzailea, u.Id);
+            string egoera = u.Online ? "●" : "○";
+            string rola = string.IsNullOrWhiteSpace(u.Role) ? "" : $" ({u.Role})";
+            _cmbGela.Items.Add(new RoomItem(dmRoom, $"{egoera} {u.DisplayName}{rola}", true, u.Id));
+        }
+
+        int idx = 0;
+        for (int i = 0; i < _cmbGela.Items.Count; i++)
+        {
+            if (_cmbGela.Items[i] is RoomItem ri && ri.Code.Equals(prev, StringComparison.OrdinalIgnoreCase))
+            {
+                idx = i;
+                break;
+            }
+        }
+        if (_cmbGela.Items.Count > 0)
+        {
+            _cmbGela.SelectedIndex = idx;
+            if (_cmbGela.SelectedItem is RoomItem sel)
+            {
+                _unekoGela = sel.Code;
+                _unekoPeerUserId = sel.PeerUserId;
+            }
+        }
+    }
+
+    private async Task KargatuLangileakFallbackAsync()
+    {
+        if (_langileZerrenda.Count > 0) return;
+        try
+        {
+            var langileak = await _api.GetLangileakAsync();
+            if (_langileZerrenda.Count > 0 || IsDisposed) return;
+            foreach (var l in langileak.Where(x => x.Aktibo))
+            {
+                if (l.Erabiltzailea.Equals(_langilea.Erabiltzailea, StringComparison.OrdinalIgnoreCase)) continue;
+                string fullName = l.Izena;
+                _langileZerrenda.Add(new UserEntry(l.Erabiltzailea, fullName, l.Rola, false));
+            }
+            if (_langileZerrenda.Count > 0 && !IsDisposed)
+            {
+                BeginInvoke(BerreraikiGelaKonboa);
+            }
+        }
+        catch { }
+    }
+
+    private static string BuildPrivateRoomId(string userA, string userB)
+    {
+        string a = (userA ?? "").Trim().ToLowerInvariant();
+        string b = (userB ?? "").Trim().ToLowerInvariant();
+        return string.CompareOrdinal(a, b) <= 0 ? $"DM:{a}:{b}" : $"DM:{b}:{a}";
+    }
+
+    private void EguneratuBotoiIkonoak()
+    {
+        int iconSize = Theme.S(this, 16);
+        _btnItxi.Image?.Dispose();
+        _btnItxi.Image = SortuItxiSvgIkonoa(iconSize, Theme.EspressoInk);
+        _btnBidali.Image?.Dispose();
+        _btnBidali.Image = SortuBidaliSvgIkonoa(iconSize, Theme.MarbleWhite);
+    }
+
+    // SVG viewBox="0 0 24 24": M6 6 L18 18 M18 6 L6 18
+    private static Bitmap SortuItxiSvgIkonoa(int size, Color color)
+    {
+        var bmp = new Bitmap(size, size);
+        using var g = Graphics.FromImage(bmp);
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.Clear(Color.Transparent);
+        float k = size / 24f;
+        using var pen = new Pen(color, Math.Max(1.8f, 2.2f * k))
+        {
+            StartCap = LineCap.Round,
+            EndCap = LineCap.Round
+        };
+        g.DrawLine(pen, 6f * k, 6f * k, 18f * k, 18f * k);
+        g.DrawLine(pen, 18f * k, 6f * k, 6f * k, 18f * k);
+        return bmp;
+    }
+
+    // SVG viewBox="0 0 24 24": M22 2 L11 13 M22 2 L15 22 L11 13 L2 9 Z
+    private static Bitmap SortuBidaliSvgIkonoa(int size, Color color)
+    {
+        var bmp = new Bitmap(size, size);
+        using var g = Graphics.FromImage(bmp);
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.Clear(Color.Transparent);
+        float k = size / 24f;
+        using var path = new GraphicsPath();
+        path.AddPolygon(new[]
+        {
+            new PointF(22f * k, 2f * k),
+            new PointF(15f * k, 22f * k),
+            new PointF(11f * k, 13f * k),
+            new PointF(2f * k, 9f * k)
+        });
+        using var pen = new Pen(color, Math.Max(1.6f, 1.9f * k))
+        {
+            LineJoin = LineJoin.Round,
+            StartCap = LineCap.Round,
+            EndCap = LineCap.Round
+        };
+        g.DrawPath(pen, path);
+        g.DrawLine(pen, 22f * k, 2f * k, 11f * k, 13f * k);
+        return bmp;
+    }
+
+    private sealed record UserEntry(string Id, string DisplayName, string Role, bool Online);
+
+    private sealed record RoomItem(string Code, string Label, bool IsPrivate, string? PeerUserId)
     {
         public override string ToString() => Label;
     }
