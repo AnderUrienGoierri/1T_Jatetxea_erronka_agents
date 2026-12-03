@@ -30,7 +30,34 @@ public partial class MahaiakForm : BaseTpvForm
     private string _aukeratutakoEremua = "Jangela Nagusia";
     private readonly System.Windows.Forms.Timer _tenporizadorea;
     private readonly Button _btnTxata;
+    private readonly MenuStrip _menuStrip;
     private bool _kargatzen = false;
+
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public Action<MahaiaDto, int>? NabigatuEskaerara { get; set; }
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public Action<MahaiaDto>? NabigatuXehetasunetara { get; set; }
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public Action? NabigatuErreserbetara { get; set; }
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public Action? SaioaItxiEkintza { get; set; }
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public bool ErakutsiGoikoMenua { get => _menuStrip.Visible; set => _menuStrip.Visible = value; }
+    public List<MahaiaDto> UnekoMahaiak => _mahaiak;
+
+    public void FreskatuOrain() => _ = KargatuMahaiakAsync(isSilent: true, behartuEguneratzea: true);
+
+    public void HautatuEremua(string eremua)
+    {
+        switch (eremua)
+        {
+            case "Jangela Nagusia": btnTabJangela.PerformClick(); break;
+            case "Terraza": btnTabTerraza.PerformClick(); break;
+            case "Barra": btnTabBarra.PerformClick(); break;
+            case "VIP": btnTabVIP.PerformClick(); break;
+            case "Guztiak": btnTabGuztiak.PerformClick(); break;
+        }
+    }
 
     /// <summary>
     /// Visual Studio WinForms Designer-erako eraikitzailea
@@ -52,13 +79,21 @@ public partial class MahaiakForm : BaseTpvForm
         {
             Name = "btnTxata",
             Text = "Txata",
-            Size = new Size(92, 42),
+            Size = new Size(88, 42),
+            Margin = new Padding(0, 6, 8, 6),
             Cursor = Cursors.Hand
         };
         pnlProfile.Controls.Add(_btnTxata);
+        pnlProfile.Controls.SetChildIndex(_btnTxata, 2);
 
         // T1 Warm Hospitality v2.0 diseinua + parpadeorik gabeko DoubleBuffering aplikatu
         AplikatuEstiloBerria();
+
+        // Goiko nabigazio menua (Fitxategia, Ikusi, Mahaiak, Erreserbak, Txata, Laguntza)
+        _menuStrip = SortuGoikoMenua();
+        Controls.Add(_menuStrip);
+        _menuStrip.SendToBack();
+        MainMenuStrip = _menuStrip;
 
         // Goiko barraren marra banatzailea (Warm Taupe)
         pnlTopBar.Paint += (s, e) =>
@@ -93,12 +128,21 @@ public partial class MahaiakForm : BaseTpvForm
         };
         btnErreserbak.Click += (s, e) =>
         {
+            if (NabigatuErreserbetara != null)
+            {
+                NabigatuErreserbetara();
+                return;
+            }
             using var erreserbakForm = new ErreserbakForm(_langilea, _api, _mahaiak);
             erreserbakForm.ShowDialog(this);
             _ = KargatuMahaiakAsync(isSilent: true, behartuEguneratzea: true);
         };
         btnFreskatu.Click += async (s, e) => await KargatuMahaiakAsync(isSilent: false, behartuEguneratzea: true);
-        btnLogout.Click += (s, e) => Close();
+        btnLogout.Click += (s, e) =>
+        {
+            if (SaioaItxiEkintza != null) SaioaItxiEkintza();
+            else Close();
+        };
 
         // Tenporizadorea 3 segundoro AJAX-moduko diff freskatze isila egiteko (0 parpadeo)
         _tenporizadorea = new System.Windows.Forms.Timer { Interval = 3000 };
@@ -107,16 +151,20 @@ public partial class MahaiakForm : BaseTpvForm
         Load += async (s, e) =>
         {
             EguneratuLangileProfila();
-            EgokituResponsiveDiseinua();
+            EgokituMahaiTxartelak();
             await KargatuMahaiakAsync(isSilent: false, behartuEguneratzea: true);
             _tenporizadorea.Start();
         };
 
-        Resize += (s, e) => EgokituResponsiveDiseinua();
+        Resize += (s, e) =>
+        {
+            lblAvatarCircle.Visible = ClientSize.Width >= 1060;
+            lblBrand.Text = ClientSize.Width < 1060 ? "T1 MAHAIAK" : "T1 JATETXEA · MAHAIAK";
+            EgokituMahaiTxartelak();
+        };
 
         Theme.AttachMainFormDpiAdaptation(this, () =>
         {
-            EgokituResponsiveDiseinua();
             EgokituMahaiTxartelak();
         });
 
@@ -125,6 +173,70 @@ public partial class MahaiakForm : BaseTpvForm
             _tenporizadorea.Stop();
             _tenporizadorea.Dispose();
         };
+    }
+
+    private MenuStrip SortuGoikoMenua()
+    {
+        var menu = new MenuStrip
+        {
+            Dock = DockStyle.Top,
+            BackColor = Theme.MarbleWhite,
+            ForeColor = Theme.EspressoInk,
+            Font = Theme.BodyFont(9.5f, bold: false),
+            Padding = new Padding(12, 3, 12, 3)
+        };
+
+        var mFitxategia = new ToolStripMenuItem("&Fitxategia");
+        var miFreskatu = new ToolStripMenuItem("Freskatu", null, async (_, _) => await KargatuMahaiakAsync(isSilent: false, behartuEguneratzea: true))
+        {
+            ShortcutKeys = Keys.F5
+        };
+        var miSaioaItxi = new ToolStripMenuItem("Saioa Itxi", null, (_, _) => Close());
+        var miIrten = new ToolStripMenuItem("Irten", null, (_, _) => Application.Exit());
+        mFitxategia.DropDownItems.AddRange(new ToolStripItem[] { miFreskatu, new ToolStripSeparator(), miSaioaItxi, miIrten });
+
+        var mIkusi = new ToolStripMenuItem("&Ikusi");
+        var miPantailaOsoa = new ToolStripMenuItem("Pantaila osoa", null, (_, _) =>
+        {
+            FormBorderStyle = FormBorderStyle.None;
+            WindowState = FormWindowState.Maximized;
+        });
+        var miNormala = new ToolStripMenuItem("Leiho normala", null, (_, _) =>
+        {
+            FormBorderStyle = FormBorderStyle.Sizable;
+            WindowState = FormWindowState.Maximized;
+        });
+        mIkusi.DropDownItems.AddRange(new ToolStripItem[] { miPantailaOsoa, miNormala, new ToolStripSeparator(), new ToolStripMenuItem("Freskatu mahaiak", null, async (_, _) => await KargatuMahaiakAsync(isSilent: false, behartuEguneratzea: true)) });
+
+        var mMahaiak = new ToolStripMenuItem("&Mahaiak");
+        mMahaiak.DropDownItems.AddRange(new ToolStripItem[]
+        {
+            new ToolStripMenuItem("Jangela Nagusia", null, (_, _) => btnTabJangela.PerformClick()),
+            new ToolStripMenuItem("Terraza", null, (_, _) => btnTabTerraza.PerformClick()),
+            new ToolStripMenuItem("Barra", null, (_, _) => btnTabBarra.PerformClick()),
+            new ToolStripMenuItem("VIP", null, (_, _) => btnTabVIP.PerformClick()),
+            new ToolStripSeparator(),
+            new ToolStripMenuItem("Guztiak", null, (_, _) => btnTabGuztiak.PerformClick())
+        });
+
+        var mErreserbak = new ToolStripMenuItem("&Erreserbak");
+        mErreserbak.DropDownItems.Add(new ToolStripMenuItem("Erreserben Kudeaketa", null, (_, _) => btnErreserbak.PerformClick()));
+
+        var mTxata = new ToolStripMenuItem("&Txata");
+        mTxata.DropDownItems.Add(new ToolStripMenuItem("Barne Txata (TCP)", null, (_, _) => _btnTxata.PerformClick()));
+
+        var mLaguntza = new ToolStripMenuItem("&Laguntza");
+        mLaguntza.DropDownItems.Add(new ToolStripMenuItem("Honi buruz", null, (_, _) =>
+        {
+            MessageBox.Show(
+                $"1T Jatetxea · TPV\nErabiltzailea: {_langilea.Izena} ({_langilea.Rola})\nAPI: {_api.BaseUrl}",
+                "1T Jatetxea TPV",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }));
+
+        menu.Items.AddRange(new ToolStripItem[] { mFitxategia, mIkusi, mMahaiak, mErreserbak, mTxata, mLaguntza });
+        return menu;
     }
 
     private void AplikatuEstiloBerria()
@@ -156,85 +268,13 @@ public partial class MahaiakForm : BaseTpvForm
         Theme.StyleButton(btnErreserbak, Theme.PurpleBg, Theme.Purple, Theme.PurpleBorder, radius: 10, fontSize: 9.5f);
         Theme.StyleButton(btnFreskatu, Theme.StoneMist, Theme.EspressoInk, Theme.WarmTaupe, radius: 10, fontSize: 9.5f);
         Theme.StyleButton(btnLogout, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 10, fontSize: 9.5f);
-    }
-
-    private void EgokituResponsiveDiseinua()
-    {
-        int S(int px) => Theme.S(this, px);
-        bool estua = ClientSize.Width < S(1140);
-
-        // 1. Goiko barra DPI-rekin eskalatuta, gainjarpenik eta testu-mozketarik gabe
-        pnlTopBar.Height = ClientSize.Height < S(580) ? S(68) : S(84);
-        int yBtn = (pnlTopBar.Height - S(42)) / 2;
-
-        int logoSz = S(48);
-        lblLogo.Size = new Size(logoSz, logoSz);
-        lblLogo.Location = new Point(S(18), (pnlTopBar.Height - logoSz) / 2);
-
-        lblBrand.Location = new Point(lblLogo.Right + S(12), (pnlTopBar.Height - logoSz) / 2);
-        lblBrand.Text = estua ? "T1 MAHAIAK" : "T1 JATETXEA · MAHAIAK";
-        lblBrand.Font = Theme.DisplayFont(this, estua ? 12.5f : 15f);
-        lblBrand.Size = new Size(estua ? S(180) : S(360), logoSz);
-
-        int btnH = S(42);
-        int gap = S(8);
-        int wTxat = S(86);
-        int wErr = S(124);
-        int wFres = S(98);
-        int wOut = S(110);
-
-        if (estua)
+        foreach (var b in new[] { _btnTxata, btnErreserbak, btnFreskatu, btnLogout })
         {
-            lblAvatarCircle.Visible = false;
-            int wName = S(105);
-            pnlProfile.Width = wName + wTxat + wErr + wFres + wOut + gap * 5 + S(14);
-            lblServerName.Location = new Point(S(4), yBtn);
-            lblServerName.Size = new Size(wName, S(22));
-            lblServerStatus.Location = new Point(S(4), yBtn + S(21));
-            lblServerStatus.Size = new Size(wName, S(20));
-
-            int x = lblServerName.Right + gap;
-            _btnTxata.SetBounds(x, yBtn, wTxat, btnH);
-            btnErreserbak.SetBounds(_btnTxata.Right + gap, yBtn, wErr, btnH);
-            btnFreskatu.SetBounds(btnErreserbak.Right + gap, yBtn, wFres, btnH);
-            btnLogout.SetBounds(btnFreskatu.Right + gap, yBtn, wOut, btnH);
+            b.AutoSize = true;
+            b.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            b.MinimumSize = new Size(88, 42);
+            b.Padding = new Padding(14, 6, 14, 6);
         }
-        else
-        {
-            lblAvatarCircle.Visible = true;
-            int avSz = S(46);
-            int wName = S(125);
-            pnlProfile.Width = avSz + wName + wTxat + wErr + wFres + wOut + gap * 6 + S(20);
-            lblAvatarCircle.SetBounds(S(6), (pnlTopBar.Height - avSz) / 2, avSz, avSz);
-            lblServerName.SetBounds(lblAvatarCircle.Right + S(10), yBtn, wName, S(22));
-            lblServerStatus.SetBounds(lblAvatarCircle.Right + S(10), yBtn + S(21), wName, S(20));
-
-            int x = lblServerName.Right + gap;
-            _btnTxata.SetBounds(x, yBtn, wTxat, btnH);
-            btnErreserbak.SetBounds(_btnTxata.Right + gap, yBtn, wErr, btnH);
-            btnFreskatu.SetBounds(btnErreserbak.Right + gap, yBtn, wFres, btnH);
-            btnLogout.SetBounds(btnFreskatu.Right + gap, yBtn, wOut, btnH);
-        }
-
-        // Guneen fitxa-barra DPI-rekin eskalatuta
-        pnlTabStrip.Height = S(58);
-        pnlTabStrip.Padding = new Padding(S(24), S(9), S(24), S(9));
-        pnlSectionHeader.Height = S(50);
-        pnlContent.Padding = new Padding(S(24), S(14), S(24), S(18));
-
-        Button[] fitxak = { btnTabJangela, btnTabTerraza, btnTabBarra, btnTabVIP, btnTabGuztiak };
-        foreach (var btn in fitxak)
-        {
-            btn.Height = S(38);
-            btn.Padding = new Padding(S(18), 0, S(18), 0);
-            btn.Margin = new Padding(0, 0, S(10), 0);
-            var sz = TextRenderer.MeasureText(btn.Text.Replace('\u00A0', ' '), btn.Font);
-            btn.AutoSize = false;
-            btn.Width = sz.Width + S(36);
-        }
-
-        // 2. Mahai txartelen zabalera dinamikoa (pantaila osoa aprobetxatuz)
-        EgokituMahaiTxartelak();
     }
 
     private void EgokituMahaiTxartelak()
@@ -815,10 +855,32 @@ public partial class MahaiakForm : BaseTpvForm
             {
                 int pertsonaKopurua = modalKopurua.PertsonaKopurua;
 
+                if (NabigatuEskaerara != null)
+                {
+                    NabigatuEskaerara(mahaia, pertsonaKopurua);
+                    return;
+                }
+
                 var formEskaera = new EskaeraForm(mahaia, _langilea, _api, pertsonaKopurua);
                 Theme.PlaceOnActiveScreen(formEskaera, this);
                 formEskaera.FormClosed += async (s, e) =>
                 {
+                    if (formEskaera.EskaeraSortuta)
+                    {
+                        await KargatuMahaiakAsync(isSilent: true, behartuEguneratzea: true);
+                        var mahaiaEguneratua = _mahaiak.FirstOrDefault(x => x.Id == mahaia.Id) ?? mahaia;
+                        var formXehetasunak = new MahaiaXehetasunakForm(mahaiaEguneratua, _langilea, _api);
+                        Theme.PlaceOnActiveScreen(formXehetasunak, this);
+                        formXehetasunak.FormClosed += async (_, _) =>
+                        {
+                            Theme.PlaceOnActiveScreen(this);
+                            Show();
+                            await KargatuMahaiakAsync(isSilent: true, behartuEguneratzea: true);
+                        };
+                        formXehetasunak.Show();
+                        return;
+                    }
+
                     Theme.PlaceOnActiveScreen(this);
                     Show();
                     await KargatuMahaiakAsync(isSilent: true, behartuEguneratzea: true);
@@ -854,6 +916,12 @@ public partial class MahaiakForm : BaseTpvForm
                 return;
             }
 
+            if (NabigatuXehetasunetara != null)
+            {
+                NabigatuXehetasunetara(mahaia);
+                return;
+            }
+
             var formXehetasunak = new MahaiaXehetasunakForm(mahaia, _langilea, _api);
             Theme.PlaceOnActiveScreen(formXehetasunak, this);
             formXehetasunak.FormClosed += async (s, e) =>
@@ -867,6 +935,12 @@ public partial class MahaiakForm : BaseTpvForm
         }
         else
         {
+            if (NabigatuXehetasunetara != null)
+            {
+                NabigatuXehetasunetara(mahaia);
+                return;
+            }
+
             var formXehetasunak = new MahaiaXehetasunakForm(mahaia, _langilea, _api);
             Theme.PlaceOnActiveScreen(formXehetasunak, this);
             formXehetasunak.FormClosed += async (s, e) =>
