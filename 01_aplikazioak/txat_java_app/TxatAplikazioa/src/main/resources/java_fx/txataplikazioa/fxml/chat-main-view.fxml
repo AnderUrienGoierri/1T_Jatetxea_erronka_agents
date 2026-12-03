@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane fx:id="rootPane" prefHeight="720.0" prefWidth="1120.0"
+            stylesheets="@../css/base.css, @../css/theme-light.css, @../css/chat-components.css"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="java_fx.txataplikazioa.controller.ChatMainController">
+
+    <!-- GOIBURU GLOBALA -->
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="top-bar">
+            <Label fx:id="modeBadgeLabel" styleClass="brand-badge" text="1T TXAT" />
+            <VBox spacing="1.0">
+                <Label fx:id="appTitleLabel" styleClass="brand-label" text="1T Jatetxea · Barne Komunikazioa" />
+                <Label fx:id="serverEndpointLabel" styleClass="subtitle-label" text="TCP Socket: 127.0.0.1:5555" />
+            </VBox>
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="connectionStatusLabel" styleClass="status-pill-online" text="● Konektatuta" />
+            <Button fx:id="themeToggleButton" onAction="#onToggleTheme" styleClass="btn-secondary" text="Gai Iluna" />
+            <Button fx:id="logoutButton" onAction="#onLogout" styleClass="btn-danger" text="Irten" />
+        </HBox>
+    </top>
+
+    <!-- EZKERREKO BARRA: PROFILA, BILAKETA, TALDEAK ETA 1-1 PRIBATUAK -->
+    <left>
+        <VBox prefWidth="310.0" spacing="10.0" styleClass="sidebar">
+            <padding>
+                <Insets bottom="12.0" left="12.0" right="12.0" top="12.0" />
+            </padding>
+
+            <!-- Nire Profila -->
+            <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="sidebar-profile">
+                <StackPane fx:id="myAvatarCircle" styleClass="avatar-circle">
+                    <Label fx:id="myAvatarInitials" styleClass="avatar-text" text="1T" />
+                </StackPane>
+                <VBox spacing="2.0" HBox.hgrow="ALWAYS">
+                    <Label fx:id="myNameLabel" styleClass="chat-item-name" text="Erabiltzailea" />
+                    <Label fx:id="myRoleLabel" styleClass="subtitle-label" text="Rola · Saila" />
+                </VBox>
+            </HBox>
+
+            <!-- Bilaketa -->
+            <TextField fx:id="searchField" promptText="Bilatu kanala, lankidea edo telefonoa..." />
+
+            <!-- Bertsio Irekirako: Txat berria telefono zenbakiz -->
+            <Button fx:id="newPhoneChatButton" managed="false" maxWidth="Infinity" onAction="#onNewPhoneChat"
+                    styleClass="btn-success" text="+ Txat berria (Telefono zenbakia)" visible="false" />
+
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+                <content>
+                    <VBox spacing="4.0">
+                        <Label fx:id="groupsHeaderLabel" styleClass="section-header" text="TALDEAK / SAILAK" />
+                        <VBox fx:id="groupRoomsContainer" spacing="4.0" />
+
+                        <Separator>
+                            <VBox.margin>
+                                <Insets bottom="4.0" top="8.0" />
+                            </VBox.margin>
+                        </Separator>
+
+                        <Label fx:id="privateHeaderLabel" styleClass="section-header" text="1-1 ELKARRIZKETA PRIBATUAK" />
+                        <VBox fx:id="privateRoomsContainer" spacing="4.0" />
+                    </VBox>
+                </content>
+            </ScrollPane>
+        </VBox>
+    </left>
+
+    <!-- ERDIALDEA: ELKARRIZKETA GUNEA -->
+    <center>
+        <BorderPane styleClass="chat-area">
+            <!-- Elkarrizketa Goiburua -->
+            <top>
+                <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="chat-header">
+                    <StackPane fx:id="activeRoomAvatar" styleClass="avatar-circle">
+                        <Label fx:id="activeRoomInitials" styleClass="avatar-text" text="#" />
+                    </StackPane>
+                    <VBox spacing="2.0" HBox.hgrow="ALWAYS">
+                        <Label fx:id="activeRoomTitleLabel" styleClass="card-title" text="# Talde Orokorra" />
+                        <Label fx:id="activeRoomSubtitleLabel" styleClass="subtitle-label" text="Hautatu elkarrizketa bat hasteko" />
+                    </VBox>
+                    <Label fx:id="onlineCountLabel" styleClass="subtitle-label" text="0 online" />
+                </HBox>
+            </top>
+
+            <!-- Mezuen Zerrenda -->
+            <center>
+                <VBox VBox.vgrow="ALWAYS">
+                    <ScrollPane fx:id="messagesScrollPane" fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+                        <content>
+                            <VBox fx:id="messagesContainer" spacing="10.0">
+                                <padding>
+                                    <Insets bottom="16.0" left="20.0" right="20.0" top="16.0" />
+                                </padding>
+                            </VBox>
+                        </content>
+                    </ScrollPane>
+                    <Label fx:id="typingIndicatorLabel" managed="false" styleClass="typing-label" text="" visible="false" />
+                </VBox>
+            </center>
+
+            <!-- Beheko barra: Mezu Azkarrak + Idazketa Eremua -->
+            <bottom>
+                <VBox spacing="8.0" styleClass="composer-bar">
+                    <HBox fx:id="quickTemplatesBar" alignment="CENTER_LEFT" spacing="8.0">
+                        <Label styleClass="subtitle-label" text="Mezu azkarrak:" />
+                        <Button onAction="#onQuickTemplate" styleClass="quick-chip" text="Platera prest dago!" />
+                        <Button onAction="#onQuickTemplate" styleClass="quick-chip" text="Premiazkoa mahaian" />
+                        <Button onAction="#onQuickTemplate" styleClass="quick-chip" text="Ogia falta da" />
+                        <Button onAction="#onQuickTemplate" styleClass="quick-chip" text="Stock baxua biltegian" />
+                    </HBox>
+
+                    <HBox alignment="CENTER_LEFT" spacing="10.0">
+                        <TextField fx:id="messageInputField" onAction="#onSendMessage"
+                                   promptText="Idatzi mezua hemen eta sakatu Enter..." HBox.hgrow="ALWAYS" />
+                        <Button fx:id="sendButton" onAction="#onSendMessage" styleClass="btn-primary" text="Bidali" />
+                    </HBox>
+                </VBox>
+            </bottom>
+        </BorderPane>
+    </center>
+</BorderPane>

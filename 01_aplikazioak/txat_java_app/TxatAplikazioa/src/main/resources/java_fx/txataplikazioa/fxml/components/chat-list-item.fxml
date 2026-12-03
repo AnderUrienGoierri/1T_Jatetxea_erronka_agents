@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Pos?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<HBox fx:id="itemRoot" alignment="CENTER_LEFT" spacing="10.0" styleClass="chat-list-item"
+      stylesheets="@../../css/base.css, @../../css/theme-light.css, @../../css/chat-components.css"
+      xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="java_fx.txataplikazioa.controller.ChatListItemController">
+
+    <StackPane>
+        <StackPane fx:id="avatarCircle" styleClass="avatar-circle">
+            <Label fx:id="avatarInitials" styleClass="avatar-text" text="AB" />
+        </StackPane>
+        <Region fx:id="statusDot" styleClass="online-dot" StackPane.alignment="BOTTOM_RIGHT" />
+    </StackPane>
+
+    <VBox spacing="2.0" HBox.hgrow="ALWAYS">
+        <HBox alignment="CENTER_LEFT" spacing="6.0">
+            <Label fx:id="titleLabel" maxWidth="165.0" styleClass="chat-item-name" text="Elkarrizketa" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="timeLabel" styleClass="chat-item-time" text="" />
+        </HBox>
+        <HBox alignment="CENTER_LEFT" spacing="6.0">
+            <Label fx:id="previewLabel" maxWidth="185.0" styleClass="chat-item-preview" text="" HBox.hgrow="ALWAYS" />
+            <Label fx:id="unreadBadge" managed="false" styleClass="unread-badge" text="1" visible="false" />
+        </HBox>
+    </VBox>
+</HBox>

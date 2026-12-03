@@ -1,0 +1,57 @@
+/* ==========================================================================
+   1T JATETXEA - ITALIAR-EUSKALDUN DISEINU SISTEMA (GAI ARGIA - OFIZIALA)
+   ========================================================================== */
+
+.root {
+    /* Kolore Paleta Ofiziala (Italo-Euskaldun) */
+    -fx-color-brand-primary: #881337;      /* Chianti & Euskal Ardo Gorria */
+    -fx-color-brand-hover: #9f1239;        /* Pomodoro Rustico */
+    -fx-color-brand-dark: #4c0519;         /* Erromatar Borgoina */
+    -fx-color-brand-soft: #fff1f2;         /* Chianti Argia */
+
+    -fx-color-success: #15803d;            /* Baso & Albahaka Berdea */
+    -fx-color-success-bg: #dcfce7;         /* Oliba / Salvia Argia */
+    -fx-color-success-border: #86efac;     /* Salvia Borda */
+
+    -fx-color-warning: #c2410c;            /* Toskana Terrakota / Labea */
+    -fx-color-warning-bg: #fef3c7;         /* Parmigiano Urreztatua */
+    -fx-color-warning-border: #fcd34d;     /* Urre Borda */
+
+    -fx-color-info: #0284c7;               /* Mediterraneo Urdina (BDS) */
+    -fx-color-info-bg: #e0f2fe;            /* Urdin Argia */
+    -fx-color-info-border: #bae6fd;        /* Urdin Borda */
+
+    -fx-color-danger: #dc2626;             /* Alerta Gorria */
+    -fx-color-danger-bg: #fee2e2;          /* Gorri Argia */
+    -fx-color-danger-border: #fca5a5;      /* Gorri Borda */
+
+    /* Oinarrizko Neutroak (Irina, Marmola & Arbela) */
+    -fx-color-bg-app: #f8fafc;             /* Irina Txuria */
+    -fx-color-bg-card: #ffffff;            /* Marmol Zuria */
+    -fx-color-bg-sidebar: #ffffff;
+    -fx-color-bg-chat: #f1f5f9;
+    -fx-color-bg-input: #ffffff;
+    -fx-color-bg-hover: #f1f5f9;
+    -fx-color-bg-selected: #fff1f2;
+    -fx-color-border-subtle: #e2e8f0;      /* Egur/Harri Borda */
+    -fx-color-text-main: #1e293b;          /* Arbel Grisa (WCAG AAA) */
+    -fx-color-text-muted: #64748b;         /* Laino Grisa */
+    -fx-color-scrollbar-thumb: #cbd5e1;
+
+    /* Mezu Burbuilak */
+    -fx-color-bubble-sent: #881337;        /* Chianti Ardo Gorria */
+    -fx-color-bubble-sent-text: #ffffff;
+    -fx-color-bubble-sent-meta: #fecdd3;
+    -fx-color-bubble-recv: #ffffff;
+    -fx-color-bubble-recv-border: #e2e8f0;
+    -fx-color-bubble-recv-text: #1e293b;
+    -fx-color-bubble-system-bg: #e2e8f0;
+    -fx-color-bubble-system-text: #475569;
+}
+
+/* Bertsio Irekian (WhatsApp estiloko) berde ukitua */
+.root.mode-open {
+    -fx-color-bubble-sent: #15803d;
+    -fx-color-bubble-sent-meta: #bbf7d0;
+    -fx-color-bg-selected: #dcfce7;
+}

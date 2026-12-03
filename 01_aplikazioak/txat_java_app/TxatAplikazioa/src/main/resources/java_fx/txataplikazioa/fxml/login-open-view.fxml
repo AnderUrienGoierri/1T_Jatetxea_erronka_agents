@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane prefHeight="640.0" prefWidth="920.0" styleClass="mode-open"
+            stylesheets="@../css/base.css, @../css/theme-light.css, @../css/chat-components.css"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="java_fx.txataplikazioa.controller.LoginOpenController">
+
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="top-bar">
+            <Button fx:id="backButton" onAction="#onBack" styleClass="btn-secondary" text="← Atzera" />
+            <Label styleClass="status-pill-online" text="IREKIA" />
+            <Label styleClass="brand-label" text="Txat Irekia · Sare Lokala" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="serverTargetLabel" styleClass="subtitle-label" text="Zerbitzaria: 127.0.0.1:5555" />
+        </HBox>
+    </top>
+
+    <center>
+        <VBox alignment="CENTER">
+            <padding>
+                <Insets bottom="24.0" left="24.0" right="24.0" top="24.0" />
+            </padding>
+
+            <VBox maxWidth="440.0" spacing="16.0" styleClass="card-panel">
+                <VBox spacing="4.0">
+                    <Label styleClass="title-label" text="Hasi Saioa Telefonoarekin" />
+                    <Label styleClass="subtitle-label" wrapText="true"
+                           text="Sartu zure telefono zenbakia eta erakusteko izena sareko beste erabiltzaileekin hitz egiteko." />
+                </VBox>
+
+                <VBox spacing="6.0">
+                    <Label text="Telefono zenbakia" />
+                    <TextField fx:id="phoneField" promptText="Adib. 688112233 edo +34 688 11 22 33" />
+                </VBox>
+
+                <VBox spacing="6.0">
+                    <Label text="Erakusteko izena (Ezizena)" />
+                    <TextField fx:id="displayNameField" onAction="#onLogin" promptText="Adib. Ane, Mikel..." />
+                </VBox>
+
+                <Label fx:id="errorLabel" managed="false" styleClass="error-banner" visible="false" wrapText="true" />
+
+                <Button fx:id="loginButton" maxWidth="Infinity" onAction="#onLogin" styleClass="btn-success"
+                        text="Sartu Txat Irekian" />
+            </VBox>
+        </VBox>
+    </center>
+</BorderPane>

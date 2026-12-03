@@ -1,0 +1,55 @@
+/* ==========================================================================
+   1T JATETXEA - ITALIAR-EUSKALDUN DISEINU SISTEMA (GAI ILUNA)
+   ========================================================================== */
+
+.root {
+    -fx-color-brand-primary: #9f1239;      /* Pomodoro Rustico / Chianti Iluna */
+    -fx-color-brand-hover: #be123c;
+    -fx-color-brand-dark: #4c0519;
+    -fx-color-brand-soft: #3b0d1b;
+
+    -fx-color-success: #22c55e;
+    -fx-color-success-bg: #14532d;
+    -fx-color-success-border: #166534;
+
+    -fx-color-warning: #fb923c;
+    -fx-color-warning-bg: #431407;
+    -fx-color-warning-border: #9a3412;
+
+    -fx-color-info: #38bdf8;
+    -fx-color-info-bg: #0c4a6e;
+    -fx-color-info-border: #0369a1;
+
+    -fx-color-danger: #f87171;
+    -fx-color-danger-bg: #450a0a;
+    -fx-color-danger-border: #991b1b;
+
+    /* Atzealde ilun garbiak */
+    -fx-color-bg-app: #0f172a;
+    -fx-color-bg-card: #1e293b;
+    -fx-color-bg-sidebar: #162032;
+    -fx-color-bg-chat: #0b1120;
+    -fx-color-bg-input: #0f172a;
+    -fx-color-bg-hover: #1e293b;
+    -fx-color-bg-selected: #3b0d1b;
+    -fx-color-border-subtle: #334155;
+    -fx-color-text-main: #f8fafc;
+    -fx-color-text-muted: #94a3b8;
+    -fx-color-scrollbar-thumb: #475569;
+
+    /* Mezu Burbuilak */
+    -fx-color-bubble-sent: #9f1239;
+    -fx-color-bubble-sent-text: #ffffff;
+    -fx-color-bubble-sent-meta: #fecdd3;
+    -fx-color-bubble-recv: #1e293b;
+    -fx-color-bubble-recv-border: #334155;
+    -fx-color-bubble-recv-text: #f8fafc;
+    -fx-color-bubble-system-bg: #1e293b;
+    -fx-color-bubble-system-text: #94a3b8;
+}
+
+.root.mode-open {
+    -fx-color-bubble-sent: #15803d;
+    -fx-color-bubble-sent-meta: #bbf7d0;
+    -fx-color-bg-selected: #14532d;
+}

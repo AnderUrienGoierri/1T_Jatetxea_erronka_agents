@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<HBox fx:id="rowContainer" fillHeight="false" spacing="8.0"
+      stylesheets="@../../css/base.css, @../../css/theme-light.css, @../../css/chat-components.css"
+      xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="java_fx.txataplikazioa.controller.MessageBubbleController">
+
+    <VBox fx:id="bubbleBox" maxWidth="540.0" spacing="4.0" styleClass="bubble-received">
+        <HBox fx:id="senderHeader" alignment="CENTER_LEFT" spacing="6.0">
+            <Label fx:id="senderNameLabel" styleClass="bubble-sender" text="Igorlea" />
+            <Label fx:id="senderRoleLabel" styleClass="bubble-role" text="Rola" />
+        </HBox>
+
+        <Label fx:id="bodyLabel" styleClass="bubble-body" text="Mezuaren edukia" wrapText="true" />
+
+        <HBox alignment="CENTER_RIGHT" spacing="4.0">
+            <Label fx:id="timeLabel" styleClass="bubble-meta" text="12:00" />
+            <Label fx:id="statusLabel" styleClass="bubble-meta" text="" />
+        </HBox>
+    </VBox>
+</HBox>

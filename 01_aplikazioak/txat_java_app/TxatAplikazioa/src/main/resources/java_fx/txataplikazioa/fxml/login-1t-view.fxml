@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane prefHeight="640.0" prefWidth="920.0"
+            stylesheets="@../css/base.css, @../css/theme-light.css, @../css/chat-components.css"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="java_fx.txataplikazioa.controller.Login1TController">
+
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="top-bar">
+            <Button fx:id="backButton" onAction="#onBack" styleClass="btn-secondary" text="← Atzera" />
+            <Label styleClass="brand-badge" text="1T" />
+            <Label styleClass="brand-label" text="1T Jatetxea · Langile Saio-Hasiera" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="serverTargetLabel" styleClass="subtitle-label" text="Zerbitzaria: 127.0.0.1:5555" />
+        </HBox>
+    </top>
+
+    <center>
+        <VBox alignment="CENTER">
+            <padding>
+                <Insets bottom="24.0" left="24.0" right="24.0" top="24.0" />
+            </padding>
+
+            <VBox maxWidth="440.0" spacing="16.0" styleClass="card-panel">
+                <VBox spacing="4.0">
+                    <Label styleClass="title-label" text="Sartu 1T Barne Txatean" />
+                    <Label styleClass="subtitle-label" wrapText="true"
+                           text="Erabili zure aplikazioko erabiltzailea eta pasahitza edo 4 digituko PINa (TPV / KDS / BDS / Biltegia)." />
+                </VBox>
+
+                <VBox spacing="6.0">
+                    <Label styleClass="subtitle-label" text="Aukeraketa azkarra (Demo / Proba langileak)" />
+                    <ComboBox fx:id="demoEmployeeCombo" maxWidth="Infinity" onAction="#onDemoEmployeeSelected"
+                              promptText="Hautatu langilea kredentzialak betetzeko..." />
+                </VBox>
+
+                <Separator />
+
+                <VBox spacing="6.0">
+                    <Label text="Erabiltzailea" />
+                    <TextField fx:id="usernameField" promptText="Adib. mikel_zerb, ainhoa_chef, anderu..." />
+                </VBox>
+
+                <VBox spacing="6.0">
+                    <Label text="Pasahitza edo 4 digituko PINa" />
+                    <PasswordField fx:id="passwordField" onAction="#onLogin" promptText="Adib. 1001, 3001, admin..." />
+                </VBox>
+
+                <Label fx:id="errorLabel" managed="false" styleClass="error-banner" visible="false" wrapText="true" />
+
+                <Button fx:id="loginButton" maxWidth="Infinity" onAction="#onLogin" styleClass="btn-primary"
+                        text="Konektatu 1T Txatera" />
+            </VBox>
+        </VBox>
+    </center>
+</BorderPane>

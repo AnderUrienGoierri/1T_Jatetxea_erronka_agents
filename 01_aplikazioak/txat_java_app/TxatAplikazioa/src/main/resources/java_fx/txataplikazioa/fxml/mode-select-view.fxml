@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane prefHeight="660.0" prefWidth="960.0"
+            stylesheets="@../css/base.css, @../css/theme-light.css, @../css/chat-components.css"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="java_fx.txataplikazioa.controller.ModeSelectController">
+
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="top-bar">
+            <Label styleClass="brand-badge" text="1T" />
+            <VBox spacing="1.0">
+                <Label styleClass="brand-label" text="1T Jatetxea · Txat Zentrala" />
+                <Label styleClass="subtitle-label" text="TCP Socket &amp; Hari Anitzeko Komunikazio Sistema (Ubuntu Zerbitzaria)" />
+            </VBox>
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="localServerStatusBadge" styleClass="status-pill-offline" text="● Zerbitzari lokala geldituta" />
+            <Button fx:id="themeToggleButton" onAction="#onToggleTheme" styleClass="btn-secondary" text="Gai Iluna" />
+        </HBox>
+    </top>
+
+    <center>
+        <VBox alignment="CENTER" spacing="24.0">
+            <padding>
+                <Insets bottom="28.0" left="36.0" right="36.0" top="28.0" />
+            </padding>
+
+            <VBox alignment="CENTER" spacing="6.0">
+                <Label styleClass="title-label" text="Aukeratu Txat Modua" />
+                <Label styleClass="subtitle-label" text="Aplikazio guztiekin (TPV, KDS, BDS, Biltegia, Admin eta Tablet) bateragarria TCP socket bidez" />
+            </VBox>
+
+            <HBox alignment="CENTER" spacing="24.0">
+                <!-- 1T JATETXEA MODUA -->
+                <VBox maxWidth="400.0" minWidth="340.0" spacing="14.0" styleClass="mode-card, mode-card-1t" HBox.hgrow="ALWAYS">
+                    <HBox alignment="CENTER_LEFT" spacing="10.0">
+                        <Label styleClass="brand-badge" text="1T BARNE" />
+                        <Label styleClass="card-title" text="1T Jatetxea Barne Txata" />
+                    </HBox>
+                    <Label styleClass="subtitle-label" wrapText="true"
+                           text="Langile guztien barne komunikazio korporatiboa. Aplikazio bakoitzaren erabiltzaile eta PIN/pasahitz berarekin saioa hasi." />
+                    <VBox spacing="5.0">
+                        <Label text="• Talde Orokorra + 4 sail (Admin, Zerbitzariak, Sukaldariak, Biltegia)" />
+                        <Label text="• 1-1 elkarrizketa pribatuak edozein lankiderekin" />
+                        <Label text="• Mezu azkarren txantiloiak sukalde eta jantokirako" />
+                    </VBox>
+                    <Region VBox.vgrow="ALWAYS" />
+                    <Button fx:id="open1TButton" maxWidth="Infinity" onAction="#onSelect1TMode" styleClass="btn-primary"
+                            text="Sartu 1T Jatetxea Txatean" />
+                </VBox>
+
+                <!-- BERTSIO IREKIA -->
+                <VBox maxWidth="400.0" minWidth="340.0" spacing="14.0" styleClass="mode-card, mode-card-open" HBox.hgrow="ALWAYS">
+                    <HBox alignment="CENTER_LEFT" spacing="10.0">
+                        <Label styleClass="status-pill-online" text="IREKIA" />
+                        <Label styleClass="card-title" text="Txat Irekia (Sare Lokala)" />
+                    </HBox>
+                    <Label styleClass="subtitle-label" wrapText="true"
+                           text="WhatsApp estiloko sareko txat irekia. Edozein erabiltzailek bere telefono zenbakia sartuta elkarrizketak has ditzake." />
+                    <VBox spacing="5.0">
+                        <Label text="• Identifikazio azkarra telefono zenbakiarekin eta izenarekin" />
+                        <Label text="• 1-1 txat pribatuak telefono zenbakiz eta gela irekia" />
+                        <Label text="• Linean egoera, mezu-markak (✓ / ✓✓) eta bilaketa" />
+                    </VBox>
+                    <Region VBox.vgrow="ALWAYS" />
+                    <Button fx:id="openPublicButton" maxWidth="Infinity" onAction="#onSelectOpenMode" styleClass="btn-success"
+                            text="Sartu Txat Irekian" />
+                </VBox>
+            </HBox>
+
+            <!-- TCP ZERBITZARI KONFIGURAZIOA (UBUNTU / LOKALA) -->
+            <VBox maxWidth="824.0" spacing="12.0" styleClass="card-panel">
+                <HBox alignment="CENTER_LEFT" spacing="10.0">
+                    <Label styleClass="card-title" text="Txat Zerbitzariaren Konexioa (TCP Socket — APIrik gabe)" />
+                    <Region HBox.hgrow="ALWAYS" />
+                    <Button fx:id="toggleLocalServerButton" onAction="#onToggleLocalServer" styleClass="btn-secondary"
+                            text="Zerbitzari Lokala Abiarazi" />
+                </HBox>
+                <Separator />
+                <HBox alignment="CENTER_LEFT" spacing="14.0">
+                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                        <Label styleClass="subtitle-label" text="Zerbitzariaren IP / Host (Ubuntu makina edo 127.0.0.1)" />
+                        <TextField fx:id="hostField" promptText="127.0.0.1 edo Ubuntu IP (adib. 192.168.10.20)" text="127.0.0.1" />
+                    </VBox>
+                    <VBox prefWidth="130.0" spacing="4.0">
+                        <Label styleClass="subtitle-label" text="TCP Portua" />
+                        <TextField fx:id="portField" promptText="5555" text="5555" />
+                    </VBox>
+                </HBox>
+                <Label fx:id="serverInfoLabel" styleClass="subtitle-label"
+                       text="Ubuntu zerbitzari independentea martxan jartzeko: java -jar txat-zerbitzaria-server.jar 5555" />
+            </VBox>
+        </VBox>
+    </center>
+</BorderPane>

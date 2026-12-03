@@ -1,0 +1,62 @@
+/* ==========================================================================
+   1T JATETXEA - TXAT APLIKAZIOA · OINARRIZKO TIPOGRAFIA ETA EGITURA
+   ========================================================================== */
+
+.root {
+    -fx-font-family: "Segoe UI", "Inter", "System", sans-serif;
+    -fx-font-size: 13px;
+    -fx-background-color: -fx-color-bg-app;
+}
+
+.label {
+    -fx-text-fill: -fx-color-text-main;
+}
+
+/* ScrollPane eta ScrollBar modernoak */
+.scroll-pane {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+}
+
+.scroll-pane > .viewport {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar:vertical,
+.scroll-bar:horizontal {
+    -fx-background-color: transparent;
+    -fx-pref-width: 8px;
+    -fx-pref-height: 8px;
+}
+
+.scroll-bar .track {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: -fx-color-scrollbar-thumb;
+    -fx-background-radius: 6px;
+}
+
+.scroll-bar .thumb:hover {
+    -fx-background-color: -fx-color-brand-primary;
+}
+
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+    -fx-padding: 0;
+    -fx-pref-width: 0;
+    -fx-pref-height: 0;
+}
+
+.scroll-bar .increment-arrow,
+.scroll-bar .decrement-arrow {
+    -fx-shape: "";
+    -fx-padding: 0;
+}
+
+.separator *.line {
+    -fx-border-color: -fx-color-border-subtle;
+    -fx-border-width: 0.5px 0 0 0;
+}
