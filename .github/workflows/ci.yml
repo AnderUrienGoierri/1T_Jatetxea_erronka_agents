@@ -97,6 +97,10 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
+      - name: TxatAplikazioa Instalatu (Maven Lokala)
+        run: |
+          mvn -B -f 01_aplikazioak/txat_java_app/TxatAplikazioa/pom.xml install -DskipTests
+
       - name: Maven Probak
         run: |
           cd 01_aplikazioak/admin/admin_desktop_java/admin_desktop_java
@@ -140,6 +144,10 @@ jobs:
             echo "Baliozkotzen: $fxml"
             xmlstarlet val "$fxml" 2>/dev/null || xmllint --noout "$fxml" 2>/dev/null || python3 -c "import xml.etree.ElementTree as ET; ET.parse('$fxml')"
           done
+
+      - name: TxatAplikazioa Instalatu (Maven Lokala)
+        run: |
+          mvn -B -f 01_aplikazioak/txat_java_app/TxatAplikazioa/pom.xml install -DskipTests
 
       - name: Maven Konpilazioa (Multi-Modulua)
         run: |
