@@ -1,0 +1,214 @@
+package java_fx.txataplikazioa.server;
+
+import java_fx.txataplikazioa.model.AppMode;
+import java_fx.txataplikazioa.model.Department;
+import java_fx.txataplikazioa.model.User;
+import java_fx.txataplikazioa.protocol.JsonCodec;
+import java_fx.txataplikazioa.protocol.Packet;
+import java_fx.txataplikazioa.protocol.PacketType;
+import java_fx.txataplikazioa.util.AvatarUtil;
+import java_fx.txataplikazioa.util.ValidationUtil;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.PrintWriter;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Bezero bakoitzeko TCP socket kudeatzailea (bere hari propioan exekutatzen den Runnable).
+ */
+public class ClientHandler implements Runnable {
+    private final Socket socket;
+    private final RoomManager roomManager;
+    private final Object writeLock = new Object();
+
+    private PrintWriter out;
+    private BufferedReader in;
+    private volatile boolean running = true;
+
+    private AppMode mode;
+    private User user;
+    private final Set<String> allowedRooms = Collections.synchronizedSet(new HashSet<>());
+
+    public ClientHandler(Socket socket, RoomManager roomManager) {
+        this.socket = socket;
+        this.roomManager = roomManager;
+    }
+
+    @Override
+    public void run() {
+        try {
+            socket.setTcpNoDelay(true);
+            in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+            out = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);
+
+            String line;
+            while (running && (line = in.readLine()) != null) {
+                Packet packet = JsonCodec.decode(line);
+                if (packet == null || packet.getType() == null) {
+                    continue;
+                }
+                handlePacket(packet);
+            }
+        } catch (IOException ignored) {
+            // Bezeroa deskonektatu da
+        } finally {
+            cleanup();
+        }
+    }
+
+    private void handlePacket(Packet packet) {
+        PacketType type = packet.getType();
+        if (type == PacketType.PING) {
+            sendPacket(new Packet(PacketType.PONG));
+            return;
+        }
+        if (type == PacketType.DISCONNECT) {
+            running = false;
+            return;
+        }
+
+        // Autentifikatu gabe badago, AUTH paketeak bakarrik onartu
+        if (user == null) {
+            if (type == PacketType.AUTH_1T) {
+                handleAuth1T(packet);
+            } else if (type == PacketType.AUTH_OPEN) {
+                handleAuthOpen(packet);
+            } else {
+                sendAuthError("Saioa hasi behar da lehenik.");
+            }
+            return;
+        }
+
+        switch (type) {
+            case MSG_GROUP -> roomManager.routeGroupMessage(this, packet);
+            case MSG_PRIVATE -> roomManager.routePrivateMessage(this, packet);
+            case HISTORY_REQ -> roomManager.sendHistory(this, packet.getRoomId());
+            case TYPING -> roomManager.routeTyping(this, packet);
+            case READ_RECEIPT -> roomManager.routeReadReceipt(this, packet);
+            default -> {
+            }
+        }
+    }
+
+    private void handleAuth1T(Packet packet) {
+        User authenticated = roomManager.getAuthService().authenticate1T(packet.getUsername(), packet.getPassword());
+        if (authenticated == null) {
+            sendAuthError("Erabiltzailea edo pasahitza/PINa okerra da.");
+            return;
+        }
+
+        this.mode = AppMode.JATETXEA_1T;
+        this.user = authenticated;
+
+        List<Department> allowed = Department.allowedFor1T(user.getRole(), user.getDepartment());
+        List<String> roomCodes = new ArrayList<>();
+        allowedRooms.clear();
+        for (Department dept : allowed) {
+            allowedRooms.add(dept.getCode());
+            roomCodes.add(dept.getCode());
+        }
+
+        Packet ok = new Packet(PacketType.AUTH_OK);
+        ok.setMode(AppMode.JATETXEA_1T);
+        ok.setUser(user);
+        ok.setAllowedRooms(roomCodes);
+        ok.setUsers(roomManager.buildUserDirectory(AppMode.JATETXEA_1T));
+        sendPacket(ok);
+
+        roomManager.registerSession(AppMode.JATETXEA_1T, this);
+    }
+
+    private void handleAuthOpen(Packet packet) {
+        String rawPhone = packet.getPhone();
+        String name = packet.getDisplayName();
+        if (!ValidationUtil.isValidPhone(rawPhone)) {
+            sendAuthError("Telefono zenbaki baliogabea (gutxienez 6 digitu).");
+            return;
+        }
+        String normalizedPhone = ValidationUtil.normalizePhone(rawPhone);
+        String displayName = (name == null || name.isBlank()) ? normalizedPhone : name.trim();
+        String color = (packet.getAvatarColor() != null && !packet.getAvatarColor().isBlank())
+                ? packet.getAvatarColor()
+                : AvatarUtil.colorForKey(normalizedPhone);
+
+        this.mode = AppMode.OPEN;
+        this.user = new User(0, normalizedPhone, displayName, normalizedPhone,
+                "Erabiltzailea", "Sare Lokala", "Txat Irekia", color, true);
+
+        allowedRooms.clear();
+        allowedRooms.add(Department.PUBLIKOA.getCode());
+
+        Packet ok = new Packet(PacketType.AUTH_OK);
+        ok.setMode(AppMode.OPEN);
+        ok.setUser(user);
+        ok.setAllowedRooms(List.of(Department.PUBLIKOA.getCode()));
+        ok.setUsers(roomManager.buildUserDirectory(AppMode.OPEN));
+        sendPacket(ok);
+
+        roomManager.registerSession(AppMode.OPEN, this);
+    }
+
+    private void sendAuthError(String reason) {
+        Packet err = new Packet(PacketType.AUTH_ERROR);
+        err.setErrorMessage(reason);
+        sendPacket(err);
+    }
+
+    public void sendPacket(Packet packet) {
+        synchronized (writeLock) {
+            if (out != null && !socket.isClosed()) {
+                out.println(JsonCodec.encode(packet));
+            }
+        }
+    }
+
+    public void forceClose(String reason) {
+        Packet notice = new Packet(PacketType.SYSTEM_NOTICE);
+        notice.setContent(reason);
+        sendPacket(notice);
+        running = false;
+        closeSocketQuietly();
+    }
+
+    public boolean hasRoomAccess(String roomId) {
+        if (roomId == null) {
+            return false;
+        }
+        if (roomId.startsWith("DM:")) {
+            return true;
+        }
+        return allowedRooms.contains(roomId);
+    }
+
+    public AppMode getMode() {
+        return mode;
+    }
+
+    public User getUser() {
+        return user;
+    }
+
+    private void cleanup() {
+        running = false;
+        roomManager.unregisterSession(this);
+        closeSocketQuietly();
+    }
+
+    private void closeSocketQuietly() {
+        try {
+            if (socket != null && !socket.isClosed()) {
+                socket.close();
+            }
+        } catch (IOException ignored) {
+        }
+    }
+}
