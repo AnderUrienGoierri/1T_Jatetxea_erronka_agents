@@ -20,6 +20,11 @@ public partial class ErreserbakForm : BaseTpvForm
     private readonly System.Windows.Forms.Timer _autoRefreshTimer = new() { Interval = 5000 };
     private bool _kargatzen = false;
 
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public Action? ItzuliMahaietara { get; set; }
+
+    public void FreskatuOrain() => _ = KargatuErreserbakGuztiakAsync(behartu: true);
+
     private readonly (string Kodea, string Izena, string Ordutegia)[] _txandak = new[]
     {
         ("Bazkaria_1", "Bazkaria 1", "13:00 - 14:30"),
@@ -56,6 +61,21 @@ public partial class ErreserbakForm : BaseTpvForm
         Theme.StyleButton(btnFreskatu, Theme.StoneMist, Theme.EspressoInk, Theme.WarmTaupe, radius: 10, fontSize: 9.5f);
         Theme.StyleButton(btnBerriaTop, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 10, fontSize: 9.5f);
         Theme.StyleButton(btnEgunekoErreserba, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 10, fontSize: 9.5f);
+        pnlHeader.AutoSize = true;
+        pnlHeader.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        pnlHeader.MinimumSize = new Size(0, 88);
+        btnFreskatu.AutoSize = true;
+        btnFreskatu.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnFreskatu.MinimumSize = new Size(100, 40);
+        btnFreskatu.Padding = new Padding(14, 6, 14, 6);
+        btnBerriaTop.AutoSize = true;
+        btnBerriaTop.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnBerriaTop.MinimumSize = new Size(160, 40);
+        btnBerriaTop.Padding = new Padding(16, 6, 16, 6);
+        btnEgunekoErreserba.AutoSize = true;
+        btnEgunekoErreserba.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnEgunekoErreserba.MinimumSize = new Size(160, 40);
+        btnEgunekoErreserba.Padding = new Padding(16, 6, 16, 6);
 
         if (!string.IsNullOrWhiteSpace(_langilea.Izena))
         {
@@ -136,61 +156,34 @@ public partial class ErreserbakForm : BaseTpvForm
         });
     }
 
+    private void EgokituSplitMain()
+    {
+        int w = splitMain.Width;
+        if (w <= splitMain.SplitterWidth + 40) return;
+
+        int min1 = Math.Min(360, Math.Max(180, w / 3));
+        int min2 = Math.Min(420, Math.Max(220, w / 3));
+        if (w <= min1 + min2 + splitMain.SplitterWidth + 10) return;
+
+        splitMain.Panel1MinSize = 0;
+        splitMain.Panel2MinSize = 0;
+        int target = Math.Clamp(Theme.S(this, 460), min1, w - min2 - splitMain.SplitterWidth);
+        splitMain.SplitterDistance = target;
+        splitMain.Panel1MinSize = min1;
+        splitMain.Panel2MinSize = min2;
+    }
+
     private void EgokituResponsiveDiseinua()
     {
-        int S(int px) => Theme.S(this, px);
-        bool estua = ClientSize.Width < S(1040);
-
-        // 1. Goiko Chianti barra (DPI-rekin eskalatuta, titulu/azpititulu gainjarpenik gabe)
-        pnlHeader.Height = S(86);
-        lblTit.Font = Theme.DisplayFont(this, 13.5f);
+        EgokituSplitMain();
+        lblSub.Visible = ClientSize.Width >= 900;
         lblTit.ForeColor = Theme.MarbleWhite;
-        lblTit.Location = new Point(S(24), S(14));
-        lblSub.Font = Theme.BodyFont(this, 9.2f, bold: false);
         lblSub.ForeColor = Theme.ChiantiTint;
-        lblSub.Location = new Point(S(25), S(48));
-        lblSub.Visible = ClientSize.Width >= S(900);
-
-        int btnH = S(40);
-        int btnY = (pnlHeader.Height - btnH) / 2;
-        int wBerria = S(186);
-        int wFres = S(112);
-        btnBerriaTop.SetBounds(pnlHeader.Width - wBerria - S(24), btnY, wBerria, btnH);
-        btnFreskatu.SetBounds(btnBerriaTop.Left - wFres - S(12), btnY, wFres, btnH);
-
-        // 2. Ezkerreko egutegia
-        pnlLeftCalendar.Width = estua ? S(380) : S(490);
-        pnlLeftCalendar.Padding = new Padding(S(16), S(14), S(16), S(14));
-        pnlMonthNav.Height = S(44);
-        int navBtnW = S(38);
-        int navBtnH = S(36);
-        int navBtnY = (pnlMonthNav.Height - navBtnH) / 2;
-        btnPrevMonth.SetBounds(0, navBtnY, navBtnW, navBtnH);
-        btnNextMonth.SetBounds(pnlMonthNav.ClientSize.Width - navBtnW, navBtnY, navBtnW, navBtnH);
-        _lblMonthTitle.SetBounds(btnPrevMonth.Right + S(6), 0, Math.Max(S(120), btnNextMonth.Left - btnPrevMonth.Right - S(12)), pnlMonthNav.Height);
-        _pnlMonthPills.AutoScroll = true;
-        _pnlMonthPills.Height = S(46);
-        pnlDayHeaders.Height = S(30);
-        _pnlDayGrid.Height = ClientSize.Height < S(600) ? S(250) : S(340);
-
-        // 3. Eskuineko egun-hautatu goiburua (titulu eta estatistika bananduta!)
-        _pnlRightDetails.Padding = estua ? new Padding(S(14), S(12), S(14), S(12)) : new Padding(S(24), S(16), S(24), S(20));
-        pnlSelectedDayHeader.Height = S(84);
-        _lblSelectedDayTitle.Font = Theme.BodyFont(this, 13f, bold: true);
         _lblSelectedDayTitle.ForeColor = Theme.EspressoInk;
-        _lblSelectedDayTitle.Location = new Point(S(20), S(12));
-        _lblSelectedDayStats.Font = Theme.BodyFont(this, 9.5f, bold: true);
         _lblSelectedDayStats.ForeColor = Theme.ChiantiPrimary;
-        _lblSelectedDayStats.Location = new Point(S(20), S(48));
 
-        btnEgunekoErreserba.Text = estua ? "+ Erreserbatu" : "+ Egun honetan erreserbatu";
-        var btnSz = TextRenderer.MeasureText(btnEgunekoErreserba.Text, btnEgunekoErreserba.Font);
-        int btnDayW = Math.Max(S(140), btnSz.Width + S(30));
-        int btnDayH = S(40);
-        btnEgunekoErreserba.SetBounds(pnlSelectedDayHeader.Width - btnDayW - S(18), (pnlSelectedDayHeader.Height - btnDayH) / 2, btnDayW, btnDayH);
-
-        // 4. Txanden txartelak zabalera guztira egokitu
-        int targetW = Math.Max(S(340), _pnlTurnosContainer.ClientSize.Width - S(28));
+        // Txanden txartelak zabalera guztira egokitu
+        int targetW = Math.Max(340, _pnlTurnosContainer.ClientSize.Width - 28);
         _pnlTurnosContainer.SuspendLayout();
         foreach (Control box in _pnlTurnosContainer.Controls)
         {
@@ -201,7 +194,7 @@ public partial class ErreserbakForm : BaseTpvForm
                 {
                     if (child is Panel card)
                     {
-                        card.Width = Math.Max(S(280), targetW - S(32));
+                        card.Width = Math.Max(280, targetW - 32);
                     }
                 }
                 p.Invalidate();

@@ -31,9 +31,21 @@ public partial class ErreserbaBerriaModal : Form
         // T1 Warm Hospitality v2.0 paleta + DoubleBuffering
         Theme.ApplyWarmHospitalityTheme(this);
         BackColor = Theme.WarmLinen;
+        pnlHeader.AutoSize = true;
+        pnlHeader.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        pnlHeader.MinimumSize = new Size(0, 92);
+        pnlHeader.Padding = new Padding(24, 14, 24, 14);
+        tblHeader.AutoSize = true;
+        tblHeader.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        tblHeader.RowStyles[0] = new RowStyle(SizeType.AutoSize);
+        tblHeader.RowStyles[1] = new RowStyle(SizeType.AutoSize);
+        lblTit.AutoSize = true;
+        lblTit.Margin = new Padding(0, 0, 0, 4);
+        lblSub.AutoSize = true;
+        lblSub.Margin = new Padding(0);
         pnlBody.BackColor = Theme.WarmLinen;
         pnlFooter.BackColor = Theme.MarbleWhite;
-        foreach (Control c in pnlBody.Controls)
+        foreach (Control c in tblForm.Controls)
         {
             if (c is Label lbl)
             {
@@ -42,6 +54,17 @@ public partial class ErreserbaBerriaModal : Form
         }
         Theme.StyleButton(_btnUtzi, Theme.StoneMist, Theme.EspressoInk, Theme.WarmTaupe, radius: 10, fontSize: 10f);
         Theme.StyleButton(_btnGorde, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 10, fontSize: 10f);
+        pnlFooter.AutoSize = true;
+        pnlFooter.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        pnlFooter.MinimumSize = new Size(0, 68);
+        _btnUtzi.AutoSize = true;
+        _btnUtzi.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        _btnUtzi.MinimumSize = new Size(104, 42);
+        _btnUtzi.Padding = new Padding(16, 6, 16, 6);
+        _btnGorde.AutoSize = true;
+        _btnGorde.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        _btnGorde.MinimumSize = new Size(190, 42);
+        _btnGorde.Padding = new Padding(18, 6, 18, 6);
 
         if (!string.IsNullOrWhiteSpace(_langilea.Izena))
         {
@@ -98,79 +121,11 @@ public partial class ErreserbaBerriaModal : Form
         _cmbJatorria.Items.Add("Pertsonan jasotako erreserba (Barran edo Sarreran)");
         _cmbJatorria.SelectedIndex = 0;
 
-        // Responsive 2-zutabe GridPane estiloko egokitzea (DPI eskalatua)
-        pnlBody.Resize += (s, e) => EgokituFormularioResponsive();
-        Theme.AttachModalDpiAdaptation(this, 820, 660, 660, 540, EgokituFormularioResponsive);
-    }
-
-    private void EgokituFormularioResponsive()
-    {
-        int S(int px) => Theme.S(this, px);
-
-        // 1. Goiko barra
-        pnlHeader.Height = S(84);
-        lblTit.Font = Theme.DisplayFont(this, 13.5f);
+        lblTit.Font = Theme.DisplayFont(13.5f);
         lblTit.ForeColor = Theme.MarbleWhite;
-        lblTit.SetBounds(S(24), S(12), Math.Max(S(340), pnlHeader.ClientSize.Width - S(48)), S(32));
-        lblSub.Font = Theme.BodyFont(this, 9.2f, bold: false);
         lblSub.ForeColor = Theme.ChiantiTint;
-        lblSub.SetBounds(S(24), S(48), Math.Max(S(340), pnlHeader.ClientSize.Width - S(48)), S(24));
 
-        // 2. Formularioaren 2 zutabeak bertikalki eta horizontalki DPI-eskalatuta
-        int availW = pnlBody.ClientSize.Width;
-        int contentW = Math.Clamp(availW - S(48), S(500), S(860));
-        int leftX = Math.Max(S(24), (availW - contentW) / 2);
-        int gap = S(20);
-        int colW = (contentW - gap) / 2;
-        int rightX = leftX + colW + gap;
-
-        int lblH = S(22);
-        int inpH = S(32);
-        int rowStep = S(72);
-        int y = S(16);
-
-        lblIzena.SetBounds(leftX, y, colW, lblH);
-        _txtIzena.SetBounds(leftX, y + lblH + S(4), colW, inpH);
-        lblAbizena.SetBounds(rightX, y, colW, lblH);
-        _txtAbizena.SetBounds(rightX, y + lblH + S(4), colW, inpH);
-        y += rowStep;
-
-        lblTel.SetBounds(leftX, y, colW, lblH);
-        _txtTelefonoa.SetBounds(leftX, y + lblH + S(4), colW, inpH);
-        lblMail.SetBounds(rightX, y, colW, lblH);
-        _txtEmaila.SetBounds(rightX, y + lblH + S(4), colW, inpH);
-        y += rowStep;
-
-        lblData.SetBounds(leftX, y, colW, lblH);
-        _dtpData.SetBounds(leftX, y + lblH + S(4), colW, inpH);
-        lblTxanda.SetBounds(rightX, y, colW, lblH);
-        _cmbTxanda.SetBounds(rightX, y + lblH + S(4), colW, inpH);
-        y += rowStep;
-
-        lblPax.SetBounds(leftX, y, colW, lblH);
-        _nudPax.SetBounds(leftX, y + lblH + S(4), colW, inpH);
-        lblMahaia.SetBounds(rightX, y, colW, lblH);
-        _cmbMahaia.SetBounds(rightX, y + lblH + S(4), colW, inpH);
-        y += rowStep;
-
-        lblJatorria.SetBounds(leftX, y, contentW, lblH);
-        _cmbJatorria.SetBounds(leftX, y + lblH + S(4), contentW, inpH);
-        y += rowStep;
-
-        lblOharrak.SetBounds(leftX, y, contentW, lblH);
-        _txtOharrak.SetBounds(leftX, y + lblH + S(4), contentW, S(68));
-        y += lblH + S(78);
-
-        _lblErrorea.SetBounds(leftX, y, contentW, S(28));
-
-        // 3. Beheko barra eta botoiak
-        pnlFooter.Height = S(72);
-        int bH = S(42);
-        int bY = (pnlFooter.Height - bH) / 2;
-        int wGorde = S(186);
-        int wUtzi = S(112);
-        _btnGorde.SetBounds(pnlFooter.ClientSize.Width - wGorde - S(24), bY, wGorde, bH);
-        _btnUtzi.SetBounds(_btnGorde.Left - wUtzi - S(12), bY, wUtzi, bH);
+        Theme.AttachModalDpiAdaptation(this, 780, 640, 640, 540, () => { });
     }
 
     private async Task GordeErreserbaAsync()
