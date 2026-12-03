@@ -26,6 +26,7 @@
         <Label fx:id="chatStatusLabel" text="Egiaztatzen..." styleClass="status-warning"/>
         <ComboBox fx:id="roomCombo" prefWidth="150"/>
         <Button text="Berritu" onAction="#refresh" styleClass="secondary-button"/>
+        <Button text="Ireki Txat Osoa (TCP :5555)" onAction="#openSocketChat" styleClass="primary-button"/>
     </HBox>
     <VBox spacing="12" styleClass="card" VBox.vgrow="ALWAYS">
         <Label text="Mezuen elkarrizketa" styleClass="section-title"/>

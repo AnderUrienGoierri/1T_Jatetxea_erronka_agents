@@ -4,6 +4,7 @@ module eus.goierri.jatetxea.admin {
     requires java.net.http;
     requires com.google.gson;
     requires atlantafx.base;
+    requires java_fx.txataplikazioa;
 
     exports eus.goierri.jatetxea.admin;
     opens eus.goierri.jatetxea.admin to javafx.fxml;

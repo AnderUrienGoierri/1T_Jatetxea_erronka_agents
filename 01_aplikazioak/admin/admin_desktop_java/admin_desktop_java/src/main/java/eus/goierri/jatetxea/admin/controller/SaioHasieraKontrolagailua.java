@@ -104,7 +104,7 @@ public final class SaioHasieraKontrolagailua {
                         if (healthCheckTimeline != null) {
                             healthCheckTimeline.stop();
                         }
-                        application.showWorkspace(new KudeatzaileSaioa(user));
+                        application.showWorkspace(new KudeatzaileSaioa(user, pin));
                     } catch (IOException ex) {
                         showError("Ezin izan da kudeaketa-pantaila ireki: " + ex.getMessage());
                         signInButton.setDisable(false);

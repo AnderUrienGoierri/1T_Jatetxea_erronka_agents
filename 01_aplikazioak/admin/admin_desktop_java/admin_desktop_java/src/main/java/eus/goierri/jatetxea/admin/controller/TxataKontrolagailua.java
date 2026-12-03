@@ -5,6 +5,7 @@ import eus.goierri.jatetxea.admin.api.ApiKontratua;
 import eus.goierri.jatetxea.admin.api.EkintzaAsinkronoak;
 import eus.goierri.jatetxea.admin.model.TxatEgoera;
 import eus.goierri.jatetxea.admin.model.TxatMezua;
+import java_fx.txataplikazioa.TxatEmbed;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -195,6 +196,15 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
                     sendButton.setDisable(false);
                     ezarriMezua(chatMessage, "Ezin izan da mezua bidali: " + error.getMessage(), "status-error");
                 });
+    }
+
+    @FXML
+    private void openSocketChat() {
+        String user = (session != null && session.getUser() != null) ? session.getUser().erabiltzailea : null;
+        String pin = session != null ? session.getPinOrPassword() : null;
+        String envHost = System.getenv("TXAT_HOST");
+        String host = (envHost != null && !envHost.isBlank()) ? envHost.trim() : "192.168.20.10";
+        TxatEmbed.openChatWindow(host, 5555, user, pin);
     }
 
     private void updateInputState() {
