@@ -55,40 +55,11 @@ public partial class TiketIkusteaForm : BaseTpvForm
         btnInprimatu.Click += InprimatuSimulazioa;
         btnItxi.Click += (s, e) => { DialogResult = DialogResult.OK; Close(); };
 
-        // Responsive: tiket termikoa zentratuta eta DPI-rekin eskalatuta
-        pnlKutxa.Resize += (s, e) => EgokituTiketZabalera();
-        Theme.AttachModalDpiAdaptation(this, 680, 700, 540, 520, EgokituTiketZabalera);
-    }
-
-    private void EgokituTiketZabalera()
-    {
-        int S(int px) => Theme.S(this, px);
-
-        // 1. Goiko barra (titulu eta azpititulu gainjarpenik gabe)
-        pnlGoiburua.Height = S(86);
-        lblTit.Font = Theme.DisplayFont(this, 13.5f);
+        lblTit.Font = Theme.DisplayFont(13.5f);
         lblTit.ForeColor = Theme.MarbleWhite;
-        lblTit.SetBounds(S(24), S(14), Math.Max(S(360), pnlGoiburua.ClientSize.Width - S(48)), S(32));
-        lblSub.Font = Theme.BodyFont(this, 9.5f, bold: false);
         lblSub.ForeColor = Theme.SuccessBg;
-        lblSub.SetBounds(S(24), S(48), Math.Max(S(360), pnlGoiburua.ClientSize.Width - S(48)), S(26));
 
-        // 2. Tiket termikoa zentratuta eta zabalera osoarekin (80mm monospaced)
-        int targetW = S(580);
-        int horizPad = Math.Max(S(20), (pnlKutxa.ClientSize.Width - targetW) / 2);
-        pnlKutxa.Padding = new Padding(horizPad, S(16), horizPad, S(16));
-
-        // 3. Beheko barra eta botoiak (testu-mozketarik gabe!)
-        pnlBehea.Height = S(72);
-        int bH = S(42);
-        int bY = (pnlBehea.Height - bH) / 2;
-        int wGorde = Math.Max(S(156), TextRenderer.MeasureText(btnGorde.Text, btnGorde.Font).Width + S(32));
-        int wInpr = Math.Max(S(156), TextRenderer.MeasureText(btnInprimatu.Text, btnInprimatu.Font).Width + S(32));
-        int wItxi = Math.Max(S(100), TextRenderer.MeasureText(btnItxi.Text, btnItxi.Font).Width + S(32));
-
-        btnGorde.SetBounds(S(20), bY, wGorde, bH);
-        btnInprimatu.SetBounds(btnGorde.Right + S(12), bY, wInpr, bH);
-        btnItxi.SetBounds(pnlBehea.ClientSize.Width - wItxi - S(20), bY, wItxi, bH);
+        Theme.AttachModalDpiAdaptation(this, 680, 700, 560, 520, () => { });
     }
 
     private void GordeTiketaFitxategian(object? sender, EventArgs e)

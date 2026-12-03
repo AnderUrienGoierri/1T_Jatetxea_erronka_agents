@@ -16,163 +16,207 @@ partial class OrdainketaForm
     private void InitializeComponent()
     {
         pnlHeader = new Panel();
-        lblBezInfo = new Label();
-        lblTotala = new Label();
-        lblSub = new Label();
+        tblHeader = new TableLayoutPanel();
         lblTit = new Label();
+        lblSub = new Label();
+        lblTotala = new Label();
+        lblBezInfo = new Label();
         pnlTabs = new Panel();
-        _btnBizumTab = new Button();
-        _btnTxartelaTab = new Button();
+        tblTabs = new TableLayoutPanel();
         _btnEskudiruaTab = new Button();
+        _btnTxartelaTab = new Button();
+        _btnBizumTab = new Button();
         pnlBody = new Panel();
         _pnlBizum = new Panel();
-        lblBizumInfo = new Label();
-        btnPresetBizum = new Button();
-        _lblBizumValid = new Label();
-        _txtBizumTelefonoa = new TextBox();
+        tblBizum = new TableLayoutPanel();
         lblBizumTit = new Label();
+        flowBizumPhone = new FlowLayoutPanel();
+        _txtBizumTelefonoa = new TextBox();
+        _lblBizumValid = new Label();
+        btnPresetBizum = new Button();
+        lblBizumInfo = new Label();
         _pnlTxartela = new Panel();
-        lblSegurtasuna = new Label();
-        btnPresetMastercard = new Button();
-        btnPresetVisa = new Button();
-        _txtTitularra = new TextBox();
-        lblTitularTit = new Label();
-        _txtCvv = new TextBox();
-        lblCvvTit = new Label();
-        _txtIraungitzea = new TextBox();
-        lblIraungTit = new Label();
-        _lblTxartelMarka = new Label();
-        _txtTxartelZenbakia = new TextBox();
+        tblTxartela = new TableLayoutPanel();
         lblTxartelTit = new Label();
+        flowTxartelNum = new FlowLayoutPanel();
+        _txtTxartelZenbakia = new TextBox();
+        _lblTxartelMarka = new Label();
+        tblTxartelMeta = new TableLayoutPanel();
+        lblIraungTit = new Label();
+        lblCvvTit = new Label();
+        lblTitularTit = new Label();
+        _txtIraungitzea = new TextBox();
+        _txtCvv = new TextBox();
+        _txtTitularra = new TextBox();
+        flowTxartelPresets = new FlowLayoutPanel();
+        btnPresetVisa = new Button();
+        btnPresetMastercard = new Button();
+        lblSegurtasuna = new Label();
         _pnlEskudirua = new Panel();
-        pnlKanbioaKutxa = new Panel();
-        _lblKanbioa = new Label();
-        lblKanbioTit = new Label();
-        pnlAzkarrak = new FlowLayoutPanel();
-        lblEuro = new Label();
-        _txtJasotakoa = new TextBox();
+        tblEskudirua = new TableLayoutPanel();
         lblJasotakoaTit = new Label();
+        flowJasotakoa = new FlowLayoutPanel();
+        _txtJasotakoa = new TextBox();
+        lblEuro = new Label();
+        pnlAzkarrak = new FlowLayoutPanel();
+        pnlKanbioaKutxa = new Panel();
+        tblKanbioa = new TableLayoutPanel();
+        lblKanbioTit = new Label();
+        _lblKanbioa = new Label();
         pnlBottom = new Panel();
-        _btnKobratu = new Button();
+        tblBottom = new TableLayoutPanel();
         btnUtzi = new Button();
+        _btnKobratu = new Button();
         pnlHeader.SuspendLayout();
+        tblHeader.SuspendLayout();
         pnlTabs.SuspendLayout();
+        tblTabs.SuspendLayout();
         pnlBody.SuspendLayout();
         _pnlBizum.SuspendLayout();
+        tblBizum.SuspendLayout();
+        flowBizumPhone.SuspendLayout();
         _pnlTxartela.SuspendLayout();
+        tblTxartela.SuspendLayout();
+        flowTxartelNum.SuspendLayout();
+        tblTxartelMeta.SuspendLayout();
+        flowTxartelPresets.SuspendLayout();
         _pnlEskudirua.SuspendLayout();
+        tblEskudirua.SuspendLayout();
+        flowJasotakoa.SuspendLayout();
         pnlKanbioaKutxa.SuspendLayout();
+        tblKanbioa.SuspendLayout();
         pnlBottom.SuspendLayout();
+        tblBottom.SuspendLayout();
         SuspendLayout();
         // 
         // pnlHeader
         // 
         pnlHeader.BackColor = Color.FromArgb(136, 19, 55);
-        pnlHeader.Controls.Add(lblBezInfo);
-        pnlHeader.Controls.Add(lblTotala);
-        pnlHeader.Controls.Add(lblSub);
-        pnlHeader.Controls.Add(lblTit);
+        pnlHeader.Controls.Add(tblHeader);
         pnlHeader.Dock = DockStyle.Top;
-        pnlHeader.Location = new Point(0, 0);
         pnlHeader.Name = "pnlHeader";
-        pnlHeader.Padding = new Padding(24, 16, 24, 16);
-        pnlHeader.Size = new Size(800, 110);
+        pnlHeader.Padding = new Padding(24, 14, 24, 14);
+        pnlHeader.Size = new Size(840, 104);
         pnlHeader.TabIndex = 0;
         // 
-        // lblBezInfo
+        // tblHeader
         // 
-        lblBezInfo.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        lblBezInfo.Font = new Font("Segoe UI", 9F);
-        lblBezInfo.ForeColor = Color.FromArgb(254, 226, 226);
-        lblBezInfo.Location = new Point(516, 68);
-        lblBezInfo.Name = "lblBezInfo";
-        lblBezInfo.Size = new Size(260, 20);
-        lblBezInfo.TabIndex = 3;
-        lblBezInfo.Text = "Azpitotala: 0,00 € · BEZ (%10): 0,00 €";
-        lblBezInfo.TextAlign = ContentAlignment.MiddleRight;
+        tblHeader.ColumnCount = 2;
+        tblHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        tblHeader.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        tblHeader.Controls.Add(lblTit, 0, 0);
+        tblHeader.Controls.Add(lblTotala, 1, 0);
+        tblHeader.Controls.Add(lblSub, 0, 1);
+        tblHeader.Controls.Add(lblBezInfo, 1, 1);
+        tblHeader.Dock = DockStyle.Fill;
+        tblHeader.Name = "tblHeader";
+        tblHeader.RowCount = 2;
+        tblHeader.RowStyles.Add(new RowStyle(SizeType.Percent, 58F));
+        tblHeader.RowStyles.Add(new RowStyle(SizeType.Percent, 42F));
+        tblHeader.TabIndex = 0;
+        // 
+        // lblTit
+        // 
+        lblTit.Dock = DockStyle.Fill;
+        lblTit.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
+        lblTit.ForeColor = Color.FromArgb(254, 205, 211);
+        lblTit.Name = "lblTit";
+        lblTit.TabIndex = 0;
+        lblTit.Text = "KONTUA KOBRATU · MAHAIA";
+        lblTit.TextAlign = ContentAlignment.MiddleLeft;
+        // 
+        // lblSub
+        // 
+        lblSub.Dock = DockStyle.Fill;
+        lblSub.Font = new Font("Segoe UI", 9.5F);
+        lblSub.ForeColor = Color.FromArgb(254, 226, 226);
+        lblSub.Name = "lblSub";
+        lblSub.TabIndex = 1;
+        lblSub.Text = "Eskaera #0 · 0 plater · Zerbitzaria: ...";
+        lblSub.TextAlign = ContentAlignment.MiddleLeft;
         // 
         // lblTotala
         // 
-        lblTotala.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        lblTotala.Font = new Font("Segoe UI", 26F, FontStyle.Bold);
+        lblTotala.AutoSize = true;
+        lblTotala.Dock = DockStyle.Fill;
+        lblTotala.Font = new Font("Segoe UI", 24F, FontStyle.Bold);
         lblTotala.ForeColor = Color.White;
-        lblTotala.Location = new Point(516, 16);
         lblTotala.Name = "lblTotala";
-        lblTotala.Size = new Size(260, 48);
         lblTotala.TabIndex = 2;
         lblTotala.Text = "0,00 €";
         lblTotala.TextAlign = ContentAlignment.MiddleRight;
         // 
-        // lblSub
+        // lblBezInfo
         // 
-        lblSub.AutoSize = true;
-        lblSub.Font = new Font("Segoe UI", 9.5F);
-        lblSub.ForeColor = Color.FromArgb(254, 226, 226);
-        lblSub.Location = new Point(24, 40);
-        lblSub.Name = "lblSub";
-        lblSub.Size = new Size(220, 17);
-        lblSub.TabIndex = 1;
-        lblSub.Text = "Eskaera #0 · 0 plater · Zerbitzaria: ...";
-        // 
-        // lblTit
-        // 
-        lblTit.AutoSize = true;
-        lblTit.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
-        lblTit.ForeColor = Color.FromArgb(254, 205, 211);
-        lblTit.Location = new Point(24, 14);
-        lblTit.Name = "lblTit";
-        lblTit.Size = new Size(230, 21);
-        lblTit.TabIndex = 0;
-        lblTit.Text = "KONTUA KOBRATU · MAHAIA";
+        lblBezInfo.AutoSize = true;
+        lblBezInfo.Dock = DockStyle.Fill;
+        lblBezInfo.Font = new Font("Segoe UI", 9F);
+        lblBezInfo.ForeColor = Color.FromArgb(254, 226, 226);
+        lblBezInfo.Name = "lblBezInfo";
+        lblBezInfo.TabIndex = 3;
+        lblBezInfo.Text = "Azpitotala: 0,00 € · BEZ (%10): 0,00 €";
+        lblBezInfo.TextAlign = ContentAlignment.MiddleRight;
         // 
         // pnlTabs
         // 
         pnlTabs.BackColor = Color.White;
-        pnlTabs.Controls.Add(_btnBizumTab);
-        pnlTabs.Controls.Add(_btnTxartelaTab);
-        pnlTabs.Controls.Add(_btnEskudiruaTab);
+        pnlTabs.Controls.Add(tblTabs);
         pnlTabs.Dock = DockStyle.Top;
-        pnlTabs.Location = new Point(0, 110);
         pnlTabs.Name = "pnlTabs";
-        pnlTabs.Padding = new Padding(24, 6, 24, 6);
-        pnlTabs.Size = new Size(634, 54);
+        pnlTabs.Padding = new Padding(24, 10, 24, 10);
+        pnlTabs.Size = new Size(840, 62);
         pnlTabs.TabIndex = 1;
         // 
-        // _btnBizumTab
+        // tblTabs
         // 
-        _btnBizumTab.Cursor = Cursors.Hand;
-        _btnBizumTab.FlatStyle = FlatStyle.Flat;
-        _btnBizumTab.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-        _btnBizumTab.Location = new Point(424, 7);
-        _btnBizumTab.Name = "_btnBizumTab";
-        _btnBizumTab.Size = new Size(190, 40);
-        _btnBizumTab.TabIndex = 2;
-        _btnBizumTab.Text = "BIZUM";
-        _btnBizumTab.UseVisualStyleBackColor = true;
-        // 
-        // _btnTxartelaTab
-        // 
-        _btnTxartelaTab.Cursor = Cursors.Hand;
-        _btnTxartelaTab.FlatStyle = FlatStyle.Flat;
-        _btnTxartelaTab.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-        _btnTxartelaTab.Location = new Point(224, 7);
-        _btnTxartelaTab.Name = "_btnTxartelaTab";
-        _btnTxartelaTab.Size = new Size(190, 40);
-        _btnTxartelaTab.TabIndex = 1;
-        _btnTxartelaTab.Text = "TXARTELA (EMV)";
-        _btnTxartelaTab.UseVisualStyleBackColor = true;
+        tblTabs.ColumnCount = 3;
+        tblTabs.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33F));
+        tblTabs.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33F));
+        tblTabs.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.34F));
+        tblTabs.Controls.Add(_btnEskudiruaTab, 0, 0);
+        tblTabs.Controls.Add(_btnTxartelaTab, 1, 0);
+        tblTabs.Controls.Add(_btnBizumTab, 2, 0);
+        tblTabs.Dock = DockStyle.Fill;
+        tblTabs.Name = "tblTabs";
+        tblTabs.RowCount = 1;
+        tblTabs.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tblTabs.TabIndex = 0;
         // 
         // _btnEskudiruaTab
         // 
         _btnEskudiruaTab.Cursor = Cursors.Hand;
+        _btnEskudiruaTab.Dock = DockStyle.Fill;
         _btnEskudiruaTab.FlatStyle = FlatStyle.Flat;
         _btnEskudiruaTab.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-        _btnEskudiruaTab.Location = new Point(24, 7);
+        _btnEskudiruaTab.Margin = new Padding(0, 0, 10, 0);
         _btnEskudiruaTab.Name = "_btnEskudiruaTab";
-        _btnEskudiruaTab.Size = new Size(190, 40);
         _btnEskudiruaTab.TabIndex = 0;
         _btnEskudiruaTab.Text = "ESKUDIRUA (CASH)";
         _btnEskudiruaTab.UseVisualStyleBackColor = true;
+        // 
+        // _btnTxartelaTab
+        // 
+        _btnTxartelaTab.Cursor = Cursors.Hand;
+        _btnTxartelaTab.Dock = DockStyle.Fill;
+        _btnTxartelaTab.FlatStyle = FlatStyle.Flat;
+        _btnTxartelaTab.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+        _btnTxartelaTab.Margin = new Padding(0, 0, 10, 0);
+        _btnTxartelaTab.Name = "_btnTxartelaTab";
+        _btnTxartelaTab.TabIndex = 1;
+        _btnTxartelaTab.Text = "TXARTELA (EMV)";
+        _btnTxartelaTab.UseVisualStyleBackColor = true;
+        // 
+        // _btnBizumTab
+        // 
+        _btnBizumTab.Cursor = Cursors.Hand;
+        _btnBizumTab.Dock = DockStyle.Fill;
+        _btnBizumTab.FlatStyle = FlatStyle.Flat;
+        _btnBizumTab.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+        _btnBizumTab.Margin = new Padding(0);
+        _btnBizumTab.Name = "_btnBizumTab";
+        _btnBizumTab.TabIndex = 2;
+        _btnBizumTab.Text = "BIZUM";
+        _btnBizumTab.UseVisualStyleBackColor = true;
         // 
         // pnlBody
         // 
@@ -182,36 +226,75 @@ partial class OrdainketaForm
         pnlBody.Controls.Add(_pnlTxartela);
         pnlBody.Controls.Add(_pnlBizum);
         pnlBody.Dock = DockStyle.Fill;
-        pnlBody.Location = new Point(0, 164);
         pnlBody.Name = "pnlBody";
         pnlBody.Padding = new Padding(24, 18, 24, 18);
-        pnlBody.Size = new Size(800, 442);
         pnlBody.TabIndex = 2;
         // 
         // _pnlBizum
         // 
         _pnlBizum.BackColor = Color.Transparent;
-        _pnlBizum.Controls.Add(lblBizumInfo);
-        _pnlBizum.Controls.Add(btnPresetBizum);
-        _pnlBizum.Controls.Add(_lblBizumValid);
-        _pnlBizum.Controls.Add(_txtBizumTelefonoa);
-        _pnlBizum.Controls.Add(lblBizumTit);
+        _pnlBizum.Controls.Add(tblBizum);
         _pnlBizum.Dock = DockStyle.Fill;
-        _pnlBizum.Location = new Point(24, 18);
         _pnlBizum.Name = "_pnlBizum";
-        _pnlBizum.Size = new Size(586, 406);
         _pnlBizum.TabIndex = 2;
         _pnlBizum.Visible = false;
         // 
-        // lblBizumInfo
+        // tblBizum
         // 
-        lblBizumInfo.Font = new Font("Segoe UI", 8.5F, FontStyle.Italic);
-        lblBizumInfo.ForeColor = Color.FromArgb(100, 116, 139);
-        lblBizumInfo.Location = new Point(10, 175);
-        lblBizumInfo.Name = "lblBizumInfo";
-        lblBizumInfo.Size = new Size(560, 40);
-        lblBizumInfo.TabIndex = 4;
-        lblBizumInfo.Text = "Bezeroak bere mugikorrean jakinarazpen bat jasoko du ordainketa onartzeko. Baieztapena berehalakoa da.";
+        tblBizum.AutoSize = true;
+        tblBizum.ColumnCount = 1;
+        tblBizum.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        tblBizum.Controls.Add(lblBizumTit, 0, 0);
+        tblBizum.Controls.Add(flowBizumPhone, 0, 1);
+        tblBizum.Controls.Add(btnPresetBizum, 0, 2);
+        tblBizum.Controls.Add(lblBizumInfo, 0, 3);
+        tblBizum.Dock = DockStyle.Top;
+        tblBizum.Name = "tblBizum";
+        tblBizum.RowCount = 4;
+        tblBizum.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tblBizum.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tblBizum.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tblBizum.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        // 
+        // lblBizumTit
+        // 
+        lblBizumTit.AutoSize = true;
+        lblBizumTit.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
+        lblBizumTit.ForeColor = Color.FromArgb(30, 41, 59);
+        lblBizumTit.Margin = new Padding(0, 0, 0, 8);
+        lblBizumTit.Name = "lblBizumTit";
+        lblBizumTit.TabIndex = 0;
+        lblBizumTit.Text = "Bezeroaren Bizum Telefono Zenbakia:";
+        // 
+        // flowBizumPhone
+        // 
+        flowBizumPhone.AutoSize = true;
+        flowBizumPhone.Controls.Add(_txtBizumTelefonoa);
+        flowBizumPhone.Controls.Add(_lblBizumValid);
+        flowBizumPhone.FlowDirection = FlowDirection.LeftToRight;
+        flowBizumPhone.Margin = new Padding(0, 0, 0, 14);
+        flowBizumPhone.Name = "flowBizumPhone";
+        flowBizumPhone.WrapContents = true;
+        // 
+        // _txtBizumTelefonoa
+        // 
+        _txtBizumTelefonoa.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
+        _txtBizumTelefonoa.Margin = new Padding(0, 0, 14, 0);
+        _txtBizumTelefonoa.Name = "_txtBizumTelefonoa";
+        _txtBizumTelefonoa.Size = new Size(260, 36);
+        _txtBizumTelefonoa.TabIndex = 1;
+        _txtBizumTelefonoa.Text = "644 12 34 56";
+        // 
+        // _lblBizumValid
+        // 
+        _lblBizumValid.Anchor = AnchorStyles.Left;
+        _lblBizumValid.AutoSize = true;
+        _lblBizumValid.Font = new Font("Segoe UI", 9.5F);
+        _lblBizumValid.ForeColor = Color.FromArgb(22, 101, 52);
+        _lblBizumValid.Margin = new Padding(0, 8, 0, 0);
+        _lblBizumValid.Name = "_lblBizumValid";
+        _lblBizumValid.TabIndex = 2;
+        _lblBizumValid.Text = "Telefono baliozkoa (Berehalako Bizum push-a bidaliko da)";
         // 
         // btnPresetBizum
         // 
@@ -221,90 +304,175 @@ partial class OrdainketaForm
         btnPresetBizum.FlatStyle = FlatStyle.Flat;
         btnPresetBizum.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
         btnPresetBizum.ForeColor = Color.FromArgb(4, 120, 87);
-        btnPresetBizum.Location = new Point(10, 120);
+        btnPresetBizum.Margin = new Padding(0, 0, 0, 16);
         btnPresetBizum.Name = "btnPresetBizum";
-        btnPresetBizum.Size = new Size(220, 36);
+        btnPresetBizum.Size = new Size(230, 38);
         btnPresetBizum.TabIndex = 3;
         btnPresetBizum.Text = "Probako Bezero Telefonoa";
         btnPresetBizum.UseVisualStyleBackColor = false;
         // 
-        // _lblBizumValid
+        // lblBizumInfo
         // 
-        _lblBizumValid.AutoSize = true;
-        _lblBizumValid.Font = new Font("Segoe UI", 9.5F);
-        _lblBizumValid.ForeColor = Color.FromArgb(22, 101, 52);
-        _lblBizumValid.Location = new Point(10, 85);
-        _lblBizumValid.Name = "_lblBizumValid";
-        _lblBizumValid.Size = new Size(335, 17);
-        _lblBizumValid.TabIndex = 2;
-        _lblBizumValid.Text = "Telefono baliozkoa (Berehalako Bizum push-a bidaliko da)";
-        // 
-        // _txtBizumTelefonoa
-        // 
-        _txtBizumTelefonoa.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
-        _txtBizumTelefonoa.Location = new Point(10, 36);
-        _txtBizumTelefonoa.Name = "_txtBizumTelefonoa";
-        _txtBizumTelefonoa.Size = new Size(260, 36);
-        _txtBizumTelefonoa.TabIndex = 1;
-        _txtBizumTelefonoa.Text = "644 12 34 56";
-        // 
-        // lblBizumTit
-        // 
-        lblBizumTit.AutoSize = true;
-        lblBizumTit.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
-        lblBizumTit.ForeColor = Color.FromArgb(30, 41, 59);
-        lblBizumTit.Location = new Point(10, 8);
-        lblBizumTit.Name = "lblBizumTit";
-        lblBizumTit.Size = new Size(257, 19);
-        lblBizumTit.TabIndex = 0;
-        lblBizumTit.Text = "Bezeroaren Bizum Telefono Zenbakia:";
+        lblBizumInfo.AutoSize = true;
+        lblBizumInfo.Font = new Font("Segoe UI", 8.5F, FontStyle.Italic);
+        lblBizumInfo.ForeColor = Color.FromArgb(100, 116, 139);
+        lblBizumInfo.MaximumSize = new Size(760, 0);
+        lblBizumInfo.Name = "lblBizumInfo";
+        lblBizumInfo.TabIndex = 4;
+        lblBizumInfo.Text = "Bezeroak bere mugikorrean jakinarazpen bat jasoko du ordainketa onartzeko. Baieztapena berehalakoa da.";
         // 
         // _pnlTxartela
         // 
         _pnlTxartela.BackColor = Color.Transparent;
-        _pnlTxartela.Controls.Add(lblSegurtasuna);
-        _pnlTxartela.Controls.Add(btnPresetMastercard);
-        _pnlTxartela.Controls.Add(btnPresetVisa);
-        _pnlTxartela.Controls.Add(_txtTitularra);
-        _pnlTxartela.Controls.Add(lblTitularTit);
-        _pnlTxartela.Controls.Add(_txtCvv);
-        _pnlTxartela.Controls.Add(lblCvvTit);
-        _pnlTxartela.Controls.Add(_txtIraungitzea);
-        _pnlTxartela.Controls.Add(lblIraungTit);
-        _pnlTxartela.Controls.Add(_lblTxartelMarka);
-        _pnlTxartela.Controls.Add(_txtTxartelZenbakia);
-        _pnlTxartela.Controls.Add(lblTxartelTit);
+        _pnlTxartela.Controls.Add(tblTxartela);
         _pnlTxartela.Dock = DockStyle.Fill;
-        _pnlTxartela.Location = new Point(24, 18);
         _pnlTxartela.Name = "_pnlTxartela";
-        _pnlTxartela.Size = new Size(586, 406);
         _pnlTxartela.TabIndex = 1;
         _pnlTxartela.Visible = false;
         // 
-        // lblSegurtasuna
+        // tblTxartela
         // 
-        lblSegurtasuna.Font = new Font("Segoe UI", 8.5F, FontStyle.Italic);
-        lblSegurtasuna.ForeColor = Color.FromArgb(100, 116, 139);
-        lblSegurtasuna.Location = new Point(10, 200);
-        lblSegurtasuna.Name = "lblSegurtasuna";
-        lblSegurtasuna.Size = new Size(560, 40);
-        lblSegurtasuna.TabIndex = 11;
-        lblSegurtasuna.Text = "Zibersegurtasuna: EMV txip bidezko tokenizazioa. Txartelaren datu gordinak ez dira datu-basean gordetzen (PCI-DSS araudia).";
+        tblTxartela.AutoSize = true;
+        tblTxartela.ColumnCount = 1;
+        tblTxartela.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        tblTxartela.Controls.Add(lblTxartelTit, 0, 0);
+        tblTxartela.Controls.Add(flowTxartelNum, 0, 1);
+        tblTxartela.Controls.Add(tblTxartelMeta, 0, 2);
+        tblTxartela.Controls.Add(flowTxartelPresets, 0, 3);
+        tblTxartela.Controls.Add(lblSegurtasuna, 0, 4);
+        tblTxartela.Dock = DockStyle.Top;
+        tblTxartela.Name = "tblTxartela";
+        tblTxartela.RowCount = 5;
+        tblTxartela.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tblTxartela.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tblTxartela.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tblTxartela.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tblTxartela.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         // 
-        // btnPresetMastercard
+        // lblTxartelTit
         // 
-        btnPresetMastercard.BackColor = Color.FromArgb(254, 242, 242);
-        btnPresetMastercard.Cursor = Cursors.Hand;
-        btnPresetMastercard.FlatAppearance.BorderColor = Color.FromArgb(254, 202, 202);
-        btnPresetMastercard.FlatStyle = FlatStyle.Flat;
-        btnPresetMastercard.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-        btnPresetMastercard.ForeColor = Color.FromArgb(153, 27, 27);
-        btnPresetMastercard.Location = new Point(180, 150);
-        btnPresetMastercard.Name = "btnPresetMastercard";
-        btnPresetMastercard.Size = new Size(180, 34);
-        btnPresetMastercard.TabIndex = 10;
-        btnPresetMastercard.Text = "Mastercard Baimendua";
-        btnPresetMastercard.UseVisualStyleBackColor = false;
+        lblTxartelTit.AutoSize = true;
+        lblTxartelTit.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
+        lblTxartelTit.ForeColor = Color.FromArgb(30, 41, 59);
+        lblTxartelTit.Margin = new Padding(0, 0, 0, 8);
+        lblTxartelTit.Name = "lblTxartelTit";
+        lblTxartelTit.TabIndex = 0;
+        lblTxartelTit.Text = "Kreditu / Zordunketa Txartelaren Datuak (EMV / Contactless):";
+        // 
+        // flowTxartelNum
+        // 
+        flowTxartelNum.AutoSize = true;
+        flowTxartelNum.Controls.Add(_txtTxartelZenbakia);
+        flowTxartelNum.Controls.Add(_lblTxartelMarka);
+        flowTxartelNum.FlowDirection = FlowDirection.LeftToRight;
+        flowTxartelNum.Margin = new Padding(0, 0, 0, 12);
+        flowTxartelNum.Name = "flowTxartelNum";
+        flowTxartelNum.WrapContents = true;
+        // 
+        // _txtTxartelZenbakia
+        // 
+        _txtTxartelZenbakia.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
+        _txtTxartelZenbakia.Margin = new Padding(0, 0, 12, 0);
+        _txtTxartelZenbakia.Name = "_txtTxartelZenbakia";
+        _txtTxartelZenbakia.Size = new Size(340, 31);
+        _txtTxartelZenbakia.TabIndex = 1;
+        _txtTxartelZenbakia.Text = "4532 8921 7842 4821";
+        // 
+        // _lblTxartelMarka
+        // 
+        _lblTxartelMarka.Anchor = AnchorStyles.Left;
+        _lblTxartelMarka.AutoSize = true;
+        _lblTxartelMarka.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
+        _lblTxartelMarka.ForeColor = Color.FromArgb(29, 78, 216);
+        _lblTxartelMarka.Margin = new Padding(0, 6, 0, 0);
+        _lblTxartelMarka.Name = "_lblTxartelMarka";
+        _lblTxartelMarka.TabIndex = 2;
+        _lblTxartelMarka.Text = "VISA (Baimendua)";
+        // 
+        // tblTxartelMeta
+        // 
+        tblTxartelMeta.AutoSize = true;
+        tblTxartelMeta.ColumnCount = 3;
+        tblTxartelMeta.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160F));
+        tblTxartelMeta.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120F));
+        tblTxartelMeta.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        tblTxartelMeta.Controls.Add(lblIraungTit, 0, 0);
+        tblTxartelMeta.Controls.Add(lblCvvTit, 1, 0);
+        tblTxartelMeta.Controls.Add(lblTitularTit, 2, 0);
+        tblTxartelMeta.Controls.Add(_txtIraungitzea, 0, 1);
+        tblTxartelMeta.Controls.Add(_txtCvv, 1, 1);
+        tblTxartelMeta.Controls.Add(_txtTitularra, 2, 1);
+        tblTxartelMeta.Dock = DockStyle.Top;
+        tblTxartelMeta.Margin = new Padding(0, 0, 0, 14);
+        tblTxartelMeta.Name = "tblTxartelMeta";
+        tblTxartelMeta.RowCount = 2;
+        tblTxartelMeta.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tblTxartelMeta.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        // 
+        // lblIraungTit
+        // 
+        lblIraungTit.AutoSize = true;
+        lblIraungTit.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+        lblIraungTit.Margin = new Padding(0, 0, 12, 4);
+        lblIraungTit.Name = "lblIraungTit";
+        lblIraungTit.TabIndex = 3;
+        lblIraungTit.Text = "Iraungitzea (MM/UU):";
+        // 
+        // lblCvvTit
+        // 
+        lblCvvTit.AutoSize = true;
+        lblCvvTit.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+        lblCvvTit.Margin = new Padding(0, 0, 12, 4);
+        lblCvvTit.Name = "lblCvvTit";
+        lblCvvTit.TabIndex = 5;
+        lblCvvTit.Text = "CVV (3 digitu):";
+        // 
+        // lblTitularTit
+        // 
+        lblTitularTit.AutoSize = true;
+        lblTitularTit.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+        lblTitularTit.Margin = new Padding(0, 0, 0, 4);
+        lblTitularTit.Name = "lblTitularTit";
+        lblTitularTit.TabIndex = 7;
+        lblTitularTit.Text = "Titularra:";
+        // 
+        // _txtIraungitzea
+        // 
+        _txtIraungitzea.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        _txtIraungitzea.Font = new Font("Segoe UI", 11F);
+        _txtIraungitzea.Margin = new Padding(0, 0, 12, 0);
+        _txtIraungitzea.Name = "_txtIraungitzea";
+        _txtIraungitzea.TabIndex = 4;
+        _txtIraungitzea.Text = "12/28";
+        // 
+        // _txtCvv
+        // 
+        _txtCvv.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        _txtCvv.Font = new Font("Segoe UI", 11F);
+        _txtCvv.Margin = new Padding(0, 0, 12, 0);
+        _txtCvv.Name = "_txtCvv";
+        _txtCvv.TabIndex = 6;
+        _txtCvv.Text = "842";
+        _txtCvv.UseSystemPasswordChar = true;
+        // 
+        // _txtTitularra
+        // 
+        _txtTitularra.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        _txtTitularra.Font = new Font("Segoe UI", 11F);
+        _txtTitularra.Margin = new Padding(0);
+        _txtTitularra.Name = "_txtTitularra";
+        _txtTitularra.TabIndex = 8;
+        _txtTitularra.Text = "Aitor Martinez Goikoetxea";
+        // 
+        // flowTxartelPresets
+        // 
+        flowTxartelPresets.AutoSize = true;
+        flowTxartelPresets.Controls.Add(btnPresetVisa);
+        flowTxartelPresets.Controls.Add(btnPresetMastercard);
+        flowTxartelPresets.FlowDirection = FlowDirection.LeftToRight;
+        flowTxartelPresets.Margin = new Padding(0, 0, 0, 14);
+        flowTxartelPresets.Name = "flowTxartelPresets";
+        flowTxartelPresets.WrapContents = true;
         // 
         // btnPresetVisa
         // 
@@ -314,236 +482,212 @@ partial class OrdainketaForm
         btnPresetVisa.FlatStyle = FlatStyle.Flat;
         btnPresetVisa.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
         btnPresetVisa.ForeColor = Color.FromArgb(49, 46, 129);
-        btnPresetVisa.Location = new Point(10, 150);
+        btnPresetVisa.Margin = new Padding(0, 0, 12, 0);
         btnPresetVisa.Name = "btnPresetVisa";
-        btnPresetVisa.Size = new Size(160, 34);
+        btnPresetVisa.Size = new Size(180, 36);
         btnPresetVisa.TabIndex = 9;
         btnPresetVisa.Text = "VISA Baimendua";
         btnPresetVisa.UseVisualStyleBackColor = false;
         // 
-        // _txtTitularra
+        // btnPresetMastercard
         // 
-        _txtTitularra.Font = new Font("Segoe UI", 11F);
-        _txtTitularra.Location = new Point(230, 106);
-        _txtTitularra.Name = "_txtTitularra";
-        _txtTitularra.Size = new Size(340, 27);
-        _txtTitularra.TabIndex = 8;
-        _txtTitularra.Text = "Aitor Martinez Goikoetxea";
+        btnPresetMastercard.BackColor = Color.FromArgb(254, 242, 242);
+        btnPresetMastercard.Cursor = Cursors.Hand;
+        btnPresetMastercard.FlatAppearance.BorderColor = Color.FromArgb(254, 202, 202);
+        btnPresetMastercard.FlatStyle = FlatStyle.Flat;
+        btnPresetMastercard.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+        btnPresetMastercard.ForeColor = Color.FromArgb(153, 27, 27);
+        btnPresetMastercard.Margin = new Padding(0);
+        btnPresetMastercard.Name = "btnPresetMastercard";
+        btnPresetMastercard.Size = new Size(200, 36);
+        btnPresetMastercard.TabIndex = 10;
+        btnPresetMastercard.Text = "Mastercard Baimendua";
+        btnPresetMastercard.UseVisualStyleBackColor = false;
         // 
-        // lblTitularTit
+        // lblSegurtasuna
         // 
-        lblTitularTit.AutoSize = true;
-        lblTitularTit.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-        lblTitularTit.Location = new Point(230, 84);
-        lblTitularTit.Name = "lblTitularTit";
-        lblTitularTit.Size = new Size(58, 15);
-        lblTitularTit.TabIndex = 7;
-        lblTitularTit.Text = "Titularra:";
-        // 
-        // _txtCvv
-        // 
-        _txtCvv.Font = new Font("Segoe UI", 11F);
-        _txtCvv.Location = new Point(130, 106);
-        _txtCvv.Name = "_txtCvv";
-        _txtCvv.Size = new Size(80, 27);
-        _txtCvv.TabIndex = 6;
-        _txtCvv.Text = "842";
-        _txtCvv.UseSystemPasswordChar = true;
-        // 
-        // lblCvvTit
-        // 
-        lblCvvTit.AutoSize = true;
-        lblCvvTit.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-        lblCvvTit.Location = new Point(130, 84);
-        lblCvvTit.Name = "lblCvvTit";
-        lblCvvTit.Size = new Size(82, 15);
-        lblCvvTit.TabIndex = 5;
-        lblCvvTit.Text = "CVV (3 digitu):";
-        // 
-        // _txtIraungitzea
-        // 
-        _txtIraungitzea.Font = new Font("Segoe UI", 11F);
-        _txtIraungitzea.Location = new Point(10, 106);
-        _txtIraungitzea.Name = "_txtIraungitzea";
-        _txtIraungitzea.Size = new Size(100, 27);
-        _txtIraungitzea.TabIndex = 4;
-        _txtIraungitzea.Text = "12/28";
-        // 
-        // lblIraungTit
-        // 
-        lblIraungTit.AutoSize = true;
-        lblIraungTit.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-        lblIraungTit.Location = new Point(10, 84);
-        lblIraungTit.Name = "lblIraungTit";
-        lblIraungTit.Size = new Size(125, 15);
-        lblIraungTit.TabIndex = 3;
-        lblIraungTit.Text = "Iraungitzea (MM/UU):";
-        // 
-        // _lblTxartelMarka
-        // 
-        _lblTxartelMarka.AutoSize = true;
-        _lblTxartelMarka.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
-        _lblTxartelMarka.ForeColor = Color.FromArgb(29, 78, 216);
-        _lblTxartelMarka.Location = new Point(360, 42);
-        _lblTxartelMarka.Name = "_lblTxartelMarka";
-        _lblTxartelMarka.Size = new Size(130, 20);
-        _lblTxartelMarka.TabIndex = 2;
-        _lblTxartelMarka.Text = "VISA (Baimendua)";
-        // 
-        // _txtTxartelZenbakia
-        // 
-        _txtTxartelZenbakia.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
-        _txtTxartelZenbakia.Location = new Point(10, 36);
-        _txtTxartelZenbakia.Name = "_txtTxartelZenbakia";
-        _txtTxartelZenbakia.Size = new Size(340, 31);
-        _txtTxartelZenbakia.TabIndex = 1;
-        _txtTxartelZenbakia.Text = "4532 8921 7842 4821";
-        // 
-        // lblTxartelTit
-        // 
-        lblTxartelTit.AutoSize = true;
-        lblTxartelTit.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
-        lblTxartelTit.ForeColor = Color.FromArgb(30, 41, 59);
-        lblTxartelTit.Location = new Point(10, 8);
-        lblTxartelTit.Name = "lblTxartelTit";
-        lblTxartelTit.Size = new Size(428, 19);
-        lblTxartelTit.TabIndex = 0;
-        lblTxartelTit.Text = "Kreditu / Zordunketa Txartelaren Datuak (EMV / Contactless):";
+        lblSegurtasuna.AutoSize = true;
+        lblSegurtasuna.Font = new Font("Segoe UI", 8.5F, FontStyle.Italic);
+        lblSegurtasuna.ForeColor = Color.FromArgb(100, 116, 139);
+        lblSegurtasuna.MaximumSize = new Size(760, 0);
+        lblSegurtasuna.Name = "lblSegurtasuna";
+        lblSegurtasuna.TabIndex = 11;
+        lblSegurtasuna.Text = "Zibersegurtasuna: EMV txip bidezko tokenizazioa. Txartelaren datu gordinak ez dira datu-basean gordetzen (PCI-DSS araudia).";
         // 
         // _pnlEskudirua
         // 
         _pnlEskudirua.BackColor = Color.Transparent;
-        _pnlEskudirua.Controls.Add(pnlKanbioaKutxa);
-        _pnlEskudirua.Controls.Add(pnlAzkarrak);
-        _pnlEskudirua.Controls.Add(lblEuro);
-        _pnlEskudirua.Controls.Add(_txtJasotakoa);
-        _pnlEskudirua.Controls.Add(lblJasotakoaTit);
+        _pnlEskudirua.Controls.Add(tblEskudirua);
         _pnlEskudirua.Dock = DockStyle.Fill;
-        _pnlEskudirua.Location = new Point(24, 18);
         _pnlEskudirua.Name = "_pnlEskudirua";
-        _pnlEskudirua.Size = new Size(586, 406);
         _pnlEskudirua.TabIndex = 0;
         // 
-        // pnlKanbioaKutxa
+        // tblEskudirua
         // 
-        pnlKanbioaKutxa.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        pnlKanbioaKutxa.BackColor = Color.White;
-        pnlKanbioaKutxa.Controls.Add(_lblKanbioa);
-        pnlKanbioaKutxa.Controls.Add(lblKanbioTit);
-        pnlKanbioaKutxa.Location = new Point(10, 160);
-        pnlKanbioaKutxa.Name = "pnlKanbioaKutxa";
-        pnlKanbioaKutxa.Padding = new Padding(16);
-        pnlKanbioaKutxa.Size = new Size(570, 90);
-        pnlKanbioaKutxa.TabIndex = 4;
-        // 
-        // _lblKanbioa
-        // 
-        _lblKanbioa.AutoSize = true;
-        _lblKanbioa.Font = new Font("Segoe UI", 24F, FontStyle.Bold);
-        _lblKanbioa.ForeColor = Color.FromArgb(22, 101, 52);
-        _lblKanbioa.Location = new Point(16, 36);
-        _lblKanbioa.Name = "_lblKanbioa";
-        _lblKanbioa.Size = new Size(108, 45);
-        _lblKanbioa.TabIndex = 1;
-        _lblKanbioa.Text = "0,00 €";
-        // 
-        // lblKanbioTit
-        // 
-        lblKanbioTit.AutoSize = true;
-        lblKanbioTit.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-        lblKanbioTit.ForeColor = Color.FromArgb(71, 85, 105);
-        lblKanbioTit.Location = new Point(16, 12);
-        lblKanbioTit.Name = "lblKanbioTit";
-        lblKanbioTit.Size = new Size(318, 15);
-        lblKanbioTit.TabIndex = 0;
-        lblKanbioTit.Text = "BEZEROARI ITZULI BEHARREKO KANBIOA / BUELTA:";
-        // 
-        // pnlAzkarrak
-        // 
-        pnlAzkarrak.BackColor = Color.Transparent;
-        pnlAzkarrak.Location = new Point(10, 96);
-        pnlAzkarrak.Name = "pnlAzkarrak";
-        pnlAzkarrak.Size = new Size(580, 50);
-        pnlAzkarrak.TabIndex = 3;
-        // 
-        // lblEuro
-        // 
-        lblEuro.AutoSize = true;
-        lblEuro.Font = new Font("Segoe UI", 18F, FontStyle.Bold);
-        lblEuro.ForeColor = Color.FromArgb(100, 116, 139);
-        lblEuro.Location = new Point(256, 40);
-        lblEuro.Name = "lblEuro";
-        lblEuro.Size = new Size(28, 32);
-        lblEuro.TabIndex = 2;
-        lblEuro.Text = "€";
-        // 
-        // _txtJasotakoa
-        // 
-        _txtJasotakoa.Font = new Font("Segoe UI", 18F, FontStyle.Bold);
-        _txtJasotakoa.Location = new Point(10, 36);
-        _txtJasotakoa.Name = "_txtJasotakoa";
-        _txtJasotakoa.Size = new Size(240, 39);
-        _txtJasotakoa.TabIndex = 1;
-        _txtJasotakoa.TextAlign = HorizontalAlignment.Right;
+        tblEskudirua.AutoSize = true;
+        tblEskudirua.ColumnCount = 1;
+        tblEskudirua.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        tblEskudirua.Controls.Add(lblJasotakoaTit, 0, 0);
+        tblEskudirua.Controls.Add(flowJasotakoa, 0, 1);
+        tblEskudirua.Controls.Add(pnlAzkarrak, 0, 2);
+        tblEskudirua.Controls.Add(pnlKanbioaKutxa, 0, 3);
+        tblEskudirua.Dock = DockStyle.Top;
+        tblEskudirua.Name = "tblEskudirua";
+        tblEskudirua.RowCount = 4;
+        tblEskudirua.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tblEskudirua.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tblEskudirua.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tblEskudirua.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         // 
         // lblJasotakoaTit
         // 
         lblJasotakoaTit.AutoSize = true;
         lblJasotakoaTit.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
         lblJasotakoaTit.ForeColor = Color.FromArgb(30, 41, 59);
-        lblJasotakoaTit.Location = new Point(10, 8);
+        lblJasotakoaTit.Margin = new Padding(0, 0, 0, 8);
         lblJasotakoaTit.Name = "lblJasotakoaTit";
-        lblJasotakoaTit.Size = new Size(270, 19);
         lblJasotakoaTit.TabIndex = 0;
         lblJasotakoaTit.Text = "Bezeroak emandako dirua (Jasotakoa):";
+        // 
+        // flowJasotakoa
+        // 
+        flowJasotakoa.AutoSize = true;
+        flowJasotakoa.Controls.Add(_txtJasotakoa);
+        flowJasotakoa.Controls.Add(lblEuro);
+        flowJasotakoa.FlowDirection = FlowDirection.LeftToRight;
+        flowJasotakoa.Margin = new Padding(0, 0, 0, 12);
+        flowJasotakoa.Name = "flowJasotakoa";
+        flowJasotakoa.WrapContents = false;
+        // 
+        // _txtJasotakoa
+        // 
+        _txtJasotakoa.Font = new Font("Segoe UI", 18F, FontStyle.Bold);
+        _txtJasotakoa.Margin = new Padding(0, 0, 10, 0);
+        _txtJasotakoa.Name = "_txtJasotakoa";
+        _txtJasotakoa.Size = new Size(240, 39);
+        _txtJasotakoa.TabIndex = 1;
+        _txtJasotakoa.TextAlign = HorizontalAlignment.Right;
+        // 
+        // lblEuro
+        // 
+        lblEuro.Anchor = AnchorStyles.Left;
+        lblEuro.AutoSize = true;
+        lblEuro.Font = new Font("Segoe UI", 18F, FontStyle.Bold);
+        lblEuro.ForeColor = Color.FromArgb(100, 116, 139);
+        lblEuro.Margin = new Padding(0, 4, 0, 0);
+        lblEuro.Name = "lblEuro";
+        lblEuro.TabIndex = 2;
+        lblEuro.Text = "€";
+        // 
+        // pnlAzkarrak
+        // 
+        pnlAzkarrak.AutoSize = true;
+        pnlAzkarrak.BackColor = Color.Transparent;
+        pnlAzkarrak.Dock = DockStyle.Top;
+        pnlAzkarrak.Margin = new Padding(0, 0, 0, 14);
+        pnlAzkarrak.Name = "pnlAzkarrak";
+        pnlAzkarrak.TabIndex = 3;
+        // 
+        // pnlKanbioaKutxa
+        // 
+        pnlKanbioaKutxa.BackColor = Color.White;
+        pnlKanbioaKutxa.Controls.Add(tblKanbioa);
+        pnlKanbioaKutxa.Dock = DockStyle.Top;
+        pnlKanbioaKutxa.Name = "pnlKanbioaKutxa";
+        pnlKanbioaKutxa.Padding = new Padding(18, 14, 18, 14);
+        pnlKanbioaKutxa.Size = new Size(570, 104);
+        pnlKanbioaKutxa.TabIndex = 4;
+        // 
+        // tblKanbioa
+        // 
+        tblKanbioa.ColumnCount = 1;
+        tblKanbioa.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        tblKanbioa.Controls.Add(lblKanbioTit, 0, 0);
+        tblKanbioa.Controls.Add(_lblKanbioa, 0, 1);
+        tblKanbioa.Dock = DockStyle.Fill;
+        tblKanbioa.Name = "tblKanbioa";
+        tblKanbioa.RowCount = 2;
+        tblKanbioa.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tblKanbioa.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        // 
+        // lblKanbioTit
+        // 
+        lblKanbioTit.AutoSize = true;
+        lblKanbioTit.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+        lblKanbioTit.ForeColor = Color.FromArgb(71, 85, 105);
+        lblKanbioTit.Margin = new Padding(0, 0, 0, 4);
+        lblKanbioTit.Name = "lblKanbioTit";
+        lblKanbioTit.TabIndex = 0;
+        lblKanbioTit.Text = "BEZEROARI ITZULI BEHARREKO KANBIOA / BUELTA:";
+        // 
+        // _lblKanbioa
+        // 
+        _lblKanbioa.Dock = DockStyle.Fill;
+        _lblKanbioa.Font = new Font("Segoe UI", 22F, FontStyle.Bold);
+        _lblKanbioa.ForeColor = Color.FromArgb(22, 101, 52);
+        _lblKanbioa.Name = "_lblKanbioa";
+        _lblKanbioa.TabIndex = 1;
+        _lblKanbioa.Text = "0,00 €";
+        _lblKanbioa.TextAlign = ContentAlignment.MiddleLeft;
         // 
         // pnlBottom
         // 
         pnlBottom.BackColor = Color.White;
-        pnlBottom.Controls.Add(_btnKobratu);
-        pnlBottom.Controls.Add(btnUtzi);
+        pnlBottom.Controls.Add(tblBottom);
         pnlBottom.Dock = DockStyle.Bottom;
-        pnlBottom.Location = new Point(0, 606);
         pnlBottom.Name = "pnlBottom";
         pnlBottom.Padding = new Padding(24, 14, 24, 14);
-        pnlBottom.Size = new Size(800, 75);
+        pnlBottom.Size = new Size(840, 74);
         pnlBottom.TabIndex = 3;
         // 
-        // _btnKobratu
+        // tblBottom
         // 
-        _btnKobratu.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        _btnKobratu.BackColor = Color.FromArgb(136, 19, 55);
-        _btnKobratu.Cursor = Cursors.Hand;
-        _btnKobratu.FlatAppearance.BorderSize = 0;
-        _btnKobratu.FlatStyle = FlatStyle.Flat;
-        _btnKobratu.Font = new Font("Segoe UI", 11.5F, FontStyle.Bold);
-        _btnKobratu.ForeColor = Color.White;
-        _btnKobratu.Location = new Point(148, 14);
-        _btnKobratu.Name = "_btnKobratu";
-        _btnKobratu.Size = new Size(628, 46);
-        _btnKobratu.TabIndex = 1;
-        _btnKobratu.Text = "KOBRATU ETA TIKETA SORTU";
-        _btnKobratu.UseVisualStyleBackColor = false;
+        tblBottom.ColumnCount = 2;
+        tblBottom.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120F));
+        tblBottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        tblBottom.Controls.Add(btnUtzi, 0, 0);
+        tblBottom.Controls.Add(_btnKobratu, 1, 0);
+        tblBottom.Dock = DockStyle.Fill;
+        tblBottom.Name = "tblBottom";
+        tblBottom.RowCount = 1;
+        tblBottom.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         // 
         // btnUtzi
         // 
         btnUtzi.BackColor = Color.FromArgb(241, 245, 249);
         btnUtzi.Cursor = Cursors.Hand;
+        btnUtzi.Dock = DockStyle.Fill;
         btnUtzi.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
         btnUtzi.FlatStyle = FlatStyle.Flat;
         btnUtzi.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
         btnUtzi.ForeColor = Color.FromArgb(71, 85, 105);
-        btnUtzi.Location = new Point(24, 14);
+        btnUtzi.Margin = new Padding(0, 0, 12, 0);
         btnUtzi.Name = "btnUtzi";
-        btnUtzi.Size = new Size(110, 46);
         btnUtzi.TabIndex = 0;
         btnUtzi.Text = "Utzi";
         btnUtzi.UseVisualStyleBackColor = false;
         // 
+        // _btnKobratu
+        // 
+        _btnKobratu.BackColor = Color.FromArgb(136, 19, 55);
+        _btnKobratu.Cursor = Cursors.Hand;
+        _btnKobratu.Dock = DockStyle.Fill;
+        _btnKobratu.FlatAppearance.BorderSize = 0;
+        _btnKobratu.FlatStyle = FlatStyle.Flat;
+        _btnKobratu.Font = new Font("Segoe UI", 11.5F, FontStyle.Bold);
+        _btnKobratu.ForeColor = Color.White;
+        _btnKobratu.Margin = new Padding(0);
+        _btnKobratu.Name = "_btnKobratu";
+        _btnKobratu.TabIndex = 1;
+        _btnKobratu.Text = "KOBRATU ETA TIKETA SORTU";
+        _btnKobratu.UseVisualStyleBackColor = false;
+        // 
         // OrdainketaForm
         // 
-        AutoScaleMode = AutoScaleMode.None;
+        AutoScaleDimensions = new SizeF(96F, 96F);
+        AutoScaleMode = AutoScaleMode.Dpi;
         BackColor = Color.FromArgb(248, 250, 252);
+        CancelButton = btnUtzi;
         ClientSize = new Size(840, 640);
         Controls.Add(pnlBody);
         Controls.Add(pnlBottom);
@@ -553,65 +697,96 @@ partial class OrdainketaForm
         FormBorderStyle = FormBorderStyle.Sizable;
         MaximizeBox = false;
         MinimizeBox = false;
-        MinimumSize = new Size(720, 540);
+        MinimumSize = new Size(740, 560);
         Name = "OrdainketaForm";
         StartPosition = FormStartPosition.CenterParent;
         Text = "T1 Jatetxea - Kontua Kobratu (POS)";
         WindowState = FormWindowState.Normal;
         pnlHeader.ResumeLayout(false);
-        pnlHeader.PerformLayout();
+        tblHeader.ResumeLayout(false);
+        tblHeader.PerformLayout();
         pnlTabs.ResumeLayout(false);
+        tblTabs.ResumeLayout(false);
         pnlBody.ResumeLayout(false);
         _pnlBizum.ResumeLayout(false);
         _pnlBizum.PerformLayout();
+        tblBizum.ResumeLayout(false);
+        tblBizum.PerformLayout();
+        flowBizumPhone.ResumeLayout(false);
+        flowBizumPhone.PerformLayout();
         _pnlTxartela.ResumeLayout(false);
         _pnlTxartela.PerformLayout();
+        tblTxartela.ResumeLayout(false);
+        tblTxartela.PerformLayout();
+        flowTxartelNum.ResumeLayout(false);
+        flowTxartelNum.PerformLayout();
+        tblTxartelMeta.ResumeLayout(false);
+        tblTxartelMeta.PerformLayout();
+        flowTxartelPresets.ResumeLayout(false);
         _pnlEskudirua.ResumeLayout(false);
         _pnlEskudirua.PerformLayout();
+        tblEskudirua.ResumeLayout(false);
+        tblEskudirua.PerformLayout();
+        flowJasotakoa.ResumeLayout(false);
+        flowJasotakoa.PerformLayout();
         pnlKanbioaKutxa.ResumeLayout(false);
-        pnlKanbioaKutxa.PerformLayout();
+        tblKanbioa.ResumeLayout(false);
+        tblKanbioa.PerformLayout();
         pnlBottom.ResumeLayout(false);
+        tblBottom.ResumeLayout(false);
         ResumeLayout(false);
     }
 
     private Panel pnlHeader;
+    private TableLayoutPanel tblHeader;
     private Label lblTit;
     private Label lblSub;
     private Label lblTotala;
     private Label lblBezInfo;
     private Panel pnlTabs;
+    private TableLayoutPanel tblTabs;
     private Button _btnEskudiruaTab;
     private Button _btnTxartelaTab;
     private Button _btnBizumTab;
     private Panel pnlBody;
     private Panel _pnlEskudirua;
+    private TableLayoutPanel tblEskudirua;
     private Label lblJasotakoaTit;
+    private FlowLayoutPanel flowJasotakoa;
     private TextBox _txtJasotakoa;
     private Label lblEuro;
     private FlowLayoutPanel pnlAzkarrak;
     private Panel pnlKanbioaKutxa;
+    private TableLayoutPanel tblKanbioa;
     private Label lblKanbioTit;
     private Label _lblKanbioa;
     private Panel _pnlTxartela;
+    private TableLayoutPanel tblTxartela;
     private Label lblTxartelTit;
+    private FlowLayoutPanel flowTxartelNum;
     private TextBox _txtTxartelZenbakia;
     private Label _lblTxartelMarka;
+    private TableLayoutPanel tblTxartelMeta;
     private Label lblIraungTit;
     private TextBox _txtIraungitzea;
     private Label lblCvvTit;
     private TextBox _txtCvv;
     private Label lblTitularTit;
     private TextBox _txtTitularra;
+    private FlowLayoutPanel flowTxartelPresets;
     private Button btnPresetVisa;
     private Button btnPresetMastercard;
     private Label lblSegurtasuna;
     private Panel _pnlBizum;
+    private TableLayoutPanel tblBizum;
     private Label lblBizumTit;
+    private FlowLayoutPanel flowBizumPhone;
     private TextBox _txtBizumTelefonoa;
     private Label _lblBizumValid;
     private Button btnPresetBizum;
     private Label lblBizumInfo;
     private Panel pnlBottom;
+    private TableLayoutPanel tblBottom;
     private Button btnUtzi;
     private Button _btnKobratu;
 }
