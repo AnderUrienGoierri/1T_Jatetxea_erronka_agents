@@ -10,6 +10,7 @@ public class ApiService : IApiService
     private string _baseUrl;
 
     public string BaseUrl => _baseUrl;
+    public string? UnekoPina { get; private set; }
     public Uri MediaBaseUri => new(_http.BaseAddress!, "../../media/public/");
 
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -45,6 +46,10 @@ public class ApiService : IApiService
         _http.DefaultRequestHeaders.Remove("X-Langilea");
         _http.DefaultRequestHeaders.Remove("X-Erabiltzailea");
         _http.DefaultRequestHeaders.Remove("X-Rola");
+        if (string.IsNullOrWhiteSpace(izena))
+        {
+            UnekoPina = null;
+        }
         if (!string.IsNullOrWhiteSpace(izena))
             _http.DefaultRequestHeaders.Add("X-Langilea", izena.Trim());
         if (!string.IsNullOrWhiteSpace(erabiltzailea))
@@ -210,6 +215,7 @@ public class ApiService : IApiService
             var apiRes = await response.Content.ReadFromJsonAsync<ApiResponse<LoginEmaitzaDto>>(JsonOptions);
             if (apiRes?.Data != null && apiRes.Data.Arrakasta && apiRes.Data.Langilea != null)
             {
+                UnekoPina = pasahitza;
                 return (true, apiRes.Data.Mezua, apiRes.Data.Langilea);
             }
 
