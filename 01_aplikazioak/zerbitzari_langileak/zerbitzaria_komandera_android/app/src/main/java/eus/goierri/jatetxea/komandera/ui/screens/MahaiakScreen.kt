@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
@@ -40,6 +41,7 @@ import eus.goierri.jatetxea.komandera.data.model.LangileaDto
 import eus.goierri.jatetxea.komandera.data.model.MahaiaDto
 import eus.goierri.jatetxea.komandera.ui.components.ErreserbakDialog
 import eus.goierri.jatetxea.komandera.ui.components.EzarpenakDialog
+import eus.goierri.jatetxea.komandera.ui.components.TxataDialog
 import eus.goierri.jatetxea.komandera.ui.state.AppPreferences
 import eus.goierri.jatetxea.komandera.ui.theme.*
 import kotlinx.coroutines.delay
@@ -59,6 +61,7 @@ fun MahaiakScreen(
     var eremuFiltroa by rememberSaveable { mutableStateOf("Guztiak") }
     var ezarpenakIrekita by remember { mutableStateOf(false) }
     var erreserbakIrekita by remember { mutableStateOf(false) }
+    var txataIrekita by remember { mutableStateOf(false) }
 
     fun kargatuMahaiak(erakutsiKargatzen: Boolean = true) {
         scope.launch {
@@ -105,6 +108,7 @@ fun MahaiakScreen(
         onSaioaItxi = onSaioaItxi,
         onFreskatu = { kargatuMahaiak(erakutsiKargatzen = true) },
         onIrekiErreserbak = { erreserbakIrekita = true },
+        onIrekiTxata = { txataIrekita = true },
         onIrekiEzarpenak = { ezarpenakIrekita = true },
         modifier = modifier
     )
@@ -124,6 +128,13 @@ fun MahaiakScreen(
             onErreserbaSortua = { kargatuMahaiak(erakutsiKargatzen = false) }
         )
     }
+
+    if (txataIrekita) {
+        TxataDialog(
+            langilea = zerbitzaria,
+            onDismiss = { txataIrekita = false }
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -139,6 +150,7 @@ fun MahaiakScreenContent(
     onSaioaItxi: () -> Unit,
     onFreskatu: () -> Unit,
     onIrekiErreserbak: () -> Unit,
+    onIrekiTxata: () -> Unit = {},
     onIrekiEzarpenak: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -194,6 +206,19 @@ fun MahaiakScreenContent(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 modifier = Modifier.padding(end = 12.dp)
                             ) {
+                                Surface(
+                                    onClick = onIrekiTxata,
+                                    shape = RoundedCornerShape(11.dp),
+                                    color = MaterialTheme.colorScheme.background,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.Chat,
+                                        contentDescription = AppPreferences.tr("Txata", "Chat", "Chat"),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(8.dp).size(18.dp)
+                                    )
+                                }
                                 Surface(
                                     onClick = onIrekiErreserbak,
                                     shape = RoundedCornerShape(11.dp),

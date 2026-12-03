@@ -16,6 +16,8 @@ object AppPreferences {
     var hizkuntza by mutableStateOf("EU") // "EU", "ES", "EN"
         private set
 
+    var unekoPina: String = ""
+
     fun init(context: Context) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         isDarkTheme = prefs.getBoolean(KEY_DARK_THEME, false)

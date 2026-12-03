@@ -201,6 +201,7 @@ fun LoginScreen(
                     val res = ApiClient.createService(ApiClient.baseUrl).login(req)
                     if (res.isSuccessful && res.body()?.data?.arrakasta == true) {
                         val saioLangilea = res.body()?.data?.langilea ?: langilea
+                        AppPreferences.unekoPina = unekoPina
                         pinModalIrekita = false
                         onLoginSuccess(saioLangilea)
                     } else {
