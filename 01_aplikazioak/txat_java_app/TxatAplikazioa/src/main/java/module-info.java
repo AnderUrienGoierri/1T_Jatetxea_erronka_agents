@@ -1,11 +1,12 @@
 module java_fx.txataplikazioa {
-    requires javafx.controls;
+    requires transitive javafx.controls;
+    requires transitive javafx.graphics;
     requires javafx.fxml;
-    requires java.sql;
+    requires transitive java.sql;
 
     requires org.kordamp.ikonli.javafx;
     requires org.kordamp.ikonli.fontawesome5;
-    requires com.google.gson;
+    requires transitive com.google.gson;
     requires jbcrypt;
 
     opens java_fx.txataplikazioa to javafx.fxml;
