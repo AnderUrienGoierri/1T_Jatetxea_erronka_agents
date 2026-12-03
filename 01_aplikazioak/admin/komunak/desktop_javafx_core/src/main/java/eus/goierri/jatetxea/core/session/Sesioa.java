@@ -4,6 +4,7 @@ import eus.goierri.jatetxea.core.model.Langilea;
 
 public class Sesioa {
     private static Langilea unekoLangilea;
+    private static String unekoPina;
 
     public static Langilea getUnekoLangilea() {
         return unekoLangilea;
@@ -13,12 +14,22 @@ public class Sesioa {
         unekoLangilea = langilea;
     }
 
+    public static void setUnekoSaioa(Langilea langilea, String pinEdoPasahitza) {
+        unekoLangilea = langilea;
+        unekoPina = pinEdoPasahitza;
+    }
+
+    public static String getUnekoPina() {
+        return unekoPina;
+    }
+
     public static boolean isSaioaHasita() {
         return unekoLangilea != null;
     }
 
     public static void itxiSaioa() {
         unekoLangilea = null;
+        unekoPina = null;
     }
 
     public static boolean isSukaldaria() {

@@ -1,8 +1,10 @@
 package eus.goierri.jatetxea.core.controller;
 
+import eus.goierri.jatetxea.core.api.ApiZerbitzua;
 import eus.goierri.jatetxea.core.model.Langilea;
 import eus.goierri.jatetxea.core.session.Sesioa;
 import eus.goierri.jatetxea.core.util.PantailaAldatzailea;
+import java_fx.txataplikazioa.TxatEmbed;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
@@ -11,6 +13,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 
 import java.io.IOException;
+import java.net.URI;
 
 public abstract class BaseController {
 
@@ -25,6 +28,32 @@ public abstract class BaseController {
                 lblErabiltzaileaInfo.setText(unekoa.getIzenOsoa() + " (" + unekoa.getRola() + ")");
             }
         }
+    }
+
+    @FXML
+    protected void onTxataClick() {
+        Langilea unekoa = Sesioa.getUnekoLangilea();
+        String user = unekoa != null ? unekoa.getErabiltzailea() : null;
+        String pin = Sesioa.getUnekoPina();
+        TxatEmbed.openChatWindow(ebatziTxatHosta(), 5555, user, pin);
+    }
+
+    private String ebatziTxatHosta() {
+        String envHost = System.getenv("TXAT_HOST");
+        if (envHost != null && !envHost.isBlank()) {
+            return envHost.trim();
+        }
+        try {
+            String baseUrl = ApiZerbitzua.getBaseUrl();
+            if (baseUrl != null && !baseUrl.isBlank()) {
+                String host = URI.create(baseUrl).getHost();
+                if (host != null && !host.isBlank() && !host.equals("localhost") && !host.equals("127.0.0.1")) {
+                    return host;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return "192.168.20.10";
     }
 
     @FXML

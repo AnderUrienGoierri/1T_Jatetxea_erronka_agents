@@ -269,7 +269,7 @@ public abstract class BaseLoginController {
 
                     if (res != null && res.isArrakasta() && res.getLangilea() != null) {
                         Langilea l = res.getLangilea();
-                        Sesioa.setUnekoLangilea(l);
+                        Sesioa.setUnekoSaioa(l, pin);
 
                         try {
                             PantailaAldatzailea.aldatu(btnLogin, getMainFxml(), getAppResourceClass());
