@@ -64,7 +64,7 @@ public sealed class TxataForm : BaseTpvForm
         StartPosition = FormStartPosition.CenterParent;
         BackColor = Theme.WarmLinen;
 
-        _pnlTop = new Panel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, 74), Padding = new Padding(18, 12, 18, 12), BackColor = Theme.MarbleWhite };
+        _pnlTop = new Panel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, 72), Padding = new Padding(18, 12, 18, 12), BackColor = Theme.MarbleWhite };
         _pnlTop.Paint += (_, e) =>
         {
             using var pen = new Pen(Theme.WarmTaupe, 1.2f);
@@ -116,9 +116,7 @@ public sealed class TxataForm : BaseTpvForm
         _btnItxi = new Button
         {
             Text = "Itxi",
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            MinimumSize = new Size(104, 42),
+            Size = new Size(92, 36),
             Anchor = AnchorStyles.Right,
             Margin = new Padding(0),
             TextImageRelation = TextImageRelation.ImageBeforeText,
@@ -126,12 +124,16 @@ public sealed class TxataForm : BaseTpvForm
             TextAlign = ContentAlignment.MiddleCenter
         };
         Theme.StyleButton(_btnItxi, Theme.StoneMist, Theme.EspressoInk, Theme.WarmTaupe, radius: 10, fontSize: 9.5f);
-        _btnItxi.Padding = new Padding(12, 6, 12, 6);
+        _btnItxi.AutoSize = false;
+        _btnItxi.Size = new Size(92, 36);
+        _btnItxi.Padding = new Padding(6, 0, 6, 0);
         _btnItxi.Click += (_, _) => Close();
 
         var tblTop = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 4,
             RowCount = 1
         };
@@ -139,7 +141,7 @@ public sealed class TxataForm : BaseTpvForm
         tblTop.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         tblTop.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         tblTop.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        tblTop.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tblTop.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         tblTop.Controls.Add(_lblTitle, 0, 0);
         tblTop.Controls.Add(_lblStatusBadge, 1, 0);
         tblTop.Controls.Add(_cmbGela, 2, 0);
@@ -159,7 +161,7 @@ public sealed class TxataForm : BaseTpvForm
         };
         _pnlCenter.Controls.Add(_rtbMessages);
 
-        _pnlBottom = new Panel { Dock = DockStyle.Bottom, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, 104), Padding = new Padding(18, 12, 18, 10), BackColor = Theme.MarbleWhite };
+        _pnlBottom = new Panel { Dock = DockStyle.Bottom, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, 96), Padding = new Padding(18, 12, 18, 10), BackColor = Theme.MarbleWhite };
         _pnlBottom.Paint += (_, e) =>
         {
             using var pen = new Pen(Theme.WarmTaupe, 1.2f);
@@ -185,9 +187,7 @@ public sealed class TxataForm : BaseTpvForm
         _btnBidali = new Button
         {
             Text = "Bidali",
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            MinimumSize = new Size(124, 42),
+            Size = new Size(110, 38),
             Anchor = AnchorStyles.Right,
             Margin = new Padding(0),
             TextImageRelation = TextImageRelation.ImageBeforeText,
@@ -195,7 +195,9 @@ public sealed class TxataForm : BaseTpvForm
             TextAlign = ContentAlignment.MiddleCenter
         };
         Theme.StyleButton(_btnBidali, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 10, fontSize: 9.5f);
-        _btnBidali.Padding = new Padding(14, 6, 14, 6);
+        _btnBidali.AutoSize = false;
+        _btnBidali.Size = new Size(110, 38);
+        _btnBidali.Padding = new Padding(8, 0, 8, 0);
         _btnBidali.Click += async (_, _) => await BidaliMezuaAsync();
 
         _lblInfo = new Label
@@ -203,6 +205,7 @@ public sealed class TxataForm : BaseTpvForm
             Text = "TCP Socket zerbitzarira konektatzen...",
             Font = Theme.BodyFont(8.5f, bold: false),
             ForeColor = Theme.WarmSlate,
+            AutoSize = true,
             Dock = DockStyle.Fill,
             Margin = new Padding(0, 6, 0, 0),
             TextAlign = ContentAlignment.MiddleLeft
@@ -211,6 +214,8 @@ public sealed class TxataForm : BaseTpvForm
         var tblBottom = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 2,
             RowCount = 2
         };
