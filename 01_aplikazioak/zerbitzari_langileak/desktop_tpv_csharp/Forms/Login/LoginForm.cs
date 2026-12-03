@@ -26,13 +26,13 @@ public partial class LoginForm : BaseTpvForm
     private bool _kargatzenAriDa = false;
 
     // UI osagai dinamikoak konexio egoerarako
-    private readonly Panel _pnlOfflineNotice;
+    private readonly TableLayoutPanel _pnlOfflineNotice;
     private readonly Label _lblOfflineTitle;
     private readonly Label _lblOfflineSubtitle;
     private readonly Button _btnOfflineRetry;
 
     // Goiko barrako konexio egoera eta freskatze kontrolak
-    private readonly Panel _pnlTopStatus;
+    private readonly TableLayoutPanel _pnlTopStatus;
     private readonly Label _lblApiStatusDot;
     private readonly Label _lblApiStatusText;
     private readonly Label _lblApiAddress;
@@ -47,37 +47,44 @@ public partial class LoginForm : BaseTpvForm
         InitializeComponent();
         _api = new ApiService();
 
-        // 1. Lineaz kanpoko panela (Avatarren gunean bistaratzeko)
-        _pnlOfflineNotice = new Panel
+        // 1. Lineaz kanpoko panela (Avatarren gunean bistaratzeko, TableLayoutPanel moldagarriarekin)
+        _pnlOfflineNotice = new TableLayoutPanel
         {
-            Location = new Point(15, 10),
-            Size = new Size(490, 114),
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 3,
             BackColor = Color.White,
             Visible = true
         };
+        _pnlOfflineNotice.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        _pnlOfflineNotice.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        _pnlOfflineNotice.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        _pnlOfflineNotice.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
 
         _lblOfflineTitle = new Label
         {
-            Dock = DockStyle.Top,
-            Height = 36,
+            Dock = DockStyle.Fill,
+            AutoSize = true,
             TextAlign = ContentAlignment.MiddleCenter,
-            Font = new Font("Segoe UI", 11F, FontStyle.Bold),
+            Font = new Font("Segoe UI", 10.5F, FontStyle.Bold),
             ForeColor = Color.FromArgb(220, 38, 38),
-            Text = $"API zerbitzaria deskonektatuta dago!\n({_api.BaseUrl})"
+            Text = $"API zerbitzaria deskonektatuta dago! ({_api.BaseUrl})"
         };
 
         _lblOfflineSubtitle = new Label
         {
-            Dock = DockStyle.Top,
-            Height = 24,
+            Dock = DockStyle.Fill,
+            AutoSize = true,
             TextAlign = ContentAlignment.MiddleCenter,
             Font = new Font("Segoe UI", 9F, FontStyle.Regular),
             ForeColor = Color.FromArgb(100, 116, 139),
+            Margin = new Padding(0, 2, 0, 4),
             Text = "Automatikoki berriro konektatzen saiatuko da..."
         };
 
         _btnOfflineRetry = new Button
         {
+            Anchor = AnchorStyles.None,
             Size = new Size(180, 34),
             Text = "Berriz konektatu",
             Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
@@ -89,39 +96,43 @@ public partial class LoginForm : BaseTpvForm
         _btnOfflineRetry.FlatAppearance.BorderColor = Color.FromArgb(252, 165, 165);
         _btnOfflineRetry.Click += async (s, e) => await SaiatuKonektatzenAsync(eskuz: true);
 
-        _pnlOfflineNotice.Controls.Add(_btnOfflineRetry);
-        _pnlOfflineNotice.Controls.Add(_lblOfflineSubtitle);
-        _pnlOfflineNotice.Controls.Add(_lblOfflineTitle);
+        _pnlOfflineNotice.Controls.Add(_lblOfflineTitle, 0, 0);
+        _pnlOfflineNotice.Controls.Add(_lblOfflineSubtitle, 0, 1);
+        _pnlOfflineNotice.Controls.Add(_btnOfflineRetry, 0, 2);
 
-        pnlCard.Controls.Add(_pnlOfflineNotice);
+        pnlAvatarHost.Controls.Add(_pnlOfflineNotice);
         _pnlOfflineNotice.BringToFront();
-
-        _pnlOfflineNotice.Resize += (s, e) =>
-        {
-            _btnOfflineRetry.Location = new Point((_pnlOfflineNotice.Width - _btnOfflineRetry.Width) / 2, 65);
-        };
 
         pnlAvatars.MouseWheel += OnAvatarsMouseWheel;
 
-        // 2. Goiko barrako konexio egoera-panela
-        _pnlTopStatus = new Panel
+        // 2. Goiko barrako konexio egoera-panela (TableLayoutPanel moldagarria)
+        _pnlTopStatus = new TableLayoutPanel
         {
-            Size = new Size(320, 44),
-            Anchor = AnchorStyles.Top | AnchorStyles.Right,
+            AutoSize = true,
+            Anchor = AnchorStyles.Right,
+            ColumnCount = 3,
+            RowCount = 2,
+            Margin = new Padding(0),
             BackColor = Color.Transparent
         };
+        _pnlTopStatus.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        _pnlTopStatus.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        _pnlTopStatus.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        _pnlTopStatus.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+        _pnlTopStatus.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
 
         _lblApiStatusDot = new Label
         {
+            Anchor = AnchorStyles.None,
             Size = new Size(18, 18),
-            Location = new Point(8, 13),
+            Margin = new Padding(4, 0, 6, 0),
             BackColor = Color.Transparent
         };
         _lblApiStatusDot.Paint += (s, e) =>
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            Color dotColor = _apiKonektatuta 
-                ? Color.FromArgb(22, 163, 74) 
+            Color dotColor = _apiKonektatuta
+                ? Color.FromArgb(22, 163, 74)
                 : (_kargatzenAriDa ? Color.FromArgb(217, 119, 6) : Color.FromArgb(220, 38, 38));
             using var brush = new SolidBrush(dotColor);
             e.Graphics.FillEllipse(brush, 2, 2, 13, 13);
@@ -129,8 +140,9 @@ public partial class LoginForm : BaseTpvForm
 
         _lblApiStatusText = new Label
         {
-            Size = new Size(250, 22),
-            Location = new Point(30, 1),
+            AutoSize = true,
+            MaximumSize = new Size(340, 0),
+            Anchor = AnchorStyles.Left | AnchorStyles.Bottom,
             TextAlign = ContentAlignment.MiddleLeft,
             AutoEllipsis = true,
             Font = new Font("Segoe UI", 9F, FontStyle.Bold),
@@ -140,8 +152,9 @@ public partial class LoginForm : BaseTpvForm
 
         _lblApiAddress = new Label
         {
-            Size = new Size(250, 22),
-            Location = new Point(30, 22),
+            AutoSize = true,
+            MaximumSize = new Size(340, 0),
+            Anchor = AnchorStyles.Left | AnchorStyles.Top,
             TextAlign = ContentAlignment.MiddleLeft,
             AutoEllipsis = true,
             Font = new Font("Segoe UI", 8F),
@@ -153,8 +166,12 @@ public partial class LoginForm : BaseTpvForm
 
         _btnTopFreskatu = new Button
         {
-            Size = new Size(115, 36),
-            Location = new Point(195, 4),
+            Anchor = AnchorStyles.None,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            MinimumSize = new Size(116, 38),
+            Padding = new Padding(14, 0, 14, 0),
+            Margin = new Padding(12, 0, 0, 0),
             Text = "Freskatu",
             Font = new Font("Segoe UI", 9F, FontStyle.Bold),
             FlatStyle = FlatStyle.Flat,
@@ -165,11 +182,13 @@ public partial class LoginForm : BaseTpvForm
         _btnTopFreskatu.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
         _btnTopFreskatu.Click += async (s, e) => await SaiatuKonektatzenAsync(eskuz: true);
 
-        _pnlTopStatus.Controls.Add(_lblApiStatusDot);
-        _pnlTopStatus.Controls.Add(_lblApiStatusText);
-        _pnlTopStatus.Controls.Add(_lblApiAddress);
-        _pnlTopStatus.Controls.Add(_btnTopFreskatu);
-        pnlTopBar.Controls.Add(_pnlTopStatus);
+        _pnlTopStatus.SetRowSpan(_lblApiStatusDot, 2);
+        _pnlTopStatus.SetRowSpan(_btnTopFreskatu, 2);
+        _pnlTopStatus.Controls.Add(_lblApiStatusDot, 0, 0);
+        _pnlTopStatus.Controls.Add(_lblApiStatusText, 1, 0);
+        _pnlTopStatus.Controls.Add(_lblApiAddress, 1, 1);
+        _pnlTopStatus.Controls.Add(_btnTopFreskatu, 2, 0);
+        tblTopBar.Controls.Add(_pnlTopStatus, 2, 0);
 
         // 3. Automatikoki berriz konektatzeko tenporizadorea (3 segundoro)
         _autoKonexioTimer = new System.Windows.Forms.Timer
@@ -194,14 +213,10 @@ public partial class LoginForm : BaseTpvForm
             }
         };
 
-        // Goiko barra zentratu eta egokitu (responsive breakpoint < 960px)
-        pnlTopBar.Resize += (s, e) => EgokituGoikoBarra();
-
-        // Zentratu eta eskalatu txartel nagusia pantailan automatikoki
-        Resize += (s, e) =>
+        // Goiko barra zabalera txikian (< 920px) erdiko titulua ezkutatu gainjarpenak saihesteko
+        pnlTopBar.Resize += (s, e) =>
         {
-            EgokituGoikoBarra();
-            ZentratuTxartela();
+            lblZerbitzariak.Visible = pnlTopBar.Width >= 920;
         };
 
         // Goiko barraren beheko marra margotu
@@ -227,6 +242,8 @@ public partial class LoginForm : BaseTpvForm
         Theme.ApplyWarmHospitalityTheme(this);
         BackColor = Theme.WarmLinen;
         pnlTopBar.BackColor = Theme.MarbleWhite;
+        tblCard.BackColor = Theme.MarbleWhite;
+        pnlAvatarHost.BackColor = Theme.MarbleWhite;
         pnlAvatars.BackColor = Theme.MarbleWhite;
         _pnlOfflineNotice.BackColor = Theme.MarbleWhite;
         pnlDivider.BackColor = Theme.WarmTaupe;
@@ -318,10 +335,7 @@ public partial class LoginForm : BaseTpvForm
 
         Load += async (s, e) =>
         {
-            EgokituGoikoBarra();
-            _btnOfflineRetry.Location = new Point((_pnlOfflineNotice.Width - _btnOfflineRetry.Width) / 2, Theme.S(this, 60));
-            ZentratuTxartela();
-
+            lblZerbitzariak.Visible = pnlTopBar.Width >= 920;
             await SaiatuKonektatzenAsync(eskuz: false);
 
             if (!_apiKonektatuta)
@@ -332,8 +346,6 @@ public partial class LoginForm : BaseTpvForm
 
         Theme.AttachMainFormDpiAdaptation(this, () =>
         {
-            EgokituGoikoBarra();
-            ZentratuTxartela();
             if (_baimendutakoLangileak.Count > 0)
             {
                 var unekoak = new List<LangileaDto>(_baimendutakoLangileak);
@@ -361,101 +373,6 @@ public partial class LoginForm : BaseTpvForm
             _autoKonexioTimer.Dispose();
             _apiAddressToolTip.Dispose();
         };
-    }
-
-    private void EgokituGoikoBarra()
-    {
-        int S(int px) => Theme.S(this, px);
-        bool estua = pnlTopBar.Width < S(960);
-        pnlTopBar.Height = ClientSize.Height < S(580) ? S(64) : S(82);
-        int logoSize = pnlTopBar.Height < S(70) ? S(42) : S(50);
-        int yLogo = (pnlTopBar.Height - logoSize) / 2;
-
-        lblLogo.SetBounds(S(20), yLogo, logoSize, logoSize);
-        lblBrand.SetBounds(lblLogo.Right + S(12), yLogo, estua ? S(210) : S(300), logoSize);
-
-        // Eskuineko API egoera + Freskatu botoia DPI-rekin eskalatuta
-        int btnFresW = S(112);
-        int btnFresH = S(36);
-        int statusTextW = S(250);
-        int statusPanelW = S(28) + statusTextW + S(12) + btnFresW + S(8);
-        int statusPanelH = S(44);
-        _pnlTopStatus.Size = new Size(statusPanelW, statusPanelH);
-        _lblApiStatusDot.SetBounds(S(6), (statusPanelH - S(16)) / 2, S(16), S(16));
-        _lblApiStatusText.SetBounds(_lblApiStatusDot.Right + S(6), 0, statusTextW, statusPanelH / 2);
-        _lblApiAddress.SetBounds(_lblApiStatusText.Left, statusPanelH / 2, statusTextW, statusPanelH - statusPanelH / 2);
-        _btnTopFreskatu.SetBounds(_lblApiStatusText.Right + S(8), (statusPanelH - btnFresH) / 2, btnFresW, btnFresH);
-
-        _pnlTopStatus.Location = new Point(Math.Max(lblBrand.Right + S(10), pnlTopBar.Width - _pnlTopStatus.Width - S(20)), (pnlTopBar.Height - statusPanelH) / 2);
-
-        // Breakpoint (< 960px): erdiko titulua ezkutatu gainjarpenak saihesteko
-        lblZerbitzariak.Size = new Size(S(220), S(36));
-        lblZerbitzariak.Location = new Point((pnlTopBar.Width - lblZerbitzariak.Width) / 2, (pnlTopBar.Height - lblZerbitzariak.Height) / 2);
-        lblZerbitzariak.Visible = !estua && lblZerbitzariak.Right + S(10) < _pnlTopStatus.Left;
-    }
-
-    private void ZentratuTxartela()
-    {
-        int S(int px) => Theme.S(this, px);
-        int erabilgarriH = Math.Max(S(400), ClientSize.Height - pnlTopBar.Height - S(24));
-        bool trinkoa = erabilgarriH < S(640);
-
-        int cardW = Math.Clamp(ClientSize.Width - S(48), S(500), S(640));
-        int cardH = trinkoa ? Math.Clamp(erabilgarriH - S(12), S(410), S(600)) : Math.Min(erabilgarriH - S(16), S(690));
-
-        pnlCard.SuspendLayout();
-        pnlCard.Size = new Size(cardW, cardH);
-
-        int padX = S(24);
-        int innerW = cardW - padX * 2;
-        int avatarH = trinkoa ? S(104) : S(124);
-        int y = trinkoa ? S(10) : S(14);
-
-        pnlAvatars.SetBounds(padX, y, innerW, avatarH);
-        _pnlOfflineNotice.SetBounds(padX, y, innerW, avatarH);
-        _btnOfflineRetry.Size = new Size(S(180), S(36));
-        _btnOfflineRetry.Location = new Point((_pnlOfflineNotice.Width - _btnOfflineRetry.Width) / 2, Math.Max(S(56), avatarH - S(42)));
-        y += avatarH + (trinkoa ? S(6) : S(10));
-
-        pnlDivider.SetBounds(padX, y, innerW, 1);
-        y += trinkoa ? S(6) : S(10);
-
-        int pinTitleH = trinkoa ? S(26) : S(34);
-        lblPinTitle.SetBounds(padX, y, innerW, pinTitleH);
-        y += pinTitleH + S(4);
-
-        int dotSz = S(18);
-        int dotGap = S(18);
-        int dotsW = dotSz * 4 + dotGap * 3 + S(16);
-        int dotsH = S(30);
-        pnlPinDots.SetBounds((cardW - dotsW) / 2, y, dotsW, dotsH);
-        Label[] dots = { lblDot1, lblDot2, lblDot3, lblDot4 };
-        for (int i = 0; i < dots.Length; i++)
-        {
-            dots[i].SetBounds(S(8) + i * (dotSz + dotGap), (dotsH - dotSz) / 2, dotSz, dotSz);
-        }
-        y += dotsH + (trinkoa ? S(6) : S(10));
-
-        int btnLoginH = trinkoa ? S(48) : S(58);
-        int statusH = trinkoa ? S(34) : S(44);
-        int bottomReserve = statusH + btnLoginH + (trinkoa ? S(18) : S(28));
-        int keypadH = Math.Clamp(cardH - y - bottomReserve, S(180), S(290));
-        int keypadW = Math.Min(innerW - S(8), S(520));
-
-        pnlKeypad.SetBounds((cardW - keypadW) / 2, y, keypadW, keypadH);
-        y += keypadH + (trinkoa ? S(6) : S(10));
-
-        lblStatus.SetBounds(padX, y, innerW, statusH);
-        y += statusH + S(4);
-
-        btnLogin.SetBounds((cardW - keypadW) / 2, Math.Min(y, cardH - btnLoginH - S(12)), keypadW, btnLoginH);
-
-        pnlCard.ResumeLayout(true);
-
-        int x = Math.Max(S(16), (ClientSize.Width - pnlCard.Width) / 2);
-        int cy = Math.Max(pnlTopBar.Height + S(12), pnlTopBar.Height + (ClientSize.Height - pnlTopBar.Height - pnlCard.Height) / 2);
-        pnlCard.Location = new Point(x, cy);
-        pnlCard.Invalidate();
     }
 
     private void SetupPinDotsPaint()
@@ -998,9 +915,9 @@ public partial class LoginForm : BaseTpvForm
 
             _autoKonexioTimer.Stop();
 
-            var mahaiakForm = new MahaiakForm(sesioLangilea, _api);
-            Theme.PlaceOnActiveScreen(mahaiakForm, this);
-            mahaiakForm.FormClosed += async (s, e) =>
+            var formNagusia = new FormNagusia(sesioLangilea, _api);
+            Theme.PlaceOnActiveScreen(formNagusia, this);
+            formNagusia.FormClosed += async (s, e) =>
             {
                 _api.EzarriUnekoLangilea(null, null, null);
                 Theme.PlaceOnActiveScreen(this);
@@ -1015,7 +932,7 @@ public partial class LoginForm : BaseTpvForm
             };
 
             Hide();
-            mahaiakForm.Show();
+            formNagusia.Show();
         }
         else
         {

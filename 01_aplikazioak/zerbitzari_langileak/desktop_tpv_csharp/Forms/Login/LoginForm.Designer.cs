@@ -16,10 +16,15 @@ partial class LoginForm
     private void InitializeComponent()
     {
         pnlTopBar = new Panel();
+        tblTopBar = new TableLayoutPanel();
+        pnlBrandGroup = new FlowLayoutPanel();
         lblLogo = new Label();
         lblBrand = new Label();
         lblZerbitzariak = new Label();
+        tblCenterGrid = new TableLayoutPanel();
         pnlCard = new Panel();
+        tblCard = new TableLayoutPanel();
+        pnlAvatarHost = new Panel();
         pnlAvatars = new Panel();
         pnlDivider = new Panel();
         lblPinTitle = new Label();
@@ -44,8 +49,12 @@ partial class LoginForm
         lblStatus = new Label();
         btnLogin = new Button();
         pnlTopBar.SuspendLayout();
+        tblTopBar.SuspendLayout();
+        pnlBrandGroup.SuspendLayout();
+        tblCenterGrid.SuspendLayout();
         pnlCard.SuspendLayout();
-        pnlAvatars.SuspendLayout();
+        tblCard.SuspendLayout();
+        pnlAvatarHost.SuspendLayout();
         pnlPinDots.SuspendLayout();
         pnlKeypad.SuspendLayout();
         SuspendLayout();
@@ -53,34 +62,59 @@ partial class LoginForm
         // pnlTopBar
         // 
         pnlTopBar.BackColor = Color.White;
-        pnlTopBar.Controls.Add(lblLogo);
-        pnlTopBar.Controls.Add(lblBrand);
-        pnlTopBar.Controls.Add(lblZerbitzariak);
+        pnlTopBar.Controls.Add(tblTopBar);
         pnlTopBar.Dock = DockStyle.Top;
         pnlTopBar.Location = new Point(0, 0);
         pnlTopBar.Name = "pnlTopBar";
-        pnlTopBar.Size = new Size(1280, 88);
+        pnlTopBar.Padding = new Padding(20, 10, 20, 10);
+        pnlTopBar.Size = new Size(1280, 92);
         pnlTopBar.TabIndex = 0;
+        // 
+        // tblTopBar
+        // 
+        tblTopBar.ColumnCount = 3;
+        tblTopBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        tblTopBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        tblTopBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        tblTopBar.Controls.Add(pnlBrandGroup, 0, 0);
+        tblTopBar.Controls.Add(lblZerbitzariak, 1, 0);
+        tblTopBar.Dock = DockStyle.Fill;
+        tblTopBar.Name = "tblTopBar";
+        tblTopBar.RowCount = 1;
+        tblTopBar.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tblTopBar.TabIndex = 0;
+        // 
+        // pnlBrandGroup
+        // 
+        pnlBrandGroup.AutoSize = true;
+        pnlBrandGroup.Anchor = AnchorStyles.Left;
+        pnlBrandGroup.Controls.Add(lblLogo);
+        pnlBrandGroup.Controls.Add(lblBrand);
+        pnlBrandGroup.FlowDirection = FlowDirection.LeftToRight;
+        pnlBrandGroup.Margin = new Padding(0);
+        pnlBrandGroup.Name = "pnlBrandGroup";
+        pnlBrandGroup.WrapContents = false;
         // 
         // lblLogo
         // 
         lblLogo.BackColor = Color.FromArgb(136, 19, 55);
         lblLogo.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
         lblLogo.ForeColor = Color.White;
-        lblLogo.Location = new Point(24, 18);
+        lblLogo.Margin = new Padding(0, 2, 12, 2);
         lblLogo.Name = "lblLogo";
-        lblLogo.Size = new Size(52, 52);
+        lblLogo.Size = new Size(50, 50);
         lblLogo.TabIndex = 0;
         lblLogo.Text = "T1";
         lblLogo.TextAlign = ContentAlignment.MiddleCenter;
         // 
         // lblBrand
         // 
-        lblBrand.Font = new Font("Segoe UI", 17F, FontStyle.Bold);
+        lblBrand.Anchor = AnchorStyles.Left;
+        lblBrand.AutoSize = true;
+        lblBrand.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
         lblBrand.ForeColor = Color.FromArgb(136, 19, 55);
-        lblBrand.Location = new Point(88, 18);
+        lblBrand.Margin = new Padding(0, 12, 8, 0);
         lblBrand.Name = "lblBrand";
-        lblBrand.Size = new Size(320, 52);
         lblBrand.TabIndex = 1;
         lblBrand.Text = "T1 Jatetxea";
         lblBrand.TextAlign = ContentAlignment.MiddleLeft;
@@ -88,55 +122,96 @@ partial class LoginForm
         // 
         // lblZerbitzariak
         // 
-        lblZerbitzariak.Font = new Font("Segoe UI", 17F, FontStyle.Bold);
+        lblZerbitzariak.Dock = DockStyle.Fill;
+        lblZerbitzariak.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
         lblZerbitzariak.ForeColor = Color.FromArgb(51, 65, 85);
-        lblZerbitzariak.Location = new Point(523, 18);
         lblZerbitzariak.Name = "lblZerbitzariak";
-        lblZerbitzariak.Size = new Size(320, 52);
         lblZerbitzariak.TabIndex = 2;
         lblZerbitzariak.Text = "Zerbitzariak";
         lblZerbitzariak.TextAlign = ContentAlignment.MiddleCenter;
         lblZerbitzariak.UseCompatibleTextRendering = false;
         // 
+        // tblCenterGrid (3x3 zentratze sareta: Percent 50 | AutoSize | Percent 50)
+        // 
+        tblCenterGrid.ColumnCount = 3;
+        tblCenterGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tblCenterGrid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        tblCenterGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tblCenterGrid.Controls.Add(pnlCard, 1, 1);
+        tblCenterGrid.Dock = DockStyle.Fill;
+        tblCenterGrid.Name = "tblCenterGrid";
+        tblCenterGrid.Padding = new Padding(16);
+        tblCenterGrid.RowCount = 3;
+        tblCenterGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+        tblCenterGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tblCenterGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+        tblCenterGrid.TabIndex = 1;
+        // 
         // pnlCard
         // 
         pnlCard.Anchor = AnchorStyles.None;
         pnlCard.BackColor = Color.White;
-        pnlCard.Controls.Add(pnlAvatars);
-        pnlCard.Controls.Add(pnlDivider);
-        pnlCard.Controls.Add(lblPinTitle);
-        pnlCard.Controls.Add(pnlPinDots);
-        pnlCard.Controls.Add(pnlKeypad);
-        pnlCard.Controls.Add(lblStatus);
-        pnlCard.Controls.Add(btnLogin);
-        pnlCard.Location = new Point(380, 114);
+        pnlCard.Controls.Add(tblCard);
+        pnlCard.Margin = new Padding(0);
         pnlCard.Name = "pnlCard";
-        pnlCard.Size = new Size(520, 660);
-        pnlCard.TabIndex = 1;
+        pnlCard.Padding = new Padding(24, 16, 24, 16);
+        pnlCard.Size = new Size(540, 620);
+        pnlCard.TabIndex = 0;
+        // 
+        // tblCard
+        // 
+        tblCard.ColumnCount = 1;
+        tblCard.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        tblCard.Controls.Add(pnlAvatarHost, 0, 0);
+        tblCard.Controls.Add(pnlDivider, 0, 1);
+        tblCard.Controls.Add(lblPinTitle, 0, 2);
+        tblCard.Controls.Add(pnlPinDots, 0, 3);
+        tblCard.Controls.Add(pnlKeypad, 0, 4);
+        tblCard.Controls.Add(lblStatus, 0, 5);
+        tblCard.Controls.Add(btnLogin, 0, 6);
+        tblCard.Dock = DockStyle.Fill;
+        tblCard.Name = "tblCard";
+        tblCard.RowCount = 7;
+        tblCard.RowStyles.Add(new RowStyle(SizeType.Absolute, 118F));
+        tblCard.RowStyles.Add(new RowStyle(SizeType.Absolute, 12F));
+        tblCard.RowStyles.Add(new RowStyle(SizeType.Absolute, 34F));
+        tblCard.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F));
+        tblCard.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tblCard.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F));
+        tblCard.RowStyles.Add(new RowStyle(SizeType.Absolute, 58F));
+        tblCard.TabIndex = 0;
+        // 
+        // pnlAvatarHost
+        // 
+        pnlAvatarHost.Controls.Add(pnlAvatars);
+        pnlAvatarHost.Dock = DockStyle.Fill;
+        pnlAvatarHost.Margin = new Padding(0);
+        pnlAvatarHost.Name = "pnlAvatarHost";
+        pnlAvatarHost.TabIndex = 0;
         // 
         // pnlAvatars
         // 
         pnlAvatars.AutoScroll = true;
-        pnlAvatars.Location = new Point(15, 10);
+        pnlAvatars.Dock = DockStyle.Fill;
         pnlAvatars.Name = "pnlAvatars";
-        pnlAvatars.Size = new Size(490, 114);
         pnlAvatars.TabIndex = 0;
         // 
         // pnlDivider
         // 
         pnlDivider.BackColor = Color.FromArgb(226, 232, 240);
-        pnlDivider.Location = new Point(20, 126);
+        pnlDivider.Dock = DockStyle.Top;
+        pnlDivider.Height = 1;
+        pnlDivider.Margin = new Padding(0, 6, 0, 5);
         pnlDivider.Name = "pnlDivider";
-        pnlDivider.Size = new Size(480, 1);
         pnlDivider.TabIndex = 1;
         // 
         // lblPinTitle
         // 
-        lblPinTitle.Font = new Font("Segoe UI", 12.5F, FontStyle.Bold);
+        lblPinTitle.Dock = DockStyle.Fill;
+        lblPinTitle.Font = new Font("Segoe UI", 11.5F, FontStyle.Bold);
         lblPinTitle.ForeColor = Color.FromArgb(220, 38, 38);
-        lblPinTitle.Location = new Point(20, 134);
+        lblPinTitle.Margin = new Padding(0);
         lblPinTitle.Name = "lblPinTitle";
-        lblPinTitle.Size = new Size(480, 34);
         lblPinTitle.TabIndex = 2;
         lblPinTitle.Text = "API KONEXIOA BEHARREZKOA DA";
         lblPinTitle.TextAlign = ContentAlignment.MiddleCenter;
@@ -144,13 +219,14 @@ partial class LoginForm
         // 
         // pnlPinDots
         // 
+        pnlPinDots.Anchor = AnchorStyles.None;
         pnlPinDots.Controls.Add(lblDot1);
         pnlPinDots.Controls.Add(lblDot2);
         pnlPinDots.Controls.Add(lblDot3);
         pnlPinDots.Controls.Add(lblDot4);
-        pnlPinDots.Location = new Point(160, 172);
+        pnlPinDots.Margin = new Padding(0);
         pnlPinDots.Name = "pnlPinDots";
-        pnlPinDots.Size = new Size(200, 30);
+        pnlPinDots.Size = new Size(180, 30);
         pnlPinDots.TabIndex = 3;
         // 
         // lblDot1
@@ -162,21 +238,21 @@ partial class LoginForm
         // 
         // lblDot2
         // 
-        lblDot2.Location = new Point(65, 4);
+        lblDot2.Location = new Point(57, 4);
         lblDot2.Name = "lblDot2";
         lblDot2.Size = new Size(22, 22);
         lblDot2.TabIndex = 1;
         // 
         // lblDot3
         // 
-        lblDot3.Location = new Point(115, 4);
+        lblDot3.Location = new Point(99, 4);
         lblDot3.Name = "lblDot3";
         lblDot3.Size = new Size(22, 22);
         lblDot3.TabIndex = 2;
         // 
         // lblDot4
         // 
-        lblDot4.Location = new Point(165, 4);
+        lblDot4.Location = new Point(141, 4);
         lblDot4.Name = "lblDot4";
         lblDot4.Size = new Size(22, 22);
         lblDot4.TabIndex = 3;
@@ -199,14 +275,14 @@ partial class LoginForm
         pnlKeypad.Controls.Add(btnKeyClear, 0, 3);
         pnlKeypad.Controls.Add(btnKey0, 1, 3);
         pnlKeypad.Controls.Add(btnKeyBack, 2, 3);
-        pnlKeypad.Location = new Point(35, 208);
+        pnlKeypad.Dock = DockStyle.Fill;
+        pnlKeypad.Margin = new Padding(12, 6, 12, 6);
         pnlKeypad.Name = "pnlKeypad";
         pnlKeypad.RowCount = 4;
         pnlKeypad.RowStyles.Add(new RowStyle(SizeType.Percent, 25F));
         pnlKeypad.RowStyles.Add(new RowStyle(SizeType.Percent, 25F));
         pnlKeypad.RowStyles.Add(new RowStyle(SizeType.Percent, 25F));
         pnlKeypad.RowStyles.Add(new RowStyle(SizeType.Percent, 25F));
-        pnlKeypad.Size = new Size(450, 260);
         pnlKeypad.TabIndex = 4;
         // 
         // btnKey1
@@ -218,10 +294,8 @@ partial class LoginForm
         btnKey1.FlatStyle = FlatStyle.Flat;
         btnKey1.Font = new Font("Segoe UI", 18F, FontStyle.Bold);
         btnKey1.ForeColor = Color.FromArgb(30, 41, 59);
-        btnKey1.Location = new Point(4, 4);
         btnKey1.Margin = new Padding(4);
         btnKey1.Name = "btnKey1";
-        btnKey1.Size = new Size(115, 56);
         btnKey1.TabIndex = 0;
         btnKey1.Text = "1";
         btnKey1.UseVisualStyleBackColor = false;
@@ -235,10 +309,8 @@ partial class LoginForm
         btnKey2.FlatStyle = FlatStyle.Flat;
         btnKey2.Font = new Font("Segoe UI", 18F, FontStyle.Bold);
         btnKey2.ForeColor = Color.FromArgb(30, 41, 59);
-        btnKey2.Location = new Point(127, 4);
         btnKey2.Margin = new Padding(4);
         btnKey2.Name = "btnKey2";
-        btnKey2.Size = new Size(115, 56);
         btnKey2.TabIndex = 1;
         btnKey2.Text = "2";
         btnKey2.UseVisualStyleBackColor = false;
@@ -252,10 +324,8 @@ partial class LoginForm
         btnKey3.FlatStyle = FlatStyle.Flat;
         btnKey3.Font = new Font("Segoe UI", 18F, FontStyle.Bold);
         btnKey3.ForeColor = Color.FromArgb(30, 41, 59);
-        btnKey3.Location = new Point(250, 4);
         btnKey3.Margin = new Padding(4);
         btnKey3.Name = "btnKey3";
-        btnKey3.Size = new Size(116, 56);
         btnKey3.TabIndex = 2;
         btnKey3.Text = "3";
         btnKey3.UseVisualStyleBackColor = false;
@@ -269,10 +339,8 @@ partial class LoginForm
         btnKey4.FlatStyle = FlatStyle.Flat;
         btnKey4.Font = new Font("Segoe UI", 18F, FontStyle.Bold);
         btnKey4.ForeColor = Color.FromArgb(30, 41, 59);
-        btnKey4.Location = new Point(4, 68);
         btnKey4.Margin = new Padding(4);
         btnKey4.Name = "btnKey4";
-        btnKey4.Size = new Size(115, 56);
         btnKey4.TabIndex = 3;
         btnKey4.Text = "4";
         btnKey4.UseVisualStyleBackColor = false;
@@ -286,10 +354,8 @@ partial class LoginForm
         btnKey5.FlatStyle = FlatStyle.Flat;
         btnKey5.Font = new Font("Segoe UI", 18F, FontStyle.Bold);
         btnKey5.ForeColor = Color.FromArgb(30, 41, 59);
-        btnKey5.Location = new Point(127, 68);
         btnKey5.Margin = new Padding(4);
         btnKey5.Name = "btnKey5";
-        btnKey5.Size = new Size(115, 56);
         btnKey5.TabIndex = 4;
         btnKey5.Text = "5";
         btnKey5.UseVisualStyleBackColor = false;
@@ -303,10 +369,8 @@ partial class LoginForm
         btnKey6.FlatStyle = FlatStyle.Flat;
         btnKey6.Font = new Font("Segoe UI", 18F, FontStyle.Bold);
         btnKey6.ForeColor = Color.FromArgb(30, 41, 59);
-        btnKey6.Location = new Point(250, 68);
         btnKey6.Margin = new Padding(4);
         btnKey6.Name = "btnKey6";
-        btnKey6.Size = new Size(116, 56);
         btnKey6.TabIndex = 5;
         btnKey6.Text = "6";
         btnKey6.UseVisualStyleBackColor = false;
@@ -320,10 +384,8 @@ partial class LoginForm
         btnKey7.FlatStyle = FlatStyle.Flat;
         btnKey7.Font = new Font("Segoe UI", 18F, FontStyle.Bold);
         btnKey7.ForeColor = Color.FromArgb(30, 41, 59);
-        btnKey7.Location = new Point(4, 132);
         btnKey7.Margin = new Padding(4);
         btnKey7.Name = "btnKey7";
-        btnKey7.Size = new Size(115, 56);
         btnKey7.TabIndex = 6;
         btnKey7.Text = "7";
         btnKey7.UseVisualStyleBackColor = false;
@@ -337,10 +399,8 @@ partial class LoginForm
         btnKey8.FlatStyle = FlatStyle.Flat;
         btnKey8.Font = new Font("Segoe UI", 18F, FontStyle.Bold);
         btnKey8.ForeColor = Color.FromArgb(30, 41, 59);
-        btnKey8.Location = new Point(127, 132);
         btnKey8.Margin = new Padding(4);
         btnKey8.Name = "btnKey8";
-        btnKey8.Size = new Size(115, 56);
         btnKey8.TabIndex = 7;
         btnKey8.Text = "8";
         btnKey8.UseVisualStyleBackColor = false;
@@ -354,10 +414,8 @@ partial class LoginForm
         btnKey9.FlatStyle = FlatStyle.Flat;
         btnKey9.Font = new Font("Segoe UI", 18F, FontStyle.Bold);
         btnKey9.ForeColor = Color.FromArgb(30, 41, 59);
-        btnKey9.Location = new Point(250, 132);
         btnKey9.Margin = new Padding(4);
         btnKey9.Name = "btnKey9";
-        btnKey9.Size = new Size(116, 56);
         btnKey9.TabIndex = 8;
         btnKey9.Text = "9";
         btnKey9.UseVisualStyleBackColor = false;
@@ -371,10 +429,8 @@ partial class LoginForm
         btnKeyClear.FlatStyle = FlatStyle.Flat;
         btnKeyClear.Font = new Font("Segoe UI", 11.5F, FontStyle.Bold);
         btnKeyClear.ForeColor = Color.FromArgb(220, 38, 38);
-        btnKeyClear.Location = new Point(4, 196);
         btnKeyClear.Margin = new Padding(4);
         btnKeyClear.Name = "btnKeyClear";
-        btnKeyClear.Size = new Size(115, 56);
         btnKeyClear.TabIndex = 9;
         btnKeyClear.Text = "X Clear";
         btnKeyClear.UseVisualStyleBackColor = false;
@@ -388,10 +444,8 @@ partial class LoginForm
         btnKey0.FlatStyle = FlatStyle.Flat;
         btnKey0.Font = new Font("Segoe UI", 18F, FontStyle.Bold);
         btnKey0.ForeColor = Color.FromArgb(30, 41, 59);
-        btnKey0.Location = new Point(127, 196);
         btnKey0.Margin = new Padding(4);
         btnKey0.Name = "btnKey0";
-        btnKey0.Size = new Size(115, 56);
         btnKey0.TabIndex = 10;
         btnKey0.Text = "0";
         btnKey0.UseVisualStyleBackColor = false;
@@ -405,21 +459,19 @@ partial class LoginForm
         btnKeyBack.FlatStyle = FlatStyle.Flat;
         btnKeyBack.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
         btnKeyBack.ForeColor = Color.FromArgb(30, 41, 59);
-        btnKeyBack.Location = new Point(250, 196);
         btnKeyBack.Margin = new Padding(4);
         btnKeyBack.Name = "btnKeyBack";
-        btnKeyBack.Size = new Size(116, 56);
         btnKeyBack.TabIndex = 11;
         btnKeyBack.Text = "<-";
         btnKeyBack.UseVisualStyleBackColor = false;
         // 
         // lblStatus
         // 
+        lblStatus.Dock = DockStyle.Fill;
         lblStatus.Font = new Font("Segoe UI", 9.5F);
         lblStatus.ForeColor = Color.FromArgb(220, 38, 38);
-        lblStatus.Location = new Point(15, 474);
+        lblStatus.Margin = new Padding(0);
         lblStatus.Name = "lblStatus";
-        lblStatus.Size = new Size(490, 72);
         lblStatus.TabIndex = 5;
         lblStatus.Text = "API zerbitzaria deskonektatuta dago!\nEgiaztatu martxan dagoela (http://localhost:5050)";
         lblStatus.TextAlign = ContentAlignment.MiddleCenter;
@@ -428,48 +480,60 @@ partial class LoginForm
         // 
         btnLogin.BackColor = Color.FromArgb(148, 163, 184);
         btnLogin.Cursor = Cursors.Hand;
+        btnLogin.Dock = DockStyle.Fill;
         btnLogin.Enabled = false;
         btnLogin.FlatAppearance.BorderSize = 0;
         btnLogin.FlatStyle = FlatStyle.Flat;
         btnLogin.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
         btnLogin.ForeColor = Color.White;
-        btnLogin.Location = new Point(35, 554);
+        btnLogin.Margin = new Padding(12, 4, 12, 0);
         btnLogin.Name = "btnLogin";
-        btnLogin.Size = new Size(450, 64);
         btnLogin.TabIndex = 6;
         btnLogin.Text = "API-A DESKONEKTATUTA";
         btnLogin.UseVisualStyleBackColor = false;
         // 
         // LoginForm
         // 
-        AutoScaleMode = AutoScaleMode.None;
+        AutoScaleDimensions = new SizeF(96F, 96F);
+        AutoScaleMode = AutoScaleMode.Dpi;
         AutoScroll = true;
         BackColor = Color.FromArgb(241, 245, 249);
         ClientSize = new Size(1280, 800);
-        Controls.Add(pnlCard);
+        Controls.Add(tblCenterGrid);
         Controls.Add(pnlTopBar);
         FormBorderStyle = FormBorderStyle.Sizable;
         MaximizeBox = true;
         MinimizeBox = true;
-        MinimumSize = new Size(800, 500);
+        MinimumSize = new Size(800, 740);
         Name = "LoginForm";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "T1 Jatetxea - Saioa Hasi (TPV Tablet)";
         WindowState = FormWindowState.Maximized;
         pnlTopBar.ResumeLayout(false);
-        pnlTopBar.PerformLayout();
+        tblTopBar.ResumeLayout(false);
+        tblTopBar.PerformLayout();
+        pnlBrandGroup.ResumeLayout(false);
+        pnlBrandGroup.PerformLayout();
+        tblCenterGrid.ResumeLayout(false);
+        tblCenterGrid.PerformLayout();
         pnlCard.ResumeLayout(false);
-        pnlAvatars.ResumeLayout(false);
+        tblCard.ResumeLayout(false);
+        pnlAvatarHost.ResumeLayout(false);
         pnlPinDots.ResumeLayout(false);
         pnlKeypad.ResumeLayout(false);
         ResumeLayout(false);
     }
 
     private Panel pnlTopBar;
+    private TableLayoutPanel tblTopBar;
+    private FlowLayoutPanel pnlBrandGroup;
     private Label lblLogo;
     private Label lblBrand;
     private Label lblZerbitzariak;
+    private TableLayoutPanel tblCenterGrid;
     private Panel pnlCard;
+    private TableLayoutPanel tblCard;
+    private Panel pnlAvatarHost;
     private Panel pnlAvatars;
     private Panel pnlDivider;
     private Label lblPinTitle;
