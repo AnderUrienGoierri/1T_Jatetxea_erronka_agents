@@ -17,7 +17,7 @@ Laborategian benetan muntatuta dagoen kableatuaren, bi switch-en (mahai gainekoa
 |  [ Rack Switch (SW) ]                                         |
 |    ├── VLAN 30 (WAN) ───> OPNsense WAN (re2: 192.168.115.159) |
 |    ├── VLAN 10 (LAN) ───> OPNsense LAN (re1: 192.168.10.1)    |
-|    ├── VLAN 10 (LAN) ───> Windows Server 2025 (192.168.10.19) |
+|    ├── VLAN 10 (LAN) ───> Windows Server 2025 (192.168.10.5) |
 |    ├── VLAN 20 (DMZ) ───> OPNsense OPT1 (re0: 192.168.20.1)   |
 |    ├── VLAN 20 (DMZ) ───> Ubuntu Server DMZ (192.168.20.10)   |
 |    └── Gelako Kableatu Egituratua (Pareteko Hartunera)        |
@@ -50,7 +50,7 @@ Laborategian benetan muntatuta dagoen kableatuaren, bi switch-en (mahai gainekoa
 | **Rack SW -> OPNsense WAN**         | Rack Switch (`VLAN 30` taldea)              | OPNsense `re2` (`WAN`)             | Ethernet                         | VLAN 30 (`192.168.115.159`) |
 | **Rack SW -> OPNsense LAN**         | Rack Switch (`VLAN 10` taldea)              | OPNsense `re1` (`LAN`)             | Ethernet                         | VLAN 10 (`192.168.10.1`)    |
 | **Rack SW -> OPNsense OPT1**        | Rack Switch (`VLAN 20` taldea)              | OPNsense `re0` (`OPT1/DMZ`)        | Ethernet                         | VLAN 20 (`192.168.20.1`)    |
-| **Rack SW -> Windows Server**       | Rack Switch (`VLAN 10` taldea)              | `WIN-U1CN1H8S33S` (`Ethernet`)     | Ethernet                         | VLAN 10 (`192.168.10.19`)   |
+| **Rack SW -> Windows Server**       | Rack Switch (`VLAN 10` taldea)              | `WIN-U1CN1H8S33S` (`Ethernet`)     | Ethernet                         | VLAN 10 (`192.168.10.5`)   |
 | **Rack SW -> Ubuntu Server**        | Rack Switch (`VLAN 20` taldea)              | `1taldea-dmz` (`enp1s0`)           | Ethernet                         | VLAN 20 (`192.168.20.10`)   |
 
 ---

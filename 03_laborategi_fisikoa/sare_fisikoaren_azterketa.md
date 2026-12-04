@@ -42,7 +42,7 @@ flowchart TB
             OPN_OPT1["OPT1 / DMZ (re1)\n192.168.20.1/24\nMAC: bc-ee-7b-77-22-ec"]
         end
 
-        WIN["Windows Server 2025 (WIN-U1CN1H8S33S)\nIP: 192.168.10.19/24 | GW: 192.168.10.1\nMAC: 00-e0-4c-43-24-63 | RDP: TCP 3389"]
+        WIN["Windows Server 2025 (WIN-U1CN1H8S33S)\nIP: 192.168.10.5/24 | GW: 192.168.10.1\nMAC: 00-e0-4c-43-24-63 | RDP: TCP 3389"]
         UBU["Ubuntu Server 26.04.1 LTS (1taldea-dmz)\nIP: 192.168.20.10/24 | GW: 192.168.20.1\nMAC: 00-e0-4c-22-a0-9c | SSH: TCP 22"]
 
         SW_RACK <-- "VLAN 30 (WAN)" --> OPN_WAN
@@ -64,7 +64,7 @@ flowchart TB
 | Segmentua | VLAN ID | Azpisarea | Gateway | Gailu Aktiboak (IP eta MAC) |
 | :--- | :--- | :--- | :--- | :--- |
 | **WAN (Goierri Eskola)** | **VLAN 30** | `192.168.115.0/24` | `192.168.115.254` | • `192.168.115.254` — Fortinet Gateway/DHCP (`00-09-0f-09-00-0d`)<br>• `192.168.115.159` — OPNsense `WAN (re2)` (`00-18-e7-16-65-0c`) |
-| **LAN (Barne Sarea)** | **VLAN 10** | `192.168.10.0/24` | `192.168.10.1` | • `192.168.10.1` — OPNsense `LAN (re0)` (`00-e0-ff-68-0f-ff`)<br>• `192.168.10.19` — Windows Server 2025 `WIN-U1CN1H8S33S` (`00-e0-4c-43-24-63`, DHCP zerbitzaria)<br>• `192.168.10.30` — Admin Portatila `ANDER-SGB5PRO` (`34-99-71-E4-43-ED`, DHCP bidez) |
+| **LAN (Barne Sarea)** | **VLAN 10** | `192.168.10.0/24` | `192.168.10.1` | • `192.168.10.1` — OPNsense `LAN (re0)` (`00-e0-ff-68-0f-ff`)<br>• `192.168.10.5` — Windows Server 2025 `WIN-U1CN1H8S33S` (`00-e0-4c-43-24-63`, DHCP zerbitzaria)<br>• `192.168.10.30` — Admin Portatila `ANDER-SGB5PRO` (`34-99-71-E4-43-ED`, DHCP bidez) |
 | **DMZ (Zerbitzari Publikoa)** | **VLAN 20** | `192.168.20.0/24` | `192.168.20.1` | • `192.168.20.1` — OPNsense `OPT1 (re1)` (`bc-ee-7b-77-22-ec`, DHCP zerbitzaria)<br>• `192.168.20.10` — Ubuntu Server `1taldea-dmz` (`00-e0-4c-22-a0-9c`)<br>• `192.168.20.27` — Admin Portatila `ANDER-SGB5PRO` (DMZ atakan konektatzean, DHCP bidez) |
 
 ---
@@ -77,7 +77,7 @@ flowchart TB
 | Zerbitzua / Ekipoa | Helbidea / Portua | Erabiltzailea | Pasahitza | Oharra |
 | :--- | :--- | :--- | :--- | :--- |
 | **OPNsense WebGUI** | `https://192.168.10.1` (`TCP 443`) | `root` | `opnsense` | LAN (`VLAN 10`) saretik soilik |
-| **Windows Server 2025 (RDP)** | `192.168.10.19` (`TCP 3389`) | `WIN-U1CN1H8S33S\Administrador` | `2MG31taldea` | `mstsc` bidez (*Más opciones > Usar otra cuenta*) |
+| **Windows Server 2025 (RDP)** | `192.168.10.5` (`TCP 3389`) | `WIN-U1CN1H8S33S\Administrador` | `2MG31taldea` | `mstsc` bidez (*Más opciones > Usar otra cuenta*) |
 | **Ubuntu Server DMZ (SSH)** | `192.168.20.10` (`TCP 22`) | `taldea1` | `1Taldea1` | `ssh taldea1@192.168.20.10` |
 | **Cisco SG200-50 Switch** | `http://192.168.1.254` (`TCP 80/443`) | `cisco` *(lehenetsia)* | `cisco` *(lehenetsia)* | VLAN 1 kudeaketa-atakatik |
 
@@ -93,7 +93,7 @@ flowchart TB
 ### 4.2. Windows Server 2025 (`WIN-U1CN1H8S33S`)
 - Sare estatikoa aplikatuta:
   ```powershell
-  netsh interface ip set address name="Ethernet" static 192.168.10.19 255.255.255.0 192.168.10.1
+  netsh interface ip set address name="Ethernet" static 192.168.10.5 255.255.255.0 192.168.10.1
   netsh interface ip set dns name="Ethernet" static 192.168.10.1
   ```
 - DHCP zerbitzaria (`dhcpmgmt.msc` → `Ámbito [192.168.10.0] Lan` → `Opciones de ámbito`):

@@ -23,7 +23,7 @@ Goierri Eskolako laborategi fisikoan aplikatutako IP helbide, VLAN, bideratze, s
 
 ### 2.2. VLAN 10 — LAN (`192.168.10.0/24`)
 - `192.168.10.1` — OPNsense `LAN (re1)` Gateway & WebGUI (`bc-ee-7b-77-22-ec`)
-- `192.168.10.19` — Windows Server 2025 `WIN-U1CN1H8S33S` (`00-e0-4c-43-24-63`, estatikoa, GW `192.168.10.1`, DNS `192.168.10.1`)
+- `192.168.10.5` — Windows Server 2025 `WIN-U1CN1H8S33S` (`00-e0-4c-43-24-63`, estatikoa, GW `192.168.10.1`, DNS `192.168.10.1`)
 - `192.168.10.99` — Admin Portatila `ANDER-SGB5PRO` (`34-99-71-E4-43-ED`, estatikoa)
 - `192.168.10.101 - .109` — Taldekideen portatilak (Cisco SG200-50 `LAN` ataketan)
 - *(Hurrengo fasea: `.30` TPV, `.40` KDS, `.50` Inprimagailua)*
@@ -39,8 +39,8 @@ Goierri Eskolako laborategi fisikoan aplikatutako IP helbide, VLAN, bideratze, s
 | Sistema | IP / URL | Portua | Erabiltzailea | Pasahitza | Konexio Komandoa / Metodoa |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **OPNsense 25.7** | `https://192.168.10.1` | TCP `443` | `root` | `opnsense` | Nabigatzailea (LANetik) |
-| **Windows Server 2025** | `192.168.10.19` | TCP `3389` / `22` | `WIN-U1CN1H8S33S\Administrador` | `2MG31taldea` | `mstsc` (RDP) / `ssh Administrador@192.168.10.19` |
-| **MySQL 8.4 (`jatetxea_db`)** | `192.168.10.19` | TCP `3306` | `root` / `jatetxea_user` | `2MG32026` / `Jatetxea2026!` | `jatetxea_user` soilik `192.168.20.10`-etik baimendua |
+| **Windows Server 2025** | `192.168.10.5` | TCP `3389` / `22` | `WIN-U1CN1H8S33S\Administrador` | `2MG31taldea` | `mstsc` (RDP) / `ssh Administrador@192.168.10.5` |
+| **MySQL 8.4 (`jatetxea_db`)** | `192.168.10.5` | TCP `3306` | `root` / `jatetxea_user` | `2MG32026` / `Jatetxea2026!` | `jatetxea_user` soilik `192.168.20.10`-etik baimendua |
 | **Ubuntu Server DMZ** | `192.168.20.10` | TCP `22` | `taldea1` | `1Taldea1` | `ssh taldea1@192.168.20.10` |
 | **Web Publikoa (Apache/PHP 8.4)** | `http://192.168.20.10` / `http://192.168.115.159` | TCP `80` | — | — | Docker `jatetxea_web_dmz` (LAN eta WAN NAT) |
 | **REST API (.NET 10)** | `http://192.168.20.10:5050` / `http://192.168.115.159:5050` | TCP `5050` | `anderu` (PIN `0001`) | `Admin1234!` | Docker `jatetxea_api_dmz` (LAN eta WAN NAT) |
@@ -52,7 +52,7 @@ Goierri Eskolako laborategi fisikoan aplikatutako IP helbide, VLAN, bideratze, s
 
 | Interfazea | Ordena | Ekintza | Protokoloa | Jatorria (Source) | Helburua (Destination) | Deskribapena |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **OPT1 (DMZ)** | 1 | **PASS** | `IPv4 TCP` | `192.168.20.10/32` | `192.168.10.19/32 : 3306` | `Baimendu DMZ API -> LAN MySQL (3306)` |
+| **OPT1 (DMZ)** | 1 | **PASS** | `IPv4 TCP` | `192.168.20.10/32` | `192.168.10.5/32 : 3306` | `Baimendu DMZ API -> LAN MySQL (3306)` |
 | **OPT1 (DMZ)** | 2 | **BLOCK** | `IPv4 *` | `OPT1 net` | `LAN net` | `Blokeatu DMZ -> LAN` (gainerako LAN osoa blokeatuta) |
 | **OPT1 (DMZ)** | 3 | **PASS** | `IPv4 *` | `OPT1 net` | `* (any)` | `Baimendu DMZ -> Internet` (eguneraketak/Docker) |
 | **LAN** | 1 | **PASS** | `IPv4 *` | `LAN net` | `* (any)` | `Default allow LAN to any` (LAN -> DMZ eta Internet) |
@@ -65,7 +65,7 @@ Goierri Eskolako laborategi fisikoan aplikatutako IP helbide, VLAN, bideratze, s
 
 ### 5.1. Windows Server 2025 (PowerShell)
 ```powershell
-netsh interface ip set address name="Ethernet" static 192.168.10.19 255.255.255.0 192.168.10.1
+netsh interface ip set address name="Ethernet" static 192.168.10.5 255.255.255.0 192.168.10.1
 netsh interface ip set dns name="Ethernet" static 192.168.10.1
 net user Administrador 2MG31taldea
 ```
