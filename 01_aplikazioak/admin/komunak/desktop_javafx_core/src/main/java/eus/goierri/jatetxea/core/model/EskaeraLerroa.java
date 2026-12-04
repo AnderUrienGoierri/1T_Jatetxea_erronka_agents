@@ -1,14 +1,18 @@
 package eus.goierri.jatetxea.core.model;
 
+import com.google.gson.annotations.SerializedName;
+
 /**
  * Eskaera baten barruko lerro bakoitzaren eredua.
  */
 public class EskaeraLerroa {
     private int id;
     private int eskaeraId;
+    @SerializedName("plateraId")
     private int platerId;
     private String platerIzena;
     private int kantitatea;
+    @SerializedName("unitatePrezioa")
     private double prezioa;
     private String egoera;
     private String oharrak;
@@ -44,13 +48,20 @@ public class EskaeraLerroa {
     public void setKategoria(String kategoria) { this.kategoria = kategoria; }
 
     public boolean isEdaria() {
-        String kat = getKategoria().toLowerCase();
+        String kat = getKategoria().trim().toLowerCase();
         String izena = getPlaterIzena().toLowerCase();
-        return kat.contains("edari") || kat.contains("ardo") || kat.contains("kafe") ||
-               kat.contains("garagardo") || kat.contains("ura") ||
+        return kat.equals("urak") || kat.equals("freskagarriak") || kat.equals("garagardoak") ||
+               kat.equals("sagardoak") || kat.equals("ardoak") || kat.equals("kafeak") ||
+               kat.equals("infusioak") || kat.equals("likoreak") || kat.equals("konbinatuak") ||
+               kat.equals("koktailak") ||
+               kat.contains("edari") || kat.contains("ardo") || kat.contains("kafe") ||
+               kat.contains("garagardo") || kat.contains("ura") || kat.contains("freskagarri") ||
+               kat.contains("sagardo") || kat.contains("infusio") || kat.contains("likore") ||
+               kat.contains("konbinatu") || kat.contains("koktail") ||
                izena.contains("ardo") || izena.contains("kafe") || izena.contains("garagardo") ||
-               izena.contains("ura") || izena.contains("sagardo") || izena.contains("refresco") ||
-               izena.contains("coca");
+               izena.contains("ura") || izena.contains("ur ") || izena.contains("sagardo") ||
+               izena.contains("refresco") || izena.contains("coca") || izena.contains("freskagarri") ||
+               izena.contains("tonika") || izena.contains("mosto") || izena.contains("patxaran");
     }
 
     public String getBarrakoEgoera() {

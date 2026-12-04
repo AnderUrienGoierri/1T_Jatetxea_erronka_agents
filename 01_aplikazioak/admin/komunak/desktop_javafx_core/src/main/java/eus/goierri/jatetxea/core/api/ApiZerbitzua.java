@@ -209,7 +209,45 @@ public class ApiZerbitzua {
             return Collections.emptyList();
         }
         Type listType = new TypeToken<List<Eskaera>>() {}.getType();
-        return parseList(response.body(), listType);
+        List<Eskaera> eskaerak = parseList(response.body(), listType);
+        for (Eskaera e : eskaerak) {
+            if (e.getLerroak().isEmpty()) {
+                String egoera = e.getEgoera() != null ? e.getEgoera().toLowerCase() : "";
+                boolean amaitua = egoera.contains("amaitu") || egoera.contains("kobratu")
+                        || egoera.contains("bertan_behera") || egoera.contains("ezeztatu");
+                if (!amaitua) {
+                    Eskaera xehetasunak = lortuEskaeraXehetasunak(e.getId());
+                    if (xehetasunak != null && !xehetasunak.getLerroak().isEmpty()) {
+                        e.setLerroak(xehetasunak.getLerroak());
+                    }
+                }
+            }
+        }
+        return eskaerak;
+    }
+
+    public Eskaera lortuEskaeraXehetasunak(int eskaeraId) {
+        try {
+            HttpRequest request = sortuRequestBuilder("/eskaerak/" + eskaeraId)
+                    .timeout(Duration.ofSeconds(5))
+                    .GET()
+                    .build();
+            HttpResponse<String> response = bezeroa.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) {
+                return null;
+            }
+            var element = com.google.gson.JsonParser.parseString(response.body());
+            if (element.isJsonObject()) {
+                var obj = element.getAsJsonObject();
+                if (obj.has("data") && obj.get("data").isJsonObject()) {
+                    return gson.fromJson(obj.get("data"), Eskaera.class);
+                }
+                return gson.fromJson(obj, Eskaera.class);
+            }
+        } catch (Exception ex) {
+            System.err.println("[ApiZerbitzua] Errorea eskaera xehetasunak lortzean: " + ex.getMessage());
+        }
+        return null;
     }
 
     public boolean aldatuEskaeraEgoera(int eskaeraId, String egoeraBerria) throws IOException, InterruptedException {

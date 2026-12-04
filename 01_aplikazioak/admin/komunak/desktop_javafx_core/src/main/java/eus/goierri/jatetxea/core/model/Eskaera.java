@@ -1,5 +1,6 @@
 package eus.goierri.jatetxea.core.model;
 
+import com.google.gson.annotations.SerializedName;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -9,6 +10,7 @@ import java.util.List;
 public class Eskaera {
     private int id;
     private int mahaiaId;
+    @SerializedName("langileaId")
     private int langileId;
     private String egoera;
     private String sortzeData;
