@@ -18,7 +18,7 @@ Orokorrean, **1. Mugarriko 10 puntu guztiak beteta eta dokumentazio/ebidentzia n
 | **4**  | Gerente aplikazioa martxan jartzea (Login API)               | IG - Ander          | ✅ **Beteta** | `admin_desktop_java` aplikazioak `ApiBezeroa` eta `SaioHasieraKontrolagailua` bidez login-a egiten du (`:5050`).                    |
 | **5**  | Diseinu sistema sortuta egon behar da                        | IG - Ander          | ✅ **Beteta** | _Warm Hospitality v2.0_ diseinu-sistema dokumentatuta dago (`Theme.cs`, Figma, Estilo Gida), baina aplikazioen artean sakabanatuta. |
 | **6**  | Erronkaren azpiegitura (2 SW Trunk, PatchPanel, Kableatua)   | SI - Estebe         | ✅ **Beteta** | 2104 gelan muntatuta eta 2026-12-01ean eguneratutako dokumentazioarekin.                                                            |
-| **7**  | Win 2025/2026 zerbitzaria + FW Internet + Escritorio virtual | SI - Estebe         | ✅ **Beteta** | `WIN-U1CN1H8S33S` (`192.168.10.19`) aktibo, RDP (`3389`) eta Internet probatuta (2026-12-01).                                       |
+| **7**  | Win 2025/2026 zerbitzaria + FW Internet + Escritorio virtual | SI - Estebe         | ✅ **Beteta** | `WIN-U1CN1H8S33S` (`192.168.10.5`) aktibo, RDP (`3389`) eta Internet probatuta (2026-12-01).                                       |
 | **8**  | Ubuntu zerbitzaria + FW Internet + SSH                       | SI - Estebe         | ✅ **Beteta** | `1taldea-dmz` (`192.168.20.10`) aktibo, SSH (`22`) eta Internet probatuta (2026-12-01).                                             |
 | **9**  | Firewall muntatuta (OPNsense)                                | Z - Estebe          | ✅ **Beteta** | OPNsense 25.7 (`re0`/`re1`/`re2`) muntatuta eta LAN/DMZ/WAN sareak konfiguratuta (2026-12-01).                                      |
 | **10** | Mugikorreko TPV aplikazioa diseinatu                         | MP - Joseba         | ✅ **Beteta** | Diseinua ez ezik, app osoa, Figma plantillak eta pantaila-argazkiak eginda daude.                                                   |
@@ -32,7 +32,7 @@ Orokorrean, **1. Mugarriko 10 puntu guztiak beteta eta dokumentazio/ebidentzia n
 - **Entregatu beharrekoa:** Datu basearen entitate erlazional diagrama eta zerbitzarian sortuta dagoela adierazten duen argazkia.
 - **Egungo egoera:**
   - SQL eskema ([01_egitura_schema.sql](file:///C:/Dev/GoierriEskola/1T_Jatetxea_erronka_agents/db/01_egitura_schema.sql)) sortuta dago (v3.1) eta **18 taula** + **3 bista (`VIEW`)** ditu: `hornitzaileak`, `lehengaiak`, `platerak`, `plater_osagaiak`, `mahaiak`, `bezeroak`, `langileak`, `txat_mezuak`, `langile_kontratuak`, `langile_fitxaketak`, `langile_bajak`, `erreserbak`, `eskaerak`, `eskaera_lerroak`, `stock_mugimenduak`, `iritziak`, `ordainketak`, `fakturak`.
-  - Zerbitzarian (`WIN-U1CN1H8S33S`, `192.168.10.19:3306`) MySQL 8.4 martxan dago eta DMZ-ko REST APIa (`/health` -> `Healthy`) bertara konektatzen dela egiaztatuta dago ([dhcp_eta_konexio_egiaztapena_2026-12-01.md](file:///C:/Dev/GoierriEskola/1T_Jatetxea_erronka_agents/03_laborategi_fisikoa/dhcp_eta_konexio_egiaztapena_2026-12-01.md)).
+  - Zerbitzarian (`WIN-U1CN1H8S33S`, `192.168.10.5:3306`) MySQL 8.4 martxan dago eta DMZ-ko REST APIa (`/health` -> `Healthy`) bertara konektatzen dela egiaztatuta dago ([dhcp_eta_konexio_egiaztapena_2026-12-01.md](file:///C:/Dev/GoierriEskola/1T_Jatetxea_erronka_agents/03_laborategi_fisikoa/dhcp_eta_konexio_egiaztapena_2026-12-01.md)).
 - **Dokumentazioaren egoera (Eguneratuta 2026-12-02 ✅):**
   1. **EER diagrama eguneratuta ✅:** [EER_diagarama_datu_basea.pdf](file:///C:/Dev/GoierriEskola/1T_Jatetxea_erronka_agents/04_dokumentazioa/garapen_diagramak/EER_diagarama_datu_basea.pdf) fitxategiak **18 taula + 3 bista** guztiak ditu (`hornitzaileak`, `txat_mezuak` eta `lehengaiak.hornitzailea_id` barne), formatu bektorialean.
   2. **Zerbitzariko argazkiak gordeta ✅:** [WinServer2025_VM_mysql_db_jatetxea_argazkia.png](file:///C:/Dev/GoierriEskola/1T_Jatetxea_erronka_agents/04_dokumentazioa/garapen_diagramak/WinServer2025_VM_mysql_db_jatetxea_argazkia.png) eta [WinServer2025_VM_mysql_konexioa.png](file:///C:/Dev/GoierriEskola/1T_Jatetxea_erronka_agents/04_dokumentazioa/garapen_diagramak/WinServer2025_VM_mysql_konexioa.png) ebidentzia-argazkiak gordeta daude.
@@ -97,7 +97,7 @@ Orokorrean, **1. Mugarriko 10 puntu guztiak beteta eta dokumentazio/ebidentzia n
 
 - **Entregatu beharrekoa:** 2104 gelan instalakuntza eginda.
 - **Egungo egoera:**
-  - `WIN-U1CN1H8S33S` (Windows Server 2025, `192.168.10.19/24`, VLAN 10) muntatuta eta erabat operatibo dago (Active Directory `jatetxea.local`, DNS, DHCP, MySQL 8.4, Windows Defender).
+  - `WIN-U1CN1H8S33S` (Windows Server 2025, `192.168.10.5/24`, VLAN 10) muntatuta eta erabat operatibo dago (Active Directory `jatetxea.local`, DNS, DHCP, MySQL 8.4, Windows Defender).
   - Mahai gaineko ekipoetatik **RDP (`3389/TCP`, `mstsc`)** bidezko sarbidea eta OPNsense suebakiaren bidezko Internet konexioa 2026-12-01ean egiaztatuta daude ([Checklist_zibersegurtasuna_sistema_fisikoa_azterketa.md](file:///C:/Dev/GoierriEskola/1T_Jatetxea_erronka_agents/05_erronka_egin_beharrak/sistema_informatikoak_zibersegurtasuna/Checklist_zibersegurtasuna_sistema_fisikoa_azterketa.md)).
 
 ---
