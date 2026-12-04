@@ -126,7 +126,7 @@ Zerbitzaria bi Ubuntu makinatan zabaldu da `txat-zerbitzaria.service` gisa (`TCP
 
 | Makina | IP / Portua | `TXAT_DB_URL` | Egoera |
 | :--- | :--- | :--- | :--- |
-| **Ubuntu Makina Fisikoa (`1taldea-dmz`)** | `192.168.20.10:5555` | `192.168.10.19:3306/jatetxea_db` | `active (running)` |
+| **Ubuntu Makina Fisikoa (`1taldea-dmz`)** | `192.168.20.10:5555` | `192.168.10.5:3306/jatetxea_db` | `active (running)` |
 | **Ubuntu Makina Birtuala (`Erronka-Ubuntu`)** | `127.0.0.1:5555` (VBox NAT) | `192.168.10.5:3306/jatetxea_db` | `active (running)` |
 
 ### Paketea sortu eta zerbitzarian exekutatzeko
