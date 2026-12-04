@@ -295,7 +295,7 @@ def build_jatetxea_pkt():
         'ip classless',
         'ip route 0.0.0.0 0.0.0.0 192.168.115.254', '!',
         'ip access-list extended DMZ_OPT1_IN',
-        ' permit tcp host 192.168.20.10 host 192.168.10.19 eq 3306',
+        ' permit tcp host 192.168.20.10 host 192.168.10.5 eq 3306',
         ' deny ip 192.168.20.0 0.0.0.255 192.168.10.0 0.0.0.255',
         ' permit ip any any', '!',
         'access-list 10 permit 192.168.10.0 0.0.0.255',
@@ -344,7 +344,7 @@ def build_jatetxea_pkt():
     set_ios_config(sw_mahaia, 'SW-MAHAIA', build_switch_running_config('SW-MAHAIA', sw_mahaia_ports))
 
     # --- 3. SERVERS ---
-    srv_win = configure_server('STailerra', 'WinServer2025-LAN', 120, 460, '192.168.10.19', '255.255.255.0', '192.168.10.1', '8.8.8.8')
+    srv_win = configure_server('STailerra', 'WinServer2025-LAN', 120, 460, '192.168.10.5', '255.255.255.0', '192.168.10.1', '8.8.8.8')
     srv_ubuntu = configure_server('S-DMZ', 'UbuntuServer-DMZ', 290, 460, '192.168.20.10', '255.255.255.0', '192.168.20.1', '8.8.8.8', http_on=True)
     srv_inet = configure_server('SAdministrazioa', 'Internet-DNS-Server', 680, 80, '8.8.8.8', '255.255.255.0', '8.8.8.1', '8.8.8.8', http_on=True, dns_records=[
         ('jatetxea.eus', '192.168.115.159'),
