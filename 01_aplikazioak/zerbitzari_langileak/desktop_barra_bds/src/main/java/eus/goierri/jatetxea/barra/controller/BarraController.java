@@ -84,7 +84,7 @@ public class BarraController extends BaseEskaeraController {
                     btnZerbitzatu.setStyle("-fx-font-size: 11px; -fx-padding: 3 8;");
                     btnZerbitzatu.setOnAction(event -> {
                         EskaeraLerroa lerroa = getTableView().getItems().get(getIndex());
-                        aldatuLerroaEgoera(lerroa, "Zerbitzatuta");
+                        aldatuLerroaEgoera(lerroa, "Zerbitzatua");
                     });
                 }
 
@@ -120,7 +120,7 @@ public class BarraController extends BaseEskaeraController {
         return guztiak.stream()
                 .filter(e -> {
                     String egoera = e.getEgoera() != null ? e.getEgoera().toLowerCase() : "";
-                    boolean amaitua = egoera.contains("amaitu") || egoera.contains("kobratu") || egoera.contains("bertan_behera");
+                    boolean amaitua = egoera.contains("amaitu") || egoera.contains("kobratu") || egoera.contains("bertan_behera") || egoera.contains("ezeztatu");
                     return !amaitua && e.getBarrakoEdariKopurua() > 0;
                 })
                 .collect(Collectors.toList());
@@ -186,7 +186,7 @@ public class BarraController extends BaseEskaeraController {
             try {
                 for (EskaeraLerroa l : hautatua.getLerroak()) {
                     if (l.isEdaria()) {
-                        api.aldatuLerroEgoera(l.getId(), "Zerbitzatuta");
+                        api.aldatuLerroEgoera(l.getId(), "Zerbitzatua");
                     }
                 }
 
@@ -231,6 +231,6 @@ public class BarraController extends BaseEskaeraController {
             erakutsiAlerta("Hautapenik ez", "Hautatu edari bat lehenik.");
             return;
         }
-        aldatuLerroaEgoera(lerroa, "Zerbitzatuta");
+        aldatuLerroaEgoera(lerroa, "Zerbitzatua");
     }
 }
