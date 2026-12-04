@@ -105,7 +105,7 @@ public class SukaldeaController extends BaseEskaeraController {
         return guztiak.stream()
                 .filter(e -> {
                     String egoera = e.getEgoera() != null ? e.getEgoera().toLowerCase() : "";
-                    boolean amaitua = egoera.contains("amaitu") || egoera.contains("kobratu") || egoera.contains("bertan_behera");
+                    boolean amaitua = egoera.contains("amaitu") || egoera.contains("kobratu") || egoera.contains("bertan_behera") || egoera.contains("ezeztatu");
                     return !amaitua && e.getSukaldekoPlaterKopurua() > 0;
                 })
                 .collect(Collectors.toList());
