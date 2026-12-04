@@ -35,6 +35,39 @@ public class EskaerakController : BaseApiKontroladorea
             .OrderByDescending(e => e.SortzeData)
             .ToListAsync();
 
+        var eskaeraIds = eskaerak.Select(e => e.Id).ToList();
+        var lerroMapa = new Dictionary<int, List<EskaeraLerroaDTO>>();
+        if (eskaeraIds.Count > 0)
+        {
+            var lerroGuztiak = await session.Query<EskaeraLerroa>()
+                .Fetch(el => el.Platera)
+                .Where(el => eskaeraIds.Contains(el.Eskaera.Id))
+                .OrderBy(el => el.Id)
+                .ToListAsync();
+
+            foreach (var el in lerroGuztiak)
+            {
+                int eid = el.Eskaera.Id;
+                if (!lerroMapa.TryGetValue(eid, out var lista))
+                {
+                    lista = new List<EskaeraLerroaDTO>();
+                    lerroMapa[eid] = lista;
+                }
+                lista.Add(new EskaeraLerroaDTO
+                {
+                    Id = el.Id,
+                    EskaeraId = eid,
+                    PlateraId = el.Platera.Id,
+                    PlaterIzena = el.Platera.Izena,
+                    Kategoria = el.Platera.Kategoria,
+                    Kantitatea = el.Kantitatea,
+                    UnitatePrezioa = el.UnitatePrezioa,
+                    Egoera = el.Egoera,
+                    Oharrak = el.Oharrak
+                });
+            }
+        }
+
         var zerrenda = eskaerak.Select(e => new EskaeraDTO
         {
             Id = e.Id,
@@ -45,7 +78,8 @@ public class EskaerakController : BaseApiKontroladorea
             Egoera = e.Egoera,
             Guztira = e.Guztira,
             Ezabatua = e.Ezabatua,
-            SortzeData = e.SortzeData.ToString("yyyy-MM-dd HH:mm:ss")
+            SortzeData = e.SortzeData.ToString("yyyy-MM-dd HH:mm:ss"),
+            Lerroak = lerroMapa.TryGetValue(e.Id, out var lerroak) ? lerroak : new List<EskaeraLerroaDTO>()
         }).ToList();
 
         return SuccessList(zerrenda, 200, "Eskaerak ondo berreskuratu dira.");
@@ -675,6 +709,8 @@ public class EskaerakController : BaseApiKontroladorea
               || egoera.Equals("Prestatuta", StringComparison.OrdinalIgnoreCase)
               || egoera.Equals("Eginda", StringComparison.OrdinalIgnoreCase))
             egoera = "Prestatua";
+        else if (egoera.Equals("Zerbitzatuta", StringComparison.OrdinalIgnoreCase))
+            egoera = "Zerbitzatua";
 
         var baliozkoak = new[] { "Eskatua", "Sukaldean", "Prestatua", "Zerbitzatua" };
         if (!baliozkoak.Contains(egoera))
