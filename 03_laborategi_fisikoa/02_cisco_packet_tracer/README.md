@@ -24,7 +24,7 @@ Gida honek gure laborategi fisiko errealeko topologia osoa (**Goierri Eskola -> 
 | **`OPNSENSE-FW`** | `Router 2911` *(3 Gig portuak)* | `Gig0/0` (WAN): `192.168.115.159/24`<br>`Gig0/1` (LAN): `192.168.10.1/24`<br>`Gig0/2` (DMZ): `192.168.20.1/24` | `192.168.115.254` | OPNsense Suebakia + NAT + ACL (`3306` salbuespena) |
 | **`SW-RACK`** | `Switch 2960-24TT` | VLAN 10, 20, 30 | — | Gelako Rack-eko Switch nagusia |
 | **`SW-MAHAIA`** | `Switch 2960-24TT` | VLAN 10, 20, 30 | — | Mahai gaineko Cisco SG200-50 switch-a |
-| **`WinServer2025`** | `Server-PT` | `192.168.10.19 / 24` | `192.168.10.1` | MySQL DB (`3306`) + Desktop TPV/KDS |
+| **`WinServer2025`** | `Server-PT` | `192.168.10.5 / 24` | `192.168.10.1` | MySQL DB (`3306`) + Desktop TPV/KDS |
 | **`Ubuntu-DMZ`** | `Server-PT` | `192.168.20.10 / 24` | `192.168.20.1` | Web Publikoa (`HTTP 80`) + REST API (`5050`) |
 | **`Admin-Portatila`** | `Laptop-PT` | `192.168.10.99 / 24` | `192.168.10.1` | `ANDER-SGB5PRO` admin lanpostua (LAN) |
 | **`Taldekide-1`** | `Laptop-PT` | `192.168.10.101 / 24` | `192.168.10.1` | Taldekidearen portatila (LAN) |
@@ -62,8 +62,8 @@ Gailu bakoitzaren **CLI** fitxan sartu (`no` erantzun hasierako morroian) eta it
 
 ## 4. Egiaztapen Probak Packet Tracer-en
 
-1. **`Admin-Portatila` (`192.168.10.99`) -> `ping 192.168.10.19`**, **`ping 192.168.20.10`** eta **`ping 8.8.8.8`**: Guztiek erantzun behar dute.
+1. **`Admin-Portatila` (`192.168.10.99`) -> `ping 192.168.10.5`**, **`ping 192.168.20.10`** eta **`ping 8.8.8.8`**: Guztiek erantzun behar dute.
 2. **`Ubuntu-DMZ` (`192.168.20.10`) -> `ping 8.8.8.8`**: Erantzun behar du (Internet baimenduta).
-3. **`Ubuntu-DMZ` (`192.168.20.10`) -> `ping 192.168.10.19`**: **Destination host unreachable / Blokeatuta** (ACL-ak DMZ -> LAN blokeatzen du, `3306` izan ezik!).
+3. **`Ubuntu-DMZ` (`192.168.20.10`) -> `ping 192.168.10.5`**: **Destination host unreachable / Blokeatuta** (ACL-ak DMZ -> LAN blokeatzen du, `3306` izan ezik!).
 4. **`WAN-Bezeroa` (`192.168.115.x`) -> Web Browser `http://192.168.115.159`**: `Ubuntu-DMZ` webgunea ireki behar da NAT Port Forwarding bidez!
 5. Gorde proiektua hemen: `02_cisco_packet_tracer/topologia_orokorra.pkt`.
